@@ -46,10 +46,13 @@ export const WhyShippingSection: React.FC = () => {
           </span>
         </div>
 
-        {/* Concise Student-Friendly Header */}
-        <div data-reveal className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
+        {/* Concise Student-Friendly Header with GSAP Kinetic Words + Scroll-Scrubbed Copy */}
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
           <div className="lg:col-span-7">
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[46px] leading-[1.06] tracking-tight text-[#0B0B14]">
+            <h2
+              data-gsap-words
+              className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[46px] leading-[1.06] tracking-tight text-[#0B0B14]"
+            >
               Shipbuilding is chapter one.{" "}
               <span className="text-[#3B31DE]">
                 Ship management runs the next 25 years.
@@ -58,13 +61,16 @@ export const WhyShippingSection: React.FC = () => {
           </div>
 
           <div className="lg:col-span-5">
-            <p className="text-sm sm:text-base text-[#0B0B14]/70 leading-relaxed">
+            <p
+              data-scrub-words
+              className="text-sm sm:text-base font-medium text-[#0B0B14] leading-relaxed"
+            >
               Shore-based technical teams keep global vessels running, compliant, and efficient—opening high-impact engineering careers beyond sailing.
             </p>
           </div>
         </div>
 
-        {/* 3 Sleek Bento Stat Cards (Trimmed Copy) */}
+        {/* 3 Sleek Bento Stat Cards (GSAP Counter on 312,000 + 3D Tilt Hover) */}
         <div data-bento-grid className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
           {WHY_SHIPPING_STATS.map((stat, idx) => {
             const isDark = idx === 2;
@@ -72,7 +78,8 @@ export const WhyShippingSection: React.FC = () => {
               <article
                 key={stat.value}
                 data-bento-card
-                className={`rounded-[20px] border p-5 flex flex-col justify-between transition-transform duration-300 hover:-translate-y-0.5 ${
+                data-tilt-card
+                className={`rounded-[20px] border p-5 flex flex-col justify-between transition-transform duration-300 ${
                   isDark
                     ? "bg-[#0B0B14] text-white border-[#2A2A40] shadow-lg"
                     : "bg-white text-[#0B0B14] border-[#0B0B14]/10 shadow-2xs"
@@ -80,9 +87,18 @@ export const WhyShippingSection: React.FC = () => {
               >
                 <div>
                   <div className="flex items-center justify-between gap-3">
-                    <div className="font-display font-extrabold text-3xl sm:text-4xl tracking-tight leading-none">
-                      {stat.value}
-                    </div>
+                    {idx === 0 ? (
+                      <div
+                        data-count="312000"
+                        className="font-display font-extrabold text-3xl sm:text-4xl tracking-tight leading-none"
+                      >
+                        {stat.value}
+                      </div>
+                    ) : (
+                      <div className="font-display font-extrabold text-3xl sm:text-4xl tracking-tight leading-none">
+                        {stat.value}
+                      </div>
+                    )}
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono-tech text-[10px] font-bold uppercase ${
                         isDark

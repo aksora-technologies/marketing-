@@ -194,7 +194,10 @@ export const CurriculumExplorer: React.FC = () => {
             <span className="font-mono-tech text-xs font-bold uppercase tracking-[0.14em] text-brand-blue">
               Curriculum Index
             </span>
-            <h2 className="mt-1.5 font-display font-extrabold text-3xl sm:text-5xl leading-[1.06] tracking-tight text-navy-900">
+            <h2
+              data-gsap-words
+              className="mt-1.5 font-display font-extrabold text-3xl sm:text-5xl leading-[1.06] tracking-tight text-navy-900"
+            >
               One course, from zero to{" "}
               <span className="text-brand-blue">ship management.</span>
             </h2>

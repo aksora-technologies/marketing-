@@ -1,12 +1,13 @@
 import React, { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Sparkles, Play } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface HeroSectionProps {
   onOpenApplyModal: () => void;
+  onOpenVideoModal: () => void;
 }
 
 const HIGHLIGHTS = [
@@ -16,7 +17,7 @@ const HIGHLIGHTS = [
   "Merit-based paid track",
 ];
 
-export const HeroSection: React.FC<HeroSectionProps> = () => {
+export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenVideoModal }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const bgVesselRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLAnchorElement>(null);
@@ -132,8 +133,8 @@ export const HeroSection: React.FC<HeroSectionProps> = () => {
               ))}
             </ul>
 
-            {/* Single Magnetic CTA */}
-            <div className="hero-stagger pt-1">
+            {/* Single Magnetic CTA + Watch Film */}
+            <div className="hero-stagger flex flex-wrap items-center gap-4 pt-1">
               <a
                 ref={ctaRef}
                 href="#why-shipping"
@@ -148,6 +149,17 @@ export const HeroSection: React.FC<HeroSectionProps> = () => {
                   </span>
                 </span>
               </a>
+
+              <button
+                type="button"
+                onClick={onOpenVideoModal}
+                className="inline-flex items-center gap-2.5 rounded-2xl border border-[#2A2A40] bg-[#15152A]/85 hover:border-[#B9B4FF] px-4 py-3 text-sm font-semibold text-white transition-colors"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#B9B4FF] text-[#0B0B14]">
+                  <Play className="h-3 w-3 ml-0.5 fill-current" />
+                </span>
+                Watch ENTNT Film
+              </button>
             </div>
           </div>
 

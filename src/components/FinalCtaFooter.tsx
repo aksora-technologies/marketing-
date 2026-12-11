@@ -35,7 +35,10 @@ export const FinalCtaFooter: React.FC<FinalCtaFooterProps> = ({ onOpenApplyModal
               <Compass className="h-3.5 w-3.5" /> ENTNT × IIT Madras · Proposed Cohort 2027
             </div>
 
-            <h2 className="font-display font-extrabold text-3xl sm:text-5xl leading-[1.05] tracking-tight text-white">
+            <h2
+              data-gsap-words
+              className="font-display font-extrabold text-3xl sm:text-5xl leading-[1.05] tracking-tight text-white"
+            >
               Your Next Big Opportunity{" "}
               <span className="text-[#B9B4FF]">Could Start Here.</span>
             </h2>

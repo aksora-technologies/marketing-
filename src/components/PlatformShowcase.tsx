@@ -115,9 +115,12 @@ export const PlatformShowcase: React.FC = () => {
         </div>
 
         {/* Heading + 3 Course Scale Tags + Thinking Bubble */}
-        <div data-reveal className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
           <div className="lg:col-span-7 space-y-4">
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[46px] leading-[1.06] tracking-tight text-[#0B0B14]">
+            <h2
+              data-gsap-words
+              className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[46px] leading-[1.06] tracking-tight text-[#0B0B14]"
+            >
               A private tutor,{" "}
               <span className="text-[#3B31DE]">not a passive lecture.</span>
             </h2>

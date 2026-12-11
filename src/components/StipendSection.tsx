@@ -79,12 +79,18 @@ export const StipendSection: React.FC = () => {
         </div>
 
         {/* Heading */}
-        <div data-reveal className="mt-7 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[44px] leading-[1.06] tracking-tight max-w-2xl">
+        <div className="mt-7 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <h2
+            data-gsap-words
+            className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[44px] leading-[1.06] tracking-tight max-w-2xl"
+          >
             Training for everyone.{" "}
             <span className="text-[#B9B4FF]">Pay for strong performance.</span>
           </h2>
-          <p className="text-xs sm:text-sm text-[#8A8AA0] max-w-md leading-relaxed">
+          <p
+            data-scrub-words
+            className="text-xs sm:text-sm text-white/90 max-w-md leading-relaxed"
+          >
             Zero hidden footnotes—clear pay milestones, working hours, and pro-rata math upfront.
           </p>
         </div>

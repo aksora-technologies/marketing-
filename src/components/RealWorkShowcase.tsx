@@ -89,12 +89,18 @@ export const RealWorkShowcase: React.FC = () => {
         </div>
 
         {/* Heading */}
-        <div data-reveal className="mt-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-7 blueprint-dashed-dark-b">
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[46px] leading-[1.06] tracking-tight max-w-2xl">
+        <div className="mt-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-7 blueprint-dashed-dark-b">
+          <h2
+            data-gsap-words
+            className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[46px] leading-[1.06] tracking-tight max-w-2xl"
+          >
             Learn the Industry.{" "}
             <span className="text-[#B9B4FF]">Experience the Work.</span>
           </h2>
-          <p className="text-xs sm:text-sm text-[#8A8AA0] max-w-md leading-relaxed">
+          <p
+            data-scrub-words
+            className="text-xs sm:text-sm text-white/90 max-w-md leading-relaxed"
+          >
             Work inside four live ship-management desks alongside ENTNT&apos;s engineering team.
           </p>
         </div>

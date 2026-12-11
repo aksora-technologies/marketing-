@@ -1,6 +1,6 @@
 import React from "react";
 import { ENTNT_PILLARS, ENTNT_WHY_BUILT } from "../data/programmeData";
-import { Server, Wrench, Sparkles, Building2, Users, Award, WifiOff, ArrowRight } from "lucide-react";
+import { Server, Wrench, Sparkles, Building2, Users, Award, WifiOff, ArrowRight, Play } from "lucide-react";
 
 const PILLAR_ICONS = {
   erp: Server,
@@ -8,7 +8,11 @@ const PILLAR_ICONS = {
   "ai-shipping": Sparkles,
 };
 
-export const MeetEntntSection: React.FC = () => {
+interface MeetEntntSectionProps {
+  onOpenVideoModal: () => void;
+}
+
+export const MeetEntntSection: React.FC<MeetEntntSectionProps> = ({ onOpenVideoModal }) => {
   return (
     <section
       id="about-entnt"
@@ -40,16 +44,57 @@ export const MeetEntntSection: React.FC = () => {
           </div>
         </div>
 
-        {/* Dribbble-Inspired Dark SaaS Intro + ERP Product Card */}
-        <div data-reveal className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-6 space-y-3">
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[44px] tracking-tight leading-[1.06]">
-              Software that{" "}
-              <span className="text-[#B9B4FF]">ship managers run on.</span>
-            </h2>
-            <p className="text-sm sm:text-base text-[#8A8AA0] leading-relaxed max-w-lg">
-              ERP, technical data services, and maritime AI—running cleanly in shore offices and onboard ships, even offline.
-            </p>
+        {/* Dribbble-Inspired Dark SaaS Intro + Live Video Reel + ERP Card */}
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Left Column: Kinetic Headline + Live Culture/Product Video Preview Card */}
+          <div className="lg:col-span-6 flex flex-col justify-between gap-5">
+            <div className="space-y-3">
+              <h2
+                data-gsap-words
+                className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[44px] tracking-tight leading-[1.06]"
+              >
+                Software that{" "}
+                <span className="text-[#B9B4FF]">ship managers run on.</span>
+              </h2>
+              <p
+                data-scrub-words
+                className="text-sm sm:text-base text-white leading-relaxed max-w-lg"
+              >
+                ERP, technical data services, and maritime AI—running cleanly in shore offices and onboard ships, even offline.
+              </p>
+            </div>
+
+            {/* Dribbble 27004709 Style Embedded Dark Video Reel Card */}
+            <button
+              type="button"
+              onClick={onOpenVideoModal}
+              data-tilt-card
+              className="group relative rounded-[20px] overflow-hidden border border-[#2A2A40] bg-[#15152A] h-44 sm:h-48 text-left shadow-xl"
+            >
+              <video
+                src="/media/entnt-film.mp4"
+                poster="/media/entnt-poster.jpg"
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:scale-105 transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B14] via-[#0B0B14]/35 to-transparent" />
+              <div className="relative z-10 h-full p-5 flex items-end justify-between gap-4">
+                <div>
+                  <span className="font-mono-tech text-[10px] uppercase tracking-widest text-[#B9B4FF]">
+                    Inside ENTNT · Film Reel
+                  </span>
+                  <div className="font-display font-bold text-base sm:text-lg text-white">
+                    See how our remote engineering &amp; maritime teams work
+                  </div>
+                </div>
+                <span className="h-11 w-11 rounded-full bg-[#3B31DE] group-hover:bg-[#B9B4FF] text-white group-hover:text-[#0B0B14] flex items-center justify-center shrink-0 transition-colors shadow-lg">
+                  <Play className="h-4 w-4 ml-0.5 fill-current" />
+                </span>
+              </div>
+            </button>
           </div>
 
           <div className="lg:col-span-6">
@@ -112,7 +157,8 @@ export const MeetEntntSection: React.FC = () => {
               <div
                 key={pillar.id}
                 data-bento-card
-                className={`rounded-[20px] border p-5 transition-all duration-300 hover:-translate-y-0.5 ${
+                data-tilt-card
+                className={`rounded-[20px] border p-5 transition-all duration-300 ${
                   highlight
                     ? "bg-[#3B31DE] border-[#3B31DE] text-white shadow-xl"
                     : "bg-[#15152A] border-[#2A2A40] text-white hover:border-[#B9B4FF]/45"
