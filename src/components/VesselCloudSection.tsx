@@ -125,6 +125,12 @@ export const VesselCloudSection: React.FC = () => {
       className="vessel-cloud bg-gradient-to-b from-[#0B0B14] via-[#121226] to-[#0B0B14] text-white"
     >
       <div className="vessel-cloud__stage">
+        {/* Seamless Top Feather from OceanWaveBanner (#0B0B14 across full width) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 right-0 h-20 z-[110] bg-gradient-to-b from-[#0B0B14] via-[#0B0B14]/60 to-transparent"
+        />
+
         {/* Background Atmospheric Radial Glow */}
         <div
           aria-hidden="true"

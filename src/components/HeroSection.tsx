@@ -84,15 +84,23 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenVideoModal }) =>
       ref={sectionRef}
       className="relative min-h-screen bg-[#0B0B14] text-white overflow-hidden pt-24 pb-16 md:pt-28 md:pb-20 flex items-center"
     >
-      {/* Signature careers.entnt.in Indigo-Lilac Mesh */}
+      {/* Signature careers.entnt.in Indigo-Lilac Mesh (fades cleanly to #0B0B14 at bottom on both left & right) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "radial-gradient(60% 85% at 86% 6%, rgba(59, 49, 222, 0.38), transparent 70%), radial-gradient(40% 60% at 12% 92%, rgba(185, 180, 255, 0.12), transparent 65%), linear-gradient(to right, rgba(185,180,255,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(185,180,255,0.035) 1px, transparent 1px)",
+            "radial-gradient(60% 85% at 86% 6%, rgba(59, 49, 222, 0.38), transparent 70%), radial-gradient(40% 55% at 14% 72%, rgba(185, 180, 255, 0.1), transparent 62%), linear-gradient(to right, rgba(185,180,255,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(185,180,255,0.035) 1px, transparent 1px)",
           backgroundSize: "100% 100%, 100% 100%, 72px 72px, 72px 72px",
+          maskImage: "linear-gradient(to bottom, black 0%, black 72%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to bottom, black 0%, black 72%, transparent 100%)",
         }}
+      />
+
+      {/* Seamless full-width bottom dissolve into OceanWaveBanner (#0B0B14) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 left-0 right-0 h-28 z-[5] bg-gradient-to-b from-transparent via-[#0B0B14]/70 to-[#0B0B14]"
       />
 
       <div className="relative z-10 mx-auto w-full max-w-[1440px] px-5 md:px-10">
