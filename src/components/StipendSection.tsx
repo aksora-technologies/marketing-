@@ -16,38 +16,35 @@ const STAGES = [
     when: "Months 1–2",
     title: "Training & Evaluation",
     pay: "Unpaid",
-    accent: "bg-brand-cyan text-navy-950",
-    border: "border-brand-cyan/40",
+    highlight: false,
     details: [
-      "Open to all enrolled trainees on the exact same footing.",
-      "Flexible schedule across coursework and assigned tasks (data population & testing).",
-      "At least one fixed daily time slot overlapping 10:30 AM – 7:30 PM IST.",
+      "Everyone starts on the exact same footing.",
+      "Flexible hours across coursework & tasks.",
+      "1 fixed daily overlap inside 10:30 AM – 7:30 PM IST.",
     ],
   },
   {
     stage: "Stage 02",
     when: "End of Month 2",
-    title: "Performance-Based Selection",
+    title: "Merit Selection Gate",
     pay: "$600 One-Time",
-    accent: "bg-brand-violet text-white",
-    border: "border-brand-violet/40",
+    highlight: false,
     details: [
-      "Expected ~5 strongest performers—not a fixed limit; more can be paid if justified.",
-      "Selected trainees receive a one-time $600 payment for the first two months.",
-      "Students not selected at Month 2 can continue and become eligible later if performance improves.",
+      "~5 strongest performers selected (not a fixed cap).",
+      "One-time $600 payout for Months 1–2.",
+      "Not selected yet? Keep learning free—qualify later.",
     ],
   },
   {
     stage: "Stage 03",
     when: "Months 3–6",
-    title: "Paid Real-World Work",
+    title: "Paid Real Work",
     pay: "$300 / month",
-    accent: "bg-brand-yellow text-navy-950",
-    border: "border-brand-yellow/65",
+    highlight: true,
     details: [
-      "Full-time commitment of 40 hours/week (8 hrs/day, Mon–Fri; weekends off).",
-      "Same working days and holidays as the ENTNT team while continuing coursework.",
-      "Agreed reduced hours adjust proportionally on a pro-rata basis.",
+      "40 hrs/week full-time (8 hrs/day, Mon–Fri).",
+      "Same team holidays while continuing coursework.",
+      "Reduced hours adjust proportionally (pro-rata).",
     ],
   },
 ];
@@ -61,62 +58,82 @@ export const StipendSection: React.FC = () => {
   return (
     <section
       id="stipend-terms"
-      className="relative bg-[#F5F8FF] text-navy-900 py-14 md:py-20 overflow-hidden"
+      className="relative bg-[#0B0B14] text-white py-16 md:py-22 overflow-hidden"
     >
       <div className="mx-auto max-w-[1440px] px-5 md:px-10">
         {/* Eyebrow */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 blueprint-dashed-b">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 blueprint-dashed-dark-b">
           <div className="flex items-center gap-3">
-            <span className="font-mono-tech text-xs font-semibold text-brand-blue tracking-widest uppercase">
-              [07] · Stipend &amp; Programme Terms
+            <span className="font-mono-tech text-xs font-semibold text-[#B9B4FF] tracking-widest uppercase">
+              (07)
             </span>
-            <span className="h-px w-8 bg-brand-blue/40" />
-            <span className="font-mono-tech text-xs uppercase tracking-widest text-navy-900/60">
-              100% Transparent Structure
+            <span data-rule className="h-px w-8 bg-[#B9B4FF]" />
+            <span className="font-mono-tech text-xs uppercase tracking-widest text-[#8A8AA0]">
+              Stipend &amp; Terms
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-navy-900/10 px-3 py-1 font-mono-tech text-[11px] font-medium text-navy-900">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> Escrow / Department Security Option Available
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#15152A] border border-[#2A2A40] px-3 py-1 font-mono-tech text-[11px] font-medium text-[#B9B4FF]">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Escrow / Dept Deposit Option
           </span>
         </div>
 
         {/* Heading */}
-        <div className="mt-7 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[44px] leading-[1.06] tracking-tight text-navy-900 max-w-2xl">
+        <div data-reveal className="mt-7 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <h2 className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[44px] leading-[1.06] tracking-tight max-w-2xl">
             Training for everyone.{" "}
-            <span className="text-brand-blue">Pay for the strongest performance.</span>
+            <span className="text-[#B9B4FF]">Pay for strong performance.</span>
           </h2>
-          <p className="text-xs sm:text-sm text-navy-900/75 max-w-md leading-relaxed">
-            No hidden footnotes. Every hour expectation, selection rule, and pro-rata formula is laid out upfront before you join.
+          <p className="text-xs sm:text-sm text-[#8A8AA0] max-w-md leading-relaxed">
+            Zero hidden footnotes—clear pay milestones, working hours, and pro-rata math upfront.
           </p>
         </div>
 
-        {/* Compact 3-Stage Payment Strip */}
-        <div className="mt-7 grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+        {/* 3-Stage Payment Strip */}
+        <div data-bento-grid className="mt-7 grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
           {STAGES.map((s, idx) => (
-            <div key={s.stage} className="relative flex items-stretch">
+            <div key={s.stage} data-bento-card className="relative flex items-stretch">
               <article
-                className={`w-full rounded-[20px] bg-white border p-5 shadow-2xs flex flex-col justify-between transition-all hover:shadow-md ${s.border}`}
+                className={`w-full rounded-[20px] border p-5 flex flex-col justify-between transition-all ${
+                  s.highlight
+                    ? "bg-[#3B31DE] border-[#3B31DE] text-white shadow-xl"
+                    : "bg-[#15152A] border-[#2A2A40] text-white"
+                }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-navy-900/55">
+                    <span
+                      className={`font-mono-tech text-[11px] font-semibold uppercase tracking-wider ${
+                        s.highlight ? "text-[#B9B4FF]" : "text-[#8A8AA0]"
+                      }`}
+                    >
                       {s.stage} · {s.when}
                     </span>
-                    <span className={`rounded-full px-2.5 py-0.5 font-mono-tech text-[11px] font-bold ${s.accent}`}>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-mono-tech text-[11px] font-bold ${
+                        s.highlight
+                          ? "bg-[#B9B4FF] text-[#0B0B14]"
+                          : idx === 1
+                            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
+                            : "bg-[#0B0B14] text-[#B9B4FF] border border-[#2A2A40]"
+                      }`}
+                    >
                       {s.pay}
                     </span>
                   </div>
 
-                  <h3 className="mt-2.5 font-display font-extrabold text-lg sm:text-xl text-navy-900 leading-snug">
+                  <h3 className="mt-2.5 font-display font-extrabold text-lg sm:text-xl leading-snug">
                     {s.title}
                   </h3>
 
-                  <ul className="mt-3 pt-3 border-t border-dashed border-navy-900/12 space-y-2">
+                  <ul
+                    className={`mt-3 pt-3 border-t border-dashed space-y-2 ${
+                      s.highlight ? "border-white/20" : "border-[#2A2A40]"
+                    }`}
+                  >
                     {s.details.map((d) => (
-                      <li key={d} className="flex items-start gap-2 text-xs sm:text-[13px] text-navy-900/80 leading-snug">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-brand-blue shrink-0 mt-0.5" />
+                      <li key={d} className="flex items-start gap-2 text-xs sm:text-[13px] text-white/90 leading-snug">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#B9B4FF] shrink-0 mt-0.5" />
                         <span>{d}</span>
                       </li>
                     ))}
@@ -129,7 +146,7 @@ export const StipendSection: React.FC = () => {
                   aria-hidden="true"
                   className="hidden lg:flex items-center justify-center -mx-3 z-10 pointer-events-none"
                 >
-                  <span className="h-6 w-6 rounded-full bg-white border border-navy-900/15 shadow-sm flex items-center justify-center text-brand-blue">
+                  <span className="h-6 w-6 rounded-full bg-[#0B0B14] border border-[#2A2A40] flex items-center justify-center text-[#B9B4FF]">
                     <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                 </div>
@@ -138,14 +155,13 @@ export const StipendSection: React.FC = () => {
           ))}
         </div>
 
-        {/* Compact Pro-Rata Calculator + Working Rules */}
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          {/* Interactive Calculator */}
-          <div className="lg:col-span-7 rounded-[22px] bg-navy-950 text-white p-5 sm:p-6 shadow-xl border border-navy-800 flex flex-col justify-between">
+        {/* Pro-Rata Calculator + Working Rules */}
+        <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="lg:col-span-7 rounded-[22px] bg-[#15152A] text-white p-5 sm:p-6 border border-[#2A2A40] flex flex-col justify-between">
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-dashed border-white/15">
-                <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-wider text-brand-cyan">
-                  <Calculator className="h-3.5 w-3.5" /> Interactive Pro-Rata Stipend Calculator
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-dashed border-[#2A2A40]">
+                <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-wider text-[#B9B4FF]">
+                  <Calculator className="h-3.5 w-3.5" /> Pro-Rata Stipend Calculator
                 </div>
                 <div className="flex items-center gap-1.5">
                   {[20, 30, 40].map((preset) => (
@@ -155,8 +171,8 @@ export const StipendSection: React.FC = () => {
                       onClick={() => setWeeklyHours(preset)}
                       className={`rounded-full px-2.5 py-0.5 font-mono-tech text-[11px] font-semibold transition-colors ${
                         weeklyHours === preset
-                          ? "bg-brand-yellow text-navy-950"
-                          : "bg-white/10 text-white/80 hover:bg-white/20"
+                          ? "bg-[#B9B4FF] text-[#0B0B14]"
+                          : "bg-[#0B0B14] text-white/80 hover:bg-[#3B31DE]"
                       }`}
                     >
                       {preset}h/wk
@@ -167,11 +183,11 @@ export const StipendSection: React.FC = () => {
 
               <div className="mt-4">
                 <div className="flex items-baseline justify-between gap-4">
-                  <label htmlFor="hours-slider" className="text-xs sm:text-sm font-medium text-blue-100/85">
-                    Agreed weekly commitment (Months 3–6, selected trainees):
+                  <label htmlFor="hours-slider" className="text-xs sm:text-sm font-medium text-[#8A8AA0]">
+                    Agreed weekly hours (Months 3–6, selected trainees):
                   </label>
-                  <span className="font-display font-extrabold text-xl sm:text-2xl text-brand-yellow shrink-0">
-                    {weeklyHours} hrs/week
+                  <span className="font-display font-extrabold text-xl sm:text-2xl text-[#B9B4FF] shrink-0">
+                    {weeklyHours} hrs/wk
                   </span>
                 </div>
 
@@ -183,37 +199,36 @@ export const StipendSection: React.FC = () => {
                   step={2}
                   value={weeklyHours}
                   onChange={(e) => setWeeklyHours(Number(e.target.value))}
-                  className="mt-3 w-full accent-brand-yellow cursor-pointer"
+                  className="mt-3 w-full accent-[#B9B4FF] cursor-pointer"
                 />
 
-                <div className="mt-1.5 flex justify-between font-mono-tech text-[10px] text-blue-200/60">
+                <div className="mt-1.5 flex justify-between font-mono-tech text-[10px] text-[#8A8AA0]">
                   <span>10h/wk</span>
                   <span>20h/wk</span>
                   <span>30h/wk ($225/mo)</span>
-                  <span>40h/wk Full-Time ($300/mo)</span>
+                  <span>40h/wk ($300/mo)</span>
                 </div>
               </div>
             </div>
 
-            {/* Compact Formula Readout */}
-            <div className="mt-4 rounded-xl bg-white/5 border border-white/15 p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+            <div className="mt-4 rounded-xl bg-[#0B0B14] border border-[#2A2A40] p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
               <div className="sm:col-span-2">
-                <div className="font-mono-tech text-[10px] uppercase tracking-wider text-brand-cyan">
-                  Pro-Rata Calculation
+                <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[#B9B4FF]">
+                  Pro-Rata Math
                 </div>
                 <div className="mt-0.5 font-mono-tech text-xs sm:text-sm text-white">
                   $300 × ({weeklyHours} / 40) ={" "}
-                  <strong className="text-brand-yellow text-base sm:text-lg">
-                    ${monthlyStipend}/month
+                  <strong className="text-[#B9B4FF] text-base sm:text-lg">
+                    ${monthlyStipend}/mo
                   </strong>
                 </div>
-                <p className="mt-0.5 text-[11px] text-blue-100/70">
-                  Plus $600 one-time Month-2 milestone = ${totalWithMilestone} across Months 1–6 (if selected at Month 2).
+                <p className="mt-0.5 text-[11px] text-[#8A8AA0]">
+                  +${600} Month-2 reward = ${totalWithMilestone} over 6 months.
                 </p>
               </div>
-              <div className="rounded-lg bg-brand-blue/25 border border-brand-electric/40 px-3 py-2 text-center">
-                <div className="font-mono-tech text-[9.5px] uppercase text-blue-100">
-                  Daily Avg (Mon–Fri)
+              <div className="rounded-lg bg-[#3B31DE]/25 border border-[#3B31DE] px-3 py-2 text-center">
+                <div className="font-mono-tech text-[9.5px] uppercase text-[#B9B4FF]">
+                  Mon–Fri Avg
                 </div>
                 <div className="font-display font-extrabold text-lg text-white">
                   {(weeklyHours / 5).toFixed(1)} hrs/day
@@ -222,48 +237,47 @@ export const StipendSection: React.FC = () => {
             </div>
           </div>
 
-          {/* Working Hours & Commitments Card */}
-          <div className="lg:col-span-5 rounded-[22px] bg-white border border-navy-900/12 p-5 sm:p-6 shadow-2xs flex flex-col justify-between space-y-4">
+          <div className="lg:col-span-5 rounded-[22px] bg-[#15152A] border border-[#2A2A40] p-5 sm:p-6 flex flex-col justify-between space-y-4">
             <div>
-              <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-wider text-brand-blue">
-                <Clock className="h-3.5 w-3.5" /> Working Hours &amp; Guarantees
+              <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-wider text-[#B9B4FF]">
+                <Clock className="h-3.5 w-3.5" /> Hours &amp; Commitments
               </div>
-              <h3 className="mt-1.5 font-display font-bold text-lg text-navy-900">
-                Schedule &amp; Flexibility Rules
+              <h3 className="mt-1.5 font-display font-bold text-lg text-white">
+                Fair, Flexible Terms
               </h3>
 
-              <ul className="mt-3 space-y-2 text-xs sm:text-[13px] text-navy-900/80 leading-snug">
+              <ul className="mt-3 space-y-2 text-xs sm:text-[13px] text-white/85 leading-snug">
                 <li className="flex items-start gap-2">
-                  <BadgeDollarSign className="h-3.5 w-3.5 text-brand-blue shrink-0 mt-0.5" />
+                  <BadgeDollarSign className="h-3.5 w-3.5 text-[#B9B4FF] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Full-time baseline:</strong> 8 hrs/day, Mon–Fri (weekends off), overlapping ENTNT hours (<strong>10:30 AM – 7:30 PM IST</strong>).
+                    <strong>Full-time:</strong> 8 hrs/day, Mon–Fri, overlapping <strong>10:30 AM – 7:30 PM IST</strong>.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Clock className="h-3.5 w-3.5 text-brand-cyan shrink-0 mt-0.5" />
+                  <Clock className="h-3.5 w-3.5 text-[#B9B4FF] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Months 1–2 flexibility:</strong> Manage your own schedule, with one fixed daily slot overlapping 10:30 AM – 7:30 PM IST.
+                    <strong>Months 1–2:</strong> Flexible coursework schedule with one fixed daily IST overlap slot.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Sparkles className="h-3.5 w-3.5 text-brand-violet shrink-0 mt-0.5" />
+                  <Sparkles className="h-3.5 w-3.5 text-[#B9B4FF] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Leave anytime, no penalty:</strong> No lock-in fees or exit penalties at any point.
+                    <strong>Exit anytime:</strong> Leave whenever you want with zero penalty.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
                   <span>
-                    <strong>Escrow / department deposit:</strong> Stipend can be secured in escrow or with the department before start, if agreed.
+                    <strong>Escrow option:</strong> Stipends can be secured with the department/escrow upfront.
                   </span>
                 </li>
               </ul>
             </div>
 
-            <div className="rounded-xl bg-brand-light border border-brand-blue/15 px-3.5 py-2.5 flex items-start gap-2 text-[11.5px] text-navy-900/80">
-              <Info className="h-3.5 w-3.5 text-brand-blue shrink-0 mt-0.5" />
+            <div className="rounded-xl bg-[#0B0B14] border border-[#2A2A40] px-3.5 py-2.5 flex items-start gap-2 text-[11px] text-[#8A8AA0]">
+              <Info className="h-3.5 w-3.5 text-[#B9B4FF] shrink-0 mt-0.5" />
               <span>
-                Note: ENTNT&apos;s regular internship for final-year students is separate (selected by interview and paid from day one).
+                Final-year internship track is separate (interview-based &amp; paid from day one).
               </span>
             </div>
           </div>

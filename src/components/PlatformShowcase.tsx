@@ -94,59 +94,59 @@ export const PlatformShowcase: React.FC = () => {
   return (
     <section
       id="learning-platform"
-      className="relative bg-[#EAF3FF] text-navy-900 py-14 md:py-20 overflow-hidden"
+      className="relative bg-[#F4F3EE] text-[#0B0B14] py-16 md:py-22 overflow-hidden"
     >
       <div className="mx-auto max-w-[1440px] px-5 md:px-10">
         {/* Eyebrow */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-6 blueprint-dashed-b">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 blueprint-dashed-b">
           <div className="flex items-center gap-3">
-            <span className="font-mono-tech text-xs font-semibold text-brand-blue tracking-widest uppercase">
-              [05] · How Learning Works
+            <span className="font-mono-tech text-xs font-semibold text-[#3B31DE] tracking-widest uppercase">
+              (05)
             </span>
-            <span className="h-px w-8 bg-brand-blue/40" />
-            <span className="font-mono-tech text-xs uppercase tracking-widest text-navy-900/60">
-              Interactive Platform Preview
+            <span data-rule className="h-px w-8 bg-[#3B31DE]" />
+            <span className="font-mono-tech text-xs uppercase tracking-widest text-[#0B0B14]/65">
+              How Learning Works
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1 font-mono-tech text-[11px] font-medium text-navy-900 border border-navy-900/10">
-            <BookOpenCheck className="h-3.5 w-3.5 text-brand-blue" /> Sample Preview · Actual Course Runs on ENTNT&apos;s Learning Platform
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1 font-mono-tech text-[11px] font-medium text-[#0B0B14] border border-[#0B0B14]/10">
+            <BookOpenCheck className="h-3.5 w-3.5 text-[#3B31DE]" /> Interactive Platform Preview
           </span>
         </div>
 
-        {/* Heading + 3 Course Scale Tags */}
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+        {/* Heading + 3 Course Scale Tags + Thinking Bubble */}
+        <div data-reveal className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
           <div className="lg:col-span-7 space-y-4">
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[46px] leading-[1.06] tracking-tight text-navy-900">
+            <h2 className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[46px] leading-[1.06] tracking-tight text-[#0B0B14]">
               A private tutor,{" "}
-              <span className="text-brand-blue">not a passive lecture.</span>
+              <span className="text-[#3B31DE]">not a passive lecture.</span>
             </h2>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-2 rounded-full bg-brand-blue px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm">
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#3B31DE] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm">
                 <span className="font-mono-tech font-bold">05</span>
                 <span>Sections</span>
               </span>
-              <span className="inline-flex items-center gap-2 rounded-full bg-white border border-brand-cyan/40 px-3.5 py-1.5 text-xs font-semibold text-navy-900 shadow-2xs">
-                <span className="font-mono-tech font-bold text-[#0284C7]">26</span>
+              <span className="inline-flex items-center gap-2 rounded-full bg-white border border-[#0B0B14]/15 px-3.5 py-1.5 text-xs font-semibold text-[#0B0B14] shadow-2xs">
+                <span className="font-mono-tech font-bold text-[#3B31DE]">26</span>
                 <span>Parts</span>
               </span>
-              <span className="inline-flex items-center gap-2 rounded-full bg-navy-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm">
-                <span className="font-mono-tech font-bold text-brand-yellow">291</span>
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#0B0B14] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm">
+                <span className="font-mono-tech font-bold text-[#B9B4FF]">291</span>
                 <span>Topics</span>
               </span>
             </div>
           </div>
           <div className="lg:col-span-5 relative">
             {/* Thinking Bubble Callout Box */}
-            <div className="relative rounded-[24px] bg-white border-2 border-brand-blue/25 px-5 py-4 shadow-lg shadow-brand-blue/10">
+            <div className="relative rounded-[24px] bg-white border-2 border-[#3B31DE]/30 px-5 py-4 shadow-lg shadow-[#3B31DE]/10">
               <div className="flex items-center gap-2 mb-1.5">
-                <span className="h-2 w-2 rounded-full bg-brand-blue" />
-                <span className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.14em] text-brand-blue">
+                <span className="h-2 w-2 rounded-full bg-[#3B31DE]" />
+                <span className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.14em] text-[#3B31DE]">
                   Same Interactive Format · Shipping English
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-navy-900/85 leading-relaxed font-medium">
+              <p className="text-xs sm:text-sm text-[#0B0B14]/85 leading-relaxed font-medium">
                 Shipping English (calls, emails, reports, and meetings) is taught the exact same way—through short narrated episodes, interactive pauses, and an AI tutor.
               </p>
 
@@ -156,15 +156,15 @@ export const PlatformShowcase: React.FC = () => {
                 className="hidden lg:flex items-start gap-2 absolute -bottom-8 left-8 pointer-events-none select-none"
               >
                 <div className="flex flex-col items-center gap-1 -mt-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-white border-2 border-brand-blue/40 shadow-2xs" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-white border border-brand-blue/40 -ml-2" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white border-2 border-[#3B31DE]/45 shadow-2xs" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-white border border-[#3B31DE]/45 -ml-2" />
                 </div>
                 <svg
                   width="72"
                   height="38"
                   viewBox="0 0 72 38"
                   fill="none"
-                  className="text-brand-blue -ml-1 -mt-1"
+                  className="text-[#3B31DE] -ml-1 -mt-1"
                 >
                   <path
                     d="M 10 2 C 22 14, 20 24, 8 33"

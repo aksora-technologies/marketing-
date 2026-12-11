@@ -3,16 +3,24 @@
 @tailwind utilities;
 
 :root {
-  --navy-deep: #102a56;
-  --navy-ink: #071630;
-  --brand-blue: #2563eb;
+  --ink: #0b0b14;
+  --ink-2: #15152a;
+  --paper: #f4f3ee;
+  --blue: #3b31de;
+  --blue-deep: #1e1880;
+  --lilac: #b9b4ff;
+  --muted: #8a8aa0;
+  --line: #2a2a40;
+  --navy-deep: #0b0b14;
+  --navy-ink: #0b0b14;
+  --brand-blue: #3b31de;
   --entnt-blue: #3b31de;
-  --electric-blue: #3b82f6;
-  --light-blue: #eaf3ff;
-  --cyan: #20c5d5;
-  --violet: #9274ff;
-  --yellow: #ffd84d;
-  --coral: #ff715b;
+  --electric-blue: #5249f5;
+  --light-blue: #f4f3ee;
+  --cyan: #b9b4ff;
+  --violet: #b9b4ff;
+  --yellow: #b9b4ff;
+  --coral: #3b31de;
   --expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -50,20 +58,20 @@ h4,
    FOX STUDIO LOT SIGNATURE: Architectural Dashed Hairlines & Slot Roll
    ===================================================================== */
 .blueprint-grid-y {
-  border-top: 1px dashed rgba(16, 42, 86, 0.18);
-  border-bottom: 1px dashed rgba(16, 42, 86, 0.18);
+  border-top: 1px dashed rgba(11, 11, 20, 0.14);
+  border-bottom: 1px dashed rgba(11, 11, 20, 0.14);
 }
 
 .blueprint-dashed-b {
-  border-bottom: 1px dashed rgba(16, 42, 86, 0.18);
+  border-bottom: 1px dashed rgba(11, 11, 20, 0.14);
 }
 
 .blueprint-dashed-r {
-  border-right: 1px dashed rgba(16, 42, 86, 0.18);
+  border-right: 1px dashed rgba(11, 11, 20, 0.14);
 }
 
 .blueprint-dashed-dark-b {
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.18);
+  border-bottom: 1px dashed rgba(185, 180, 255, 0.18);
 }
 
 /* Slot-machine dual-span hover roll (Fox Studio Lot ButtonPill / Controls__roll) */

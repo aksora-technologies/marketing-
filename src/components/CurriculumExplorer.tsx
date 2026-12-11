@@ -42,61 +42,61 @@ const SECTION_STYLE: Record<
   1: {
     icon: Compass,
     cardClass:
-      "bg-[#EFF6FF]/95 backdrop-blur-sm text-navy-900 border-2 border-[#2563EB]/75 hover:border-[#2563EB] shadow-[0_12px_28px_-12px_rgba(37,99,235,0.2)]",
-    titleClass: "text-navy-900",
-    subClass: "text-navy-900/70",
-    badgeClass: "bg-[#2563EB] text-white",
-    chipIdle: "bg-white hover:bg-white text-navy-900 border-[#2563EB]/20 hover:border-[#2563EB]",
-    chipActive: "bg-[#2563EB] text-white border-[#2563EB] font-semibold shadow-sm",
-    moreClass: "text-[#2563EB] hover:text-navy-900",
-    accentHex: "#2563EB",
+      "bg-[#EEF0FF]/95 backdrop-blur-sm text-[#0B0B14] border-2 border-[#3B31DE]/75 hover:border-[#3B31DE] shadow-[0_12px_28px_-12px_rgba(59,49,222,0.22)]",
+    titleClass: "text-[#0B0B14]",
+    subClass: "text-[#0B0B14]/70",
+    badgeClass: "bg-[#3B31DE] text-white",
+    chipIdle: "bg-white hover:bg-white text-[#0B0B14] border-[#3B31DE]/20 hover:border-[#3B31DE]",
+    chipActive: "bg-[#3B31DE] text-white border-[#3B31DE] font-semibold shadow-sm",
+    moreClass: "text-[#3B31DE] hover:text-[#0B0B14]",
+    accentHex: "#3B31DE",
   },
   2: {
     icon: Ship,
     cardClass:
-      "bg-[#E0F2FE]/95 backdrop-blur-sm text-navy-900 border-2 border-[#0EA5E9]/75 hover:border-[#0EA5E9] shadow-[0_12px_28px_-12px_rgba(14,165,233,0.2)]",
-    titleClass: "text-navy-900",
-    subClass: "text-navy-900/70",
-    badgeClass: "bg-[#0EA5E9] text-white",
-    chipIdle: "bg-white hover:bg-white text-navy-900 border-[#0EA5E9]/20 hover:border-[#0EA5E9]",
-    chipActive: "bg-[#0EA5E9] text-white border-[#0EA5E9] font-semibold shadow-sm",
-    moreClass: "text-[#0284C7] hover:text-navy-900",
-    accentHex: "#0EA5E9",
+      "bg-[#F1EFFF]/95 backdrop-blur-sm text-[#0B0B14] border-2 border-[#5249F5]/75 hover:border-[#5249F5] shadow-[0_12px_28px_-12px_rgba(82,73,245,0.2)]",
+    titleClass: "text-[#0B0B14]",
+    subClass: "text-[#0B0B14]/70",
+    badgeClass: "bg-[#5249F5] text-white",
+    chipIdle: "bg-white hover:bg-white text-[#0B0B14] border-[#5249F5]/20 hover:border-[#5249F5]",
+    chipActive: "bg-[#5249F5] text-white border-[#5249F5] font-semibold shadow-sm",
+    moreClass: "text-[#5249F5] hover:text-[#0B0B14]",
+    accentHex: "#5249F5",
   },
   3: {
     icon: Globe2,
     cardClass:
-      "bg-[#FEF3C7]/95 backdrop-blur-sm text-navy-900 border-2 border-[#F59E0B]/80 hover:border-[#D97706] shadow-[0_12px_28px_-12px_rgba(245,158,11,0.2)]",
-    titleClass: "text-navy-900",
-    subClass: "text-navy-900/70",
-    badgeClass: "bg-[#F59E0B] text-navy-950",
-    chipIdle: "bg-white hover:bg-white text-navy-900 border-[#F59E0B]/25 hover:border-[#D97706]",
-    chipActive: "bg-[#D97706] text-white border-[#D97706] font-semibold shadow-sm",
-    moreClass: "text-[#B45309] hover:text-navy-900",
-    accentHex: "#D97706",
+      "bg-[#ECEBFF]/95 backdrop-blur-sm text-[#0B0B14] border-2 border-[#1E1880]/75 hover:border-[#1E1880] shadow-[0_12px_28px_-12px_rgba(30,24,128,0.2)]",
+    titleClass: "text-[#0B0B14]",
+    subClass: "text-[#0B0B14]/70",
+    badgeClass: "bg-[#1E1880] text-white",
+    chipIdle: "bg-white hover:bg-white text-[#0B0B14] border-[#1E1880]/20 hover:border-[#1E1880]",
+    chipActive: "bg-[#1E1880] text-white border-[#1E1880] font-semibold shadow-sm",
+    moreClass: "text-[#1E1880] hover:text-[#3B31DE]",
+    accentHex: "#1E1880",
   },
   4: {
     icon: SlidersHorizontal,
     cardClass:
-      "bg-[#CCFBF1]/95 backdrop-blur-sm text-navy-900 border-2 border-[#0D9488]/75 hover:border-[#0D9488] shadow-[0_12px_28px_-12px_rgba(13,148,136,0.2)]",
-    titleClass: "text-navy-900",
-    subClass: "text-navy-900/70",
-    badgeClass: "bg-[#0D9488] text-white",
-    chipIdle: "bg-white hover:bg-white text-navy-900 border-[#0D9488]/20 hover:border-[#0D9488]",
-    chipActive: "bg-[#0D9488] text-white border-[#0D9488] font-semibold shadow-sm",
-    moreClass: "text-[#0D9488] hover:text-navy-900",
-    accentHex: "#0D9488",
+      "bg-[#F4F3EE]/95 backdrop-blur-sm text-[#0B0B14] border-2 border-[#0B0B14]/70 hover:border-[#3B31DE] shadow-[0_12px_28px_-12px_rgba(11,11,20,0.2)]",
+    titleClass: "text-[#0B0B14]",
+    subClass: "text-[#0B0B14]/70",
+    badgeClass: "bg-[#0B0B14] text-[#B9B4FF]",
+    chipIdle: "bg-white hover:bg-white text-[#0B0B14] border-[#0B0B14]/15 hover:border-[#3B31DE]",
+    chipActive: "bg-[#0B0B14] text-white border-[#0B0B14] font-semibold shadow-sm",
+    moreClass: "text-[#0B0B14] hover:text-[#3B31DE]",
+    accentHex: "#0B0B14",
   },
   5: {
     icon: Route,
     cardClass:
-      "bg-[#EDE9FE]/95 backdrop-blur-sm text-navy-900 border-2 border-[#7C3AED]/75 hover:border-[#7C3AED] shadow-[0_12px_28px_-12px_rgba(124,58,237,0.2)]",
-    titleClass: "text-navy-900",
-    subClass: "text-navy-900/70",
+      "bg-[#F3F1FF]/95 backdrop-blur-sm text-[#0B0B14] border-2 border-[#7C3AED]/75 hover:border-[#7C3AED] shadow-[0_12px_28px_-12px_rgba(124,58,237,0.2)]",
+    titleClass: "text-[#0B0B14]",
+    subClass: "text-[#0B0B14]/70",
     badgeClass: "bg-[#7C3AED] text-white",
-    chipIdle: "bg-white hover:bg-white text-navy-900 border-[#7C3AED]/20 hover:border-[#7C3AED]",
+    chipIdle: "bg-white hover:bg-white text-[#0B0B14] border-[#7C3AED]/20 hover:border-[#7C3AED]",
     chipActive: "bg-[#7C3AED] text-white border-[#7C3AED] font-semibold shadow-sm",
-    moreClass: "text-[#7C3AED] hover:text-navy-900",
+    moreClass: "text-[#7C3AED] hover:text-[#0B0B14]",
     accentHex: "#7C3AED",
   },
 };
@@ -346,9 +346,9 @@ export const CurriculumExplorer: React.FC = () => {
                   >
                     <defs>
                       <linearGradient id="curriculumFlowDarkBlue" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#0B1F44" />
-                        <stop offset="50%" stopColor="#102A56" />
-                        <stop offset="100%" stopColor="#173973" />
+                        <stop offset="0%" stopColor="#0B0B14" />
+                        <stop offset="50%" stopColor="#1E1880" />
+                        <stop offset="100%" stopColor="#3B31DE" />
                       </linearGradient>
                     </defs>
 
@@ -377,7 +377,7 @@ export const CurriculumExplorer: React.FC = () => {
                     <path
                       d="M 1094 452 L 1144 485 L 1094 518"
                       fill="none"
-                      stroke="#102A56"
+                      stroke="#1E1880"
                       strokeWidth="14"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -395,7 +395,7 @@ export const CurriculumExplorer: React.FC = () => {
                   </svg>
 
                   {/* 5 COMPACT COLOR-CATCHY SECTION CARDS (z-10 above blue background arrow) */}
-                  <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 items-stretch">
+                  <div data-bento-grid className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 items-stretch">
                     {CURRICULUM_SECTIONS.map((sec) => {
                       const style = SECTION_STYLE[sec.id];
                       const Icon = style.icon;
@@ -412,6 +412,7 @@ export const CurriculumExplorer: React.FC = () => {
                       return (
                         <div
                           key={sec.id}
+                          data-bento-card
                           className={`rounded-[18px] border p-3.5 sm:p-4 transition-all duration-300 flex flex-col justify-between ${spanClass} ${style.cardClass} ${
                             isSectionOpen ? "ring-4 ring-navy-900/20 scale-[1.01]" : "hover:-translate-y-0.5"
                           }`}

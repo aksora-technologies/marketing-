@@ -12,7 +12,7 @@ export const ApplyInfoModal: React.FC<ApplyInfoModalProps> = ({ open, onClose })
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/80 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0B14]/80 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="apply-modal-title"
@@ -39,7 +39,7 @@ export const ApplyInfoModal: React.FC<ApplyInfoModalProps> = ({ open, onClose })
           This programme is planned to be listed on the IIT Madras internship portal as a remote internship/training opportunity for interested third-year Naval Architecture and Ocean Engineering students.
         </p>
 
-        <div className="mt-5 rounded-2xl bg-[#F5F8FF] border border-brand-blue/15 p-4 space-y-2.5 text-sm">
+        <div className="mt-5 rounded-2xl bg-[#F4F3EE] border border-[#3B31DE]/15 p-4 space-y-2.5 text-sm">
           <div className="flex items-center gap-2 font-semibold text-navy-900">
             <Calendar className="h-4 w-4 text-brand-blue" />
             <span>Start Window: {PROGRAMME_CONFIG.cohortWindow}</span>
@@ -68,7 +68,7 @@ export const ApplyInfoModal: React.FC<ApplyInfoModalProps> = ({ open, onClose })
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <a
             href={`mailto:${PROGRAMME_CONFIG.contactEmail}?subject=ENTNT%20x%20IIT%20Madras%20Shipping%20Programme%20Enquiry`}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-brand-blue hover:bg-navy-900 text-white font-semibold text-sm py-3 px-5 transition-colors"
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#3B31DE] hover:bg-[#0B0B14] text-white font-semibold text-sm py-3 px-5 transition-colors"
           >
             <Mail className="h-4 w-4" /> Email Programme Team
           </a>

@@ -122,7 +122,7 @@ export const VesselCloudSection: React.FC = () => {
       id="fleet-cloud"
       ref={sectionRef}
       aria-label="Global Shipping Fleet 3D Showcase"
-      className="vessel-cloud bg-gradient-to-b from-navy-950 via-[#0C2147] to-navy-900 text-white"
+      className="vessel-cloud bg-gradient-to-b from-[#0B0B14] via-[#121226] to-[#0B0B14] text-white"
     >
       <div className="vessel-cloud__stage">
         {/* Background Atmospheric Radial Glow */}
@@ -131,7 +131,7 @@ export const VesselCloudSection: React.FC = () => {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.25) 0%, rgba(7, 22, 48, 0.0) 65%)",
+              "radial-gradient(circle at 50% 50%, rgba(59, 49, 222, 0.28) 0%, rgba(11, 11, 20, 0.0) 65%)",
           }}
         />
 
@@ -182,30 +182,30 @@ export const VesselCloudSection: React.FC = () => {
           ref={copyRef}
           className="vessel-cloud__copy mx-auto max-w-2xl px-6 text-center"
         >
-          <div className="inline-flex items-center gap-2 rounded-full border border-brand-cyan/35 bg-navy-950/80 backdrop-blur-md px-4 py-1.5 mb-5">
-            <Anchor className="h-3.5 w-3.5 text-brand-cyan" />
-            <span className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-brand-cyan">
-              Our Industry Exposure · Scroll to Fly Through
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#B9B4FF]/30 bg-[#0B0B14]/85 backdrop-blur-md px-4 py-1.5 mb-4">
+            <Anchor className="h-3.5 w-3.5 text-[#B9B4FF]" />
+            <span className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#B9B4FF]">
+              Global Fleet Exposure
             </span>
           </div>
 
-          <h2 className="font-display font-extrabold text-3xl sm:text-5xl md:text-[54px] leading-[1.03] tracking-tight text-white drop-shadow-xl">
-            We Work With Some of the{" "}
-            <span className="text-brand-yellow">Largest Fleets</span> in the World.
+          <h2 className="font-display font-extrabold text-3xl sm:text-5xl md:text-[52px] leading-[1.04] tracking-tight text-white drop-shadow-xl">
+            Real Ships.{" "}
+            <span className="text-[#B9B4FF]">Massive Fleets.</span>
           </h2>
 
-          <p className="mt-4 text-sm sm:text-base text-blue-100/85 max-w-xl mx-auto leading-relaxed">
-            Trainees learn from real operational cases across tankers, LNG carriers, container ships, bulk carriers, chemical tankers, and reefers—and selected trainees work directly on them.
+          <p className="mt-3 text-sm sm:text-base text-[#B9B4FF]/80 max-w-md mx-auto leading-relaxed">
+            Trainees learn from real cases on these ships, and selected trainees work directly on them.
           </p>
 
           {/* Compact 3-Stat Industry Scale Pills */}
-          <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4 max-w-lg mx-auto">
+          <div className="mt-5 grid grid-cols-3 gap-2.5 sm:gap-4 max-w-lg mx-auto">
             {FLEET_EXPOSURE.map((item) => (
               <div
                 key={item.entity}
-                className="rounded-2xl border border-white/15 bg-navy-950/80 backdrop-blur-md p-3 text-left"
+                className="rounded-2xl border border-[#2A2A40] bg-[#15152A]/90 backdrop-blur-md p-3 text-left"
               >
-                <div className="font-display font-extrabold text-xl sm:text-2xl text-brand-yellow">
+                <div className="font-display font-extrabold text-xl sm:text-2xl text-[#B9B4FF]">
                   {item.stat}
                 </div>
                 <div className="text-[11px] sm:text-xs font-medium text-white leading-snug mt-0.5">
@@ -215,13 +215,13 @@ export const VesselCloudSection: React.FC = () => {
             ))}
           </div>
 
-          <p className="mt-3 font-mono-tech text-[10px] text-blue-200/60">
-            Approximate fleet sizes · Sources: Forbes Greek Shipowners 2025; Lloyd&apos;s List; Capital Clean Energy Carriers Q3 2026 results.
+          <p className="mt-3 font-mono-tech text-[10px] text-[#8A8AA0]">
+            Approx. fleet sizes · Forbes Greek Shipowners 2025; Lloyd&apos;s List; CCEC Q3 2026.
           </p>
 
-          <div className="mt-5 inline-flex items-center gap-2 text-xs font-mono-tech text-brand-cyan/90">
+          <div className="mt-4 inline-flex items-center gap-2 text-xs font-mono-tech text-[#B9B4FF]">
             <ArrowDown className="h-3.5 w-3.5 animate-bounce" />
-            <span>Keep scrolling to step into the industry</span>
+            <span>Scroll to explore</span>
           </div>
         </div>
       </div>

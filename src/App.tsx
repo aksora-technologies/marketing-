@@ -27,7 +27,7 @@ export function App() {
     if (prefersReduced) return;
 
     const lenis = new Lenis({
-      duration: 1.15,
+      duration: 1.1,
       smoothWheel: true,
     });
 
@@ -39,52 +39,105 @@ export function App() {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
+    const ctx = gsap.context(() => {
+      // Section reveal lift choreography
+      gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
+        gsap.from(el, {
+          y: 26,
+          opacity: 0,
+          duration: 0.75,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 86%",
+            once: true,
+          },
+        });
+      });
+
+      // Bento card staggered pops
+      gsap.utils.toArray<HTMLElement>("[data-bento-grid]").forEach((grid) => {
+        const cards = grid.querySelectorAll("[data-bento-card]");
+        if (!cards.length) return;
+        gsap.from(cards, {
+          y: 24,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: grid,
+            start: "top 85%",
+            once: true,
+          },
+        });
+      });
+
+      // Section divider rule draw (careers.entnt.in M4 style)
+      gsap.utils.toArray<HTMLElement>("[data-rule]").forEach((rule) => {
+        gsap.from(rule, {
+          scaleX: 0,
+          transformOrigin: "left center",
+          duration: 0.7,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: rule,
+            start: "top 90%",
+            once: true,
+          },
+        });
+      });
+    });
+
     return () => {
+      ctx.revert();
       gsap.ticker.remove(tick);
       lenis.destroy();
     };
   }, []);
 
   return (
-    <div className="min-h-screen bg-white text-navy-900">
+    <div className="min-h-screen bg-[#0B0B14] text-[#0B0B14]">
       <Navbar onOpenApplyModal={() => setApplyModalOpen(true)} />
 
       <main>
-        {/* 1. Hero Experience */}
+        {/* 1. Hero Experience (#0B0B14) */}
         <HeroSection onOpenApplyModal={() => setApplyModalOpen(true)} />
 
-        {/* 2. Breakpoint Club Exact 2.5D/3D Radial Flying Cloud (Second Section) */}
+        {/* 2. Breakpoint Club 3D Fleet Cloud (#0B0B14 -> #15152A) */}
         <VesselCloudSection />
 
-        {/* 3. Why Shipping? */}
+        {/* 3. Why Shipping? (#F4F3EE Paper) */}
         <WhyShippingSection />
 
-        {/* 4. Meet ENTNT + Why We Built It */}
+        {/* 4. Meet ENTNT (#0B0B14 Dark Bento) */}
         <MeetEntntSection />
 
-        {/* 5. The Six-Month Transformation (Dazura Circular Dial + Hanging Rope Cards) */}
+        {/* 5. The Six-Month Journey (#F4F3EE Paper) */}
         <SixMonthJourney />
 
-        {/* 6. Real-World Work (Fox Studio Lot Rotated Odometer + clip-path: inset() Aperture Wipe) */}
+        {/* 6. Real-World Work — Fox Studio Lot Odometer + Wipe (#0B0B14) */}
         <RealWorkShowcase />
 
-        {/* 7. How Learning Works (Interactive Platform Mockup + AI Tutor) */}
+        {/* 7. How Learning Works — HD Browser Player + AI Tutor (#F4F3EE) */}
         <PlatformShowcase />
 
-        {/* 8. What Will You Learn? Progressive Drill-Down Curriculum (Index → Parts → All 291 Topics) */}
+        {/* 8. Curriculum Index & MacBook Pro 291-Topic Inspector (White) */}
         <CurriculumExplorer />
 
-        {/* 9. Transparent Stipend & Pro-Rata Calculator */}
+        {/* 9. Stipend & Pro-Rata Calculator (#0B0B14) */}
         <StipendSection />
 
-        {/* 10. Certificate & Eligibility */}
+        {/* 10. Certificate & Eligibility (#F4F3EE) */}
         <EligibilityCertificateSection />
 
-        {/* 11. Interactive 12-Item FAQ */}
+        {/* 11. FAQs (#FFFFFF) */}
         <FaqSection />
       </main>
 
-      {/* 12. Final CTA & Architectural Footer */}
+      {/* 12. Final CTA & Footer (#0B0B14) */}
       <FinalCtaFooter onOpenApplyModal={() => setApplyModalOpen(true)} />
 
       {/* Configurable Application / Portal Readiness Modal */}

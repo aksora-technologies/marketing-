@@ -42,8 +42,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenApplyModal }) => {
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
           scrolled
-            ? "bg-white/90 backdrop-blur-md text-navy-900 blueprint-dashed-b shadow-sm"
-            : "bg-navy-950/35 backdrop-blur-sm text-white blueprint-dashed-dark-b"
+            ? "bg-[#F4F3EE]/92 backdrop-blur-md text-[#0B0B14] border-b border-dashed border-[#0B0B14]/15 shadow-sm"
+            : "bg-[#0B0B14]/55 backdrop-blur-md text-white border-b border-dashed border-[#2A2A40]"
         }`}
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-3.5 md:px-10">
@@ -75,10 +75,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenApplyModal }) => {
                   className={`roll-btn rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
                     isActive
                       ? scrolled
-                        ? "bg-navy-900 text-white"
-                        : "bg-white/20 text-white"
+                        ? "bg-[#0B0B14] text-white"
+                        : "bg-[#3B31DE] text-white"
                       : scrolled
-                        ? "text-navy-900/75 hover:text-navy-900 hover:bg-brand-light/70"
+                        ? "text-[#0B0B14]/70 hover:text-[#0B0B14] hover:bg-[#0B0B14]/5"
                         : "text-white/80 hover:text-white hover:bg-white/10"
                   }`}
                 >
@@ -100,8 +100,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenApplyModal }) => {
               onClick={onOpenApplyModal}
               className={`roll-btn hidden sm:inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold transition-all ${
                 scrolled
-                  ? "bg-brand-blue text-white hover:bg-navy-900 shadow-sm"
-                  : "bg-brand-yellow text-navy-950 hover:bg-white"
+                  ? "bg-[#3B31DE] text-white hover:bg-[#0B0B14] shadow-sm"
+                  : "bg-[#B9B4FF] text-[#0B0B14] hover:bg-white"
               }`}
             >
               <span className="roll-track">
