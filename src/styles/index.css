@@ -1,0 +1,301 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --navy-deep: #102a56;
+  --navy-ink: #071630;
+  --brand-blue: #2563eb;
+  --entnt-blue: #3b31de;
+  --electric-blue: #3b82f6;
+  --light-blue: #eaf3ff;
+  --cyan: #20c5d5;
+  --violet: #9274ff;
+  --yellow: #ffd84d;
+  --coral: #ff715b;
+  --expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  scroll-behavior: auto;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+body {
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+.font-mono-tech {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* =====================================================================
+   FOX STUDIO LOT SIGNATURE: Architectural Dashed Hairlines & Slot Roll
+   ===================================================================== */
+.blueprint-grid-y {
+  border-top: 1px dashed rgba(16, 42, 86, 0.18);
+  border-bottom: 1px dashed rgba(16, 42, 86, 0.18);
+}
+
+.blueprint-dashed-b {
+  border-bottom: 1px dashed rgba(16, 42, 86, 0.18);
+}
+
+.blueprint-dashed-r {
+  border-right: 1px dashed rgba(16, 42, 86, 0.18);
+}
+
+.blueprint-dashed-dark-b {
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.18);
+}
+
+/* Slot-machine dual-span hover roll (Fox Studio Lot ButtonPill / Controls__roll) */
+.roll-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.roll-btn .roll-track {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  height: 1.25em;
+  line-height: 1.25em;
+}
+
+.roll-btn .roll-primary,
+.roll-btn .roll-secondary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: transform 0.45s var(--expo);
+}
+
+.roll-btn .roll-secondary {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 100%;
+}
+
+.roll-btn:hover .roll-primary,
+.roll-btn:focus-visible .roll-primary {
+  transform: translateY(-100%);
+}
+
+.roll-btn:hover .roll-secondary,
+.roll-btn:focus-visible .roll-secondary {
+  transform: translateY(-100%);
+}
+
+/* Viewfinder square crop-mark corners (Fox Studio Lot ButtonPill geometry) */
+.viewfinder-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1.6rem;
+  border-radius: 16px;
+  transition: transform 0.35s var(--expo), box-shadow 0.35s var(--expo);
+}
+
+.viewfinder-pill::before,
+.viewfinder-pill::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  opacity: 0.55;
+  transition: transform 0.35s var(--expo), opacity 0.35s var(--expo);
+}
+
+.viewfinder-pill::before {
+  top: -2px;
+  left: -2px;
+  border-radius: 1.5px;
+}
+
+.viewfinder-pill::after {
+  bottom: -2px;
+  right: -2px;
+  border-radius: 1.5px;
+}
+
+.viewfinder-pill:hover::before {
+  transform: translate(-2px, -2px);
+  opacity: 1;
+}
+
+.viewfinder-pill:hover::after {
+  transform: translate(2px, 2px);
+  opacity: 1;
+}
+
+/* =====================================================================
+   BREAKPOINT CLUB SIGNATURE: 2.5D/3D Radial Flying Cloud (.vessel-cloud)
+   Exact architecture: 360vh scroll track, 100vh overflow-hidden sticky stage,
+   chamfered polygon clip-path corners (.cut--a .. .cut--f), center clear-zone
+   ===================================================================== */
+.vessel-cloud {
+  position: relative;
+  height: 190vh;
+  --cloud-card: clamp(128px, 11.5vw, 196px);
+}
+
+.vessel-cloud.is-static {
+  height: auto;
+  min-height: 92vh;
+}
+
+.vessel-cloud__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.vessel-cloud.is-static .vessel-cloud__stage {
+  position: relative;
+  min-height: 92vh;
+}
+
+.vessel-cloud__field {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.vessel-cloud__copy {
+  position: relative;
+  z-index: 120;
+  pointer-events: auto;
+}
+
+.vc-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--cloud-card);
+  aspect-ratio: 4 / 5;
+  opacity: 0;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transform-origin: center center;
+}
+
+.vc-card--wide {
+  width: calc(var(--cloud-card) * 1.48);
+  aspect-ratio: 16 / 10;
+}
+
+.vc-card--tall {
+  width: calc(var(--cloud-card) * 0.88);
+  aspect-ratio: 3 / 4;
+}
+
+.vc-card__frame {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  transition: clip-path 0.4s var(--expo), transform 0.4s var(--expo);
+}
+
+/* Breakpoint Club chamfered polygon corners */
+.cut--a {
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+}
+.cut--b {
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+}
+.cut--c {
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
+}
+.cut--d {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+}
+.cut--e {
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+}
+.cut--f {
+  clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
+.vc-card:hover .vc-card__frame {
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  transform: scale(1.03);
+}
+
+@media (max-width: 720px) {
+  .vessel-cloud {
+    height: 175vh;
+    --cloud-card: 102px;
+  }
+}
+
+/* =====================================================================
+   FOX STUDIO LOT SIGNATURE: Mechanical Rolling Odometer
+   ===================================================================== */
+.odo-digit-col {
+  height: 1.05em;
+  overflow: hidden;
+  display: inline-block;
+  line-height: 1.05em;
+}
+
+.odo-digit-strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+/* =====================================================================
+   SUBTLE SHIPPING ROUTE ANIMATION & REDUCED MOTION
+   ===================================================================== */
+@keyframes dash-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.animate-route-flow {
+  stroke-dasharray: 10 8;
+  animation: dash-flow 1.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-route-flow {
+    animation: none;
+  }
+  .roll-btn .roll-primary,
+  .roll-btn .roll-secondary {
+    transition: none;
+  }
+}

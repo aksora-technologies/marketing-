@@ -1,0 +1,180 @@
+import React, { useEffect, useState } from "react";
+import { Menu, X, ArrowUpRight } from "lucide-react";
+import { NAV_ITEMS } from "../data/programmeData";
+
+interface NavbarProps {
+  onOpenApplyModal: () => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ onOpenApplyModal }) => {
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeId, setActiveId] = useState<string>("#hero");
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 36);
+      const mid = window.scrollY + window.innerHeight * 0.35;
+      for (let i = NAV_ITEMS.length - 1; i >= 0; i--) {
+        const el = document.querySelector(NAV_ITEMS[i].href) as HTMLElement | null;
+        if (el && el.offsetTop <= mid) {
+          setActiveId(NAV_ITEMS[i].href);
+          break;
+        }
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    e.preventDefault();
+    setMobileOpen(false);
+    const target = document.querySelector(href);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  return (
+    <>
+      <header
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          scrolled
+            ? "bg-white/90 backdrop-blur-md text-navy-900 blueprint-dashed-b shadow-sm"
+            : "bg-navy-950/35 backdrop-blur-sm text-white blueprint-dashed-dark-b"
+        }`}
+      >
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-3.5 md:px-10">
+          {/* Brand Lockup — Minimal */}
+          <a
+            href="#hero"
+            onClick={(e) => handleLinkClick(e, "#hero")}
+            className="flex items-center group"
+            aria-label="ENTNT Home"
+          >
+            <img
+              src="/entntlogo.svg"
+              alt="ENTNT"
+              className={`h-8 w-auto transition-all duration-300 ${
+                scrolled ? "" : "brightness-0 invert"
+              }`}
+            />
+          </a>
+
+          {/* Desktop Links */}
+          <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-1">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeId === item.href;
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={(e) => handleLinkClick(e, item.href)}
+                  className={`roll-btn rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+                    isActive
+                      ? scrolled
+                        ? "bg-navy-900 text-white"
+                        : "bg-white/20 text-white"
+                      : scrolled
+                        ? "text-navy-900/75 hover:text-navy-900 hover:bg-brand-light/70"
+                        : "text-white/80 hover:text-white hover:bg-white/10"
+                  }`}
+                >
+                  <span className="roll-track">
+                    <span className="roll-primary">{item.label}</span>
+                    <span className="roll-secondary" aria-hidden="true">
+                      {item.label}
+                    </span>
+                  </span>
+                </a>
+              );
+            })}
+          </nav>
+
+          {/* CTA & Mobile Menu Button */}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onOpenApplyModal}
+              className={`roll-btn hidden sm:inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold transition-all ${
+                scrolled
+                  ? "bg-brand-blue text-white hover:bg-navy-900 shadow-sm"
+                  : "bg-brand-yellow text-navy-950 hover:bg-white"
+              }`}
+            >
+              <span className="roll-track">
+                <span className="roll-primary">
+                  Apply / Portal Info <ArrowUpRight className="h-3.5 w-3.5" />
+                </span>
+                <span className="roll-secondary" aria-hidden="true">
+                  Apply / Portal Info <ArrowUpRight className="h-3.5 w-3.5" />
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileOpen}
+              className={`lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+                scrolled
+                  ? "border-navy-900/20 text-navy-900 hover:bg-brand-light"
+                  : "border-white/25 text-white hover:bg-white/10"
+              }`}
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-navy-950/95 backdrop-blur-lg pt-20 px-6 pb-8 flex flex-col justify-between lg:hidden overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
+        >
+          <div className="space-y-1.5">
+            {NAV_ITEMS.map((item, idx) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={(e) => handleLinkClick(e, item.href)}
+                className="flex items-center justify-between py-3.5 border-b border-dashed border-white/15 text-white text-xl font-display font-bold"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="font-mono-tech text-xs text-brand-cyan">
+                    [0{idx + 1}]
+                  </span>
+                  {item.label}
+                </span>
+                <ArrowUpRight className="h-5 w-5 text-white/50" />
+              </a>
+            ))}
+          </div>
+
+          <div className="pt-6 space-y-3">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenApplyModal();
+              }}
+              className="w-full rounded-2xl bg-brand-yellow py-3.5 px-5 text-navy-950 font-semibold text-base flex items-center justify-center gap-2"
+            >
+              Explore Application Readiness <ArrowUpRight className="h-4 w-4" />
+            </button>
+            <p className="text-center text-xs text-white/60 font-mono-tech">
+              JAN / FEB 2027 · 10–15 TRAINEES · NO INTERVIEWS
+            </p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
