@@ -1,11 +1,13 @@
-import React, { useMemo, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
+import { gsap } from "gsap";
+import { MacBookDevice } from "./MacBookDevice";
 import {
   CURRICULUM_SECTIONS,
   CURRICULUM_PARTS,
   CurriculumPart,
 } from "../data/curriculumData";
-import { ShippingFlowDiagram } from "./curriculum/ShippingFlowDiagram";
-import { CurriculumKnowledgeMaps } from "./curriculum/CurriculumKnowledgeMaps";
+import { VisualsStudio } from "./curriculum/VisualsStudio";
+import { CurriculumIndexView } from "./curriculum/CurriculumIndexView";
 import { LearningPathsSection } from "./curriculum/LearningPathsSection";
 import { PracticalLearningSection } from "./curriculum/PracticalLearningSection";
 import {
@@ -21,6 +23,10 @@ import {
   X,
   FolderOpen,
   ArrowRight,
+  Apple,
+  Wifi,
+  BatteryFull,
+  Rows2,
 } from "lucide-react";
 
 type CurriculumTab = "index" | "visuals" | "paths" | "practice";
@@ -108,6 +114,85 @@ export const CurriculumExplorer: React.FC = () => {
   const [compactTopics, setCompactTopics] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const deepDiveRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [isDesktop, setIsDesktop] = useState(
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const on = () => setIsDesktop(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedPartNum) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedSectionId(null);
+        setSelectedPartNum(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedPartNum]);
+
+  // Scroll chaining: when the laptop screen (or its inner panes) can't scroll any further
+  // in the wheel direction, hand the wheel over to the page so it never "sticks".
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const canScrollInDir = (node: HTMLElement, dy: number) => {
+      const style = getComputedStyle(node);
+      if (!/(auto|scroll)/.test(style.overflowY)) return false;
+      if (node.scrollHeight <= node.clientHeight + 1) return false;
+      return dy < 0 ? node.scrollTop > 0 : node.scrollTop + node.clientHeight < node.scrollHeight - 1;
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      let n = e.target as HTMLElement | null;
+      while (n) {
+        if (canScrollInDir(n, e.deltaY)) return; // an inner pane can still scroll
+        if (n === el) break;
+        n = n.parentElement;
+      }
+      e.preventDefault();
+      window.scrollBy({ top: e.deltaY });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [isDesktop]);
+
+  // Animate panel content whenever the tab / drill-down changes
+  useEffect(() => {
+    const root = sectionRef.current;
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo("[data-tabpanel]", { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: "power3.out", overwrite: true });
+      gsap.fromTo("[data-sec-card]", { y: 26, opacity: 0, scale: 0.96 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, stagger: 0.08, ease: "back.out(1.5)", delay: 0.1, overwrite: true });
+    }, root);
+    return () => ctx.revert();
+  }, [activeTab]);
+
+  useEffect(() => {
+    const root = sectionRef.current;
+    if (!root || !selectedPartNum || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo("[data-deep]", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" });
+    }, root);
+    return () => ctx.revert();
+  }, [selectedSectionId]);
+
+  useEffect(() => {
+    const root = sectionRef.current;
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = gsap.context(() => {
+      gsap.from("[data-ctag]", { y: 14, opacity: 0, duration: 0.6, stagger: 0.1, ease: "power3.out", scrollTrigger: { trigger: "[data-ctag]", start: "top 92%", once: true } });
+    }, root);
+    return () => ctx.revert();
+  }, []);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -169,67 +254,37 @@ export const CurriculumExplorer: React.FC = () => {
     [searchResults]
   );
 
-  return (
-    <section
-      id="curriculum"
-      className="relative bg-white text-navy-900 py-16 md:py-24 blueprint-grid-y overflow-hidden"
+  const windowUI = (
+    <div
+      className={`flex flex-col bg-white text-navy-900 ${
+        isDesktop ? "h-full rounded-[12px] overflow-hidden shadow-[0_30px_70px_-20px_rgba(0,0,0,0.6)] ring-1 ring-black/20" : "rounded-[20px] border border-[#0B0B14]/10 overflow-hidden"
+      }`}
     >
-      <div className="mx-auto max-w-[1440px] px-5 md:px-10">
-        {/* Eyebrow */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-6 blueprint-dashed-b">
-          <div className="flex items-center gap-3">
-            <span className="font-mono-tech text-xs font-semibold text-brand-blue tracking-widest uppercase">
-              [06] · What Will You Learn?
-            </span>
-            <span className="h-px w-8 bg-brand-blue/40" />
-            <span className="font-mono-tech text-xs uppercase tracking-widest text-navy-900/60">
-              Curriculum Index
-            </span>
-          </div>
+      {/* App toolbar */}
+      <div className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#0B0B14]/10 bg-[#F4F3EE] px-4 py-2.5">
+        <div className="flex items-center gap-2" role="group" aria-label="Window controls">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedSectionId(null);
+              setSelectedPartNum(null);
+              setSearchQuery("");
+            }}
+            title="Close deep view"
+            aria-label="Close deep view"
+            className="group h-3 w-3 rounded-full bg-[#FF5F56] flex items-center justify-center"
+          >
+            <span className="opacity-0 group-hover:opacity-100 text-[8px] font-bold text-[#4C0002] leading-none">×</span>
+          </button>
+          <span className="h-3 w-3 rounded-full bg-[#FFBD2E]" />
+          <span className="h-3 w-3 rounded-full bg-[#27C93F]" />
         </div>
 
-        {/* Clean Title + Search Bar */}
-        <div className="mt-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-          <div>
-            <span className="font-mono-tech text-xs font-bold uppercase tracking-[0.14em] text-brand-blue">
-              Curriculum Index
-            </span>
-            <h2
-              data-gsap-words
-              className="mt-1.5 font-display font-extrabold text-3xl sm:text-5xl leading-[1.06] tracking-tight text-navy-900"
-            >
-              One course, from zero to{" "}
-              <span className="text-brand-blue">ship management.</span>
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative">
-              <Search className="h-4 w-4 text-navy-900/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter topics (e.g., bunker, SFI, law)..."
-                aria-label="Search curriculum topics"
-                className="rounded-full border border-navy-900/15 bg-[#F7F9FD] pl-10 pr-9 py-2.5 text-sm text-navy-900 placeholder:text-navy-900/45 focus:outline-none focus:ring-2 focus:ring-brand-blue w-64 sm:w-72"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear topic filter"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-navy-900/45 hover:text-navy-900"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          </div>
+        <div className="flex items-center gap-1.5 font-display font-bold text-[13px] text-[#0B0B14]">
+          <FolderOpen className="h-4 w-4 text-brand-blue" /> ENTNT Curriculum
         </div>
 
-        {/* Clean Inline Tabs */}
-        <div className="mt-7 flex flex-wrap items-center gap-2 pb-5 border-b border-dashed border-navy-900/15">
+        <div className="flex flex-wrap items-center gap-1 rounded-full bg-[#0B0B14]/[0.06] p-1">
           {[
             { id: "index", label: "Curriculum Index" },
             { id: "visuals", label: "How Shipping Connects & Knowledge Maps" },
@@ -241,11 +296,15 @@ export const CurriculumExplorer: React.FC = () => {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id as CurriculumTab)}
-                className={`rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all border ${
-                  active
-                    ? "bg-navy-900 text-white border-navy-900 shadow-sm"
-                    : "bg-[#F7F9FD] text-navy-900/80 border-navy-900/10 hover:border-brand-blue/40 hover:text-navy-900"
+                onClick={() => {
+                  setActiveTab(tab.id as CurriculumTab);
+                  if (tab.id === "index") {
+                    setSelectedSectionId(null);
+                    setSelectedPartNum(null);
+                  }
+                }}
+                className={`rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold transition-all ${
+                  active ? "bg-white text-[#0B0B14] shadow-sm" : "text-[#0B0B14]/65 hover:text-[#0B0B14]"
                 }`}
               >
                 {tab.label}
@@ -254,9 +313,41 @@ export const CurriculumExplorer: React.FC = () => {
           })}
         </div>
 
+        <div className="relative ml-auto">
+          <Search className="h-3.5 w-3.5 text-navy-900/45 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter topics (e.g., bunker, SFI, law)..."
+            aria-label="Search curriculum topics"
+            className="rounded-full border border-navy-900/15 bg-white pl-9 pr-8 py-1.5 text-xs text-navy-900 placeholder:text-navy-900/45 focus:outline-none focus:ring-2 focus:ring-brand-blue w-56 sm:w-64"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear topic filter"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-navy-900/45 hover:text-navy-900"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Scrollable content */}
+      <div
+        ref={scrollRef}
+        data-lenis-prevent
+        data-lenis-prevent-wheel
+        data-lenis-prevent-touch
+        className={isDesktop ? "min-h-0 flex-1 overflow-y-auto curr-scroll" : ""}
+      >
+        <div className="px-5 pb-2 pt-0">
         {/* SEARCH RESULTS OVERRIDE */}
         {normalizedQuery ? (
-          <div className="mt-8 space-y-4">
+          <div className="mt-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand-light px-5 py-3.5">
               <span className="font-mono-tech text-xs font-semibold text-navy-900">
                 Found {totalSearchTopics} matching topics across {searchResults.length} parts for &ldquo;{searchQuery}&rdquo;
@@ -335,409 +426,108 @@ export const CurriculumExplorer: React.FC = () => {
           </div>
         ) : (
           <>
-            {/* TAB 1: COMPACT COLORFUL INDEX + THICK WINDING BLUE BACKGROUND PATH + PROGRESSIVE DRILL-DOWN */}
+            {/* TAB 1: INDEX (animated section cards) <-> DRILL-DOWN */}
             {activeTab === "index" && (
-              <div className="mt-10 space-y-8">
-                {/* Relative Stage holding the winding thick blue path behind the 5 compact colored cards */}
-                <div className="relative py-4 lg:px-12">
-                  {/* THICK DARK BLUE WINDING PATH WITH CRISP WHITE DOTS BEHIND WHITE CARDS (Desktop) */}
-                  <svg
-                    viewBox="0 0 1200 620"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                    className="hidden lg:block pointer-events-none absolute inset-0 w-full h-full z-0"
-                  >
-                    <defs>
-                      <linearGradient id="curriculumFlowDarkBlue" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#0B0B14" />
-                        <stop offset="50%" stopColor="#1E1880" />
-                        <stop offset="100%" stopColor="#3B31DE" />
-                      </linearGradient>
-                    </defs>
-
-                    {/* Thick dark blue winding ribbon going 01 -> 02 -> 03, curving smoothly into 04 -> 05 */}
-                    <path
-                      d="M 70 145 L 1060 145 C 1175 145, 1175 340, 1060 340 L 140 340 C 28 340, 28 485, 140 485 L 1118 485"
-                      fill="none"
-                      stroke="url(#curriculumFlowDarkBlue)"
-                      strokeWidth="36"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-
-                    {/* Crisp white dotted centerline inside the dark blue track */}
-                    <path
-                      d="M 70 145 L 1060 145 C 1175 145, 1175 340, 1060 340 L 140 340 C 28 340, 28 485, 140 485 L 1118 485"
-                      fill="none"
-                      stroke="#FFFFFF"
-                      strokeOpacity="0.92"
-                      strokeWidth="4.5"
-                      strokeDasharray="1 16"
-                      strokeLinecap="round"
-                    />
-
-                    {/* Bold Dark Blue Arrowhead at End (Card 05) */}
-                    <path
-                      d="M 1094 452 L 1144 485 L 1094 518"
-                      fill="none"
-                      stroke="#1E1880"
-                      strokeWidth="14"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    {/* Crisp White Inner Arrow Accent */}
-                    <path
-                      d="M 1098 460 L 1136 485 L 1098 510"
-                      fill="none"
-                      stroke="#FFFFFF"
-                      strokeOpacity="0.9"
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-
-                  {/* 5 COMPACT COLOR-CATCHY SECTION CARDS (z-10 above blue background arrow) */}
-                  <div data-bento-grid className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 items-stretch">
-                    {CURRICULUM_SECTIONS.map((sec) => {
-                      const style = SECTION_STYLE[sec.id];
-                      const Icon = style.icon;
-                      const secParts = CURRICULUM_PARTS.filter((p) => p.sectionId === sec.id);
-                      const isSectionOpen = selectedSectionId === sec.id;
-                      // Row 1: Cards 1, 2, 3 (2 cols each = 6 cols). Row 2: Card 4 (4 cols), Card 5 (2 cols), shifted down 52px on desktop.
-                      const spanClass =
-                        sec.id === 4
-                          ? "md:col-span-2 lg:col-span-4 lg:mt-[52px]"
-                          : sec.id === 5
-                            ? "lg:col-span-2 lg:mt-[52px]"
-                            : "lg:col-span-2";
-
-                      return (
-                        <div
-                          key={sec.id}
-                          data-bento-card
-                          className={`rounded-[18px] border p-3.5 sm:p-4 transition-all duration-300 flex flex-col justify-between ${spanClass} ${style.cardClass} ${
-                            isSectionOpen ? "ring-4 ring-navy-900/20 scale-[1.01]" : "hover:-translate-y-0.5"
-                          }`}
-                        >
-                          <div>
-                            {/* Compact Top Row */}
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2">
-                                <span
-                                  className={`inline-flex h-7 w-7 items-center justify-center rounded-lg ${style.badgeClass}`}
-                                >
-                                  <Icon className="h-3.5 w-3.5" />
-                                </span>
-                                <span className={`font-mono-tech text-[10.5px] font-bold uppercase tracking-wider ${style.subClass}`}>
-                                  0{sec.id} · {secParts.length} {secParts.length === 1 ? "Module" : "Modules"}
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Title & Compact Subtitle */}
-                            <h3 className={`mt-2 font-display font-extrabold text-base sm:text-lg leading-tight ${style.titleClass}`}>
-                              {sec.title}
-                            </h3>
-                            <p className={`mt-0.5 text-[11.5px] leading-snug line-clamp-1 ${style.subClass}`}>
-                              {sec.subtitle}
-                            </p>
-
-                            {/* Sleek Compact Module Chips */}
-                            <div className="mt-2.5 pt-2.5 border-t border-navy-900/10 flex flex-wrap gap-1">
-                              {secParts.map((part, idx) => {
-                                const isPartActive = selectedPartNum === part.partNumber;
-                                return (
-                                  <button
-                                    key={part.partNumber}
-                                    type="button"
-                                    onClick={() => handleOpenSection(sec.id, part.partNumber)}
-                                    className={`rounded-md border px-2 py-0.5 text-[10.5px] sm:text-[11px] font-medium transition-all flex items-center gap-1 ${
-                                      isPartActive ? style.chipActive : style.chipIdle
-                                    }`}
-                                  >
-                                    <span className="font-mono-tech text-[9.5px] opacity-75">
-                                      0{sec.id}.{idx + 1}
-                                    </span>
-                                    <span>{part.title}</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          {/* Compact Footer Action -> "More →" */}
-                          <div className="mt-3 pt-2 border-t border-navy-900/10 flex items-center justify-between">
-                            <span className={`font-mono-tech text-[10px] opacity-80 ${style.subClass}`}>
-                              Parts {secParts[0].partNumber}
-                              {secParts.length > 1 ? `–${secParts[secParts.length - 1].partNumber}` : ""}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenSection(sec.id)}
-                              className={`inline-flex items-center gap-1 text-[11px] font-bold transition-transform hover:translate-x-0.5 ${style.moreClass}`}
-                            >
-                              More <ArrowRight className="h-3 w-3" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* LEVEL 2 & LEVEL 3: MACBOOK PRO HARDWARE FRAME WITH 3-COLOR MACOS TRAFFIC LIGHTS */}
-                <div ref={deepDiveRef}>
-                  {activeSection && activePart && (
-                    <div className="mx-auto max-w-[1210px] pt-2 pb-4 px-6 sm:px-11">
-                      {/* MacBook Display Lid */}
-                      <div className="relative rounded-t-[24px] sm:rounded-t-[32px] bg-[#0F1116] p-2.5 sm:p-4 pt-5 sm:pt-6 border border-slate-700/80 shadow-2xl">
-                        {/* Centered FaceTime Webcam Dot */}
-                        <div
-                          aria-hidden="true"
-                          className="absolute top-2 sm:top-2.5 left-1/2 -translate-x-1/2 h-2 w-2 rounded-full bg-[#1C222D] ring-1 ring-white/10"
-                        />
-
-                        {/* Inner MacBook Screen (Fixed Laptop Proportion + Lenis-Safe Scrollable Panes) */}
-                        <div className="rounded-[12px] sm:rounded-[16px] overflow-hidden bg-navy-950 text-white border border-white/10 flex flex-col h-[625px] lg:h-[645px]">
-                          {/* macOS Title Bar with 3-Color Traffic Light Controls */}
-                          <div className="shrink-0 px-4 sm:px-5 py-2.5 bg-[#0C1933] border-b border-dashed border-white/15 flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex items-center gap-4">
-                              {/* 3-Color macOS Window Buttons */}
-                              <div className="flex items-center gap-2" role="group" aria-label="Window controls">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedSectionId(null);
-                                    setSelectedPartNum(null);
-                                  }}
-                                  title="Close"
-                                  aria-label="Close deep view"
-                                  className="group h-3.5 w-3.5 rounded-full bg-[#FF5F56] hover:brightness-110 flex items-center justify-center transition-all"
-                                >
-                                  <span className="opacity-0 group-hover:opacity-100 text-[9px] font-bold text-[#4C0002] leading-none">
-                                    ×
-                                  </span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedSectionId(null);
-                                    setSelectedPartNum(null);
-                                  }}
-                                  title="Minimize to Index"
-                                  aria-label="Minimize to curriculum index"
-                                  className="group h-3.5 w-3.5 rounded-full bg-[#FFBD2E] hover:brightness-110 flex items-center justify-center transition-all"
-                                >
-                                  <span className="opacity-0 group-hover:opacity-100 text-[10px] font-bold text-[#5C3D00] leading-none">
-                                    −
-                                  </span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setCompactTopics((v) => !v)}
-                                  title="Toggle 2-column compact topic layout"
-                                  aria-label="Toggle compact topic grid"
-                                  className="group h-3.5 w-3.5 rounded-full bg-[#27C93F] hover:brightness-110 flex items-center justify-center transition-all"
-                                >
-                                  <span className="opacity-0 group-hover:opacity-100 text-[8px] font-bold text-[#004D0F] leading-none">
-                                    +
-                                  </span>
-                                </button>
-                              </div>
-
-                              {/* Breadcrumb */}
-                              <div className="flex flex-wrap items-center gap-1.5 font-mono-tech text-[11px] sm:text-xs">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedSectionId(null);
-                                    setSelectedPartNum(null);
-                                  }}
-                                  className="text-blue-200/70 hover:text-white transition-colors"
-                                >
-                                  Curriculum Index
-                                </button>
-                                <ChevronRight className="h-3 w-3 text-white/40" />
-                                <span className="text-brand-cyan font-semibold">
-                                  0{activeSection.id}. {activeSection.title}
-                                </span>
-                                <ChevronRight className="h-3 w-3 text-white/40" />
-                                <span className="text-white font-semibold">
-                                  Part {activePart.partNumber}: {activePart.title}
-                                </span>
-                              </div>
-                            </div>
-
-                            <span className="hidden sm:inline font-mono-tech text-[10px] uppercase tracking-wider text-blue-200/55">
-                              {activePart.topicCount} Topics
-                            </span>
-                          </div>
-
-                          {/* Fixed-Height Two-Pane Drill-Down Body with Smooth Inner Scroll (data-lenis-prevent fixes wheel hijack) */}
-                          <div className="min-h-0 flex-1 grid grid-cols-1 lg:grid-cols-12">
-                            {/* Level 2: Parts inside Section */}
-                            <div
-                              data-lenis-prevent
-                              data-lenis-prevent-wheel
-                              data-lenis-prevent-touch
-                              className="lg:col-span-4 max-h-44 lg:max-h-none lg:h-full overflow-y-auto overscroll-contain p-3.5 sm:p-4 border-b lg:border-b-0 lg:border-r border-dashed border-white/15 space-y-1.5 bg-[#081329]"
-                            >
-                              <div className="flex items-center justify-between mb-1.5">
-                                <span className="font-mono-tech text-[10px] uppercase tracking-wider text-brand-cyan flex items-center gap-1.5">
-                                  <Layers className="h-3 w-3" /> Parts in {activeSection.title}
-                                </span>
-                                <span className="font-mono-tech text-[10px] text-blue-200/60">
-                                  {activeSectionParts.length} parts
-                                </span>
-                              </div>
-
-                              {activeSectionParts.map((part) => {
-                                const isSelected = part.partNumber === activePart.partNumber;
-                                return (
-                                  <button
-                                    key={part.partNumber}
-                                    type="button"
-                                    onClick={() => setSelectedPartNum(part.partNumber)}
-                                    className={`w-full text-left rounded-lg border px-3 py-2 transition-all ${
-                                      isSelected
-                                        ? "bg-white/12 border-brand-cyan shadow-sm"
-                                        : "bg-white/[0.03] border-white/10 hover:bg-white/[0.07]"
-                                    }`}
-                                  >
-                                    <div className="flex items-center justify-between gap-2">
-                                      <span
-                                        className="rounded px-1.5 py-0.5 font-mono-tech text-[9.5px] font-bold"
-                                        style={{
-                                          backgroundColor: isSelected
-                                            ? "#20C5D5"
-                                            : SECTION_STYLE[activeSection.id].accentHex,
-                                          color: isSelected ? "#071630" : "#FFFFFF",
-                                        }}
-                                      >
-                                        Part {part.partNumber}
-                                      </span>
-                                      <span className="font-mono-tech text-[10px] text-blue-200/70">
-                                        {part.topicCount} topics
-                                      </span>
-                                    </div>
-                                    <div className="mt-1 font-display font-semibold text-xs text-white leading-snug">
-                                      {part.title}
-                                    </div>
-                                  </button>
-                                );
-                              })}
-                            </div>
-
-                            {/* Level 3: Full Verbatim Numbered Topics & Subtopics */}
-                            <div className="lg:col-span-8 min-h-0 flex-1 h-full flex flex-col justify-between bg-navy-950">
-                              <div
-                                data-lenis-prevent
-                                data-lenis-prevent-wheel
-                                data-lenis-prevent-touch
-                                className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5"
-                              >
-                                <div className="pb-2.5 mb-2.5 border-b border-dashed border-white/15">
-                                  <div className="font-mono-tech text-[10px] uppercase tracking-wider text-brand-yellow flex items-center gap-1.5">
-                                    <FolderOpen className="h-3 w-3" /> Part {activePart.partNumber} · {activePart.topicCount} Topics
-                                  </div>
-                                  <h4 className="mt-0.5 font-display font-bold text-base sm:text-lg text-white">
-                                    {activePart.title}
-                                  </h4>
-                                  <p className="mt-0.5 text-xs text-blue-100/75 leading-relaxed">
-                                    {activePart.summary}
-                                  </p>
-                                </div>
-
-                                <div
-                                  className={`grid gap-1.5 ${
-                                    compactTopics ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"
-                                  }`}
-                                >
-                                  {activePart.topics.map((topic) => (
-                                    <div
-                                      key={topic.code}
-                                      className={`rounded-lg border px-3 py-1.5 text-xs flex items-start gap-2.5 ${
-                                        topic.isSubtopic
-                                          ? `${
-                                              compactTopics ? "ml-2.5" : "ml-4 sm:ml-5"
-                                            } bg-white/[0.04] border-white/10 text-blue-100/85`
-                                          : "bg-white/[0.08] border-white/15 text-white font-medium"
-                                      }`}
-                                    >
-                                      <span className="font-mono-tech text-[11px] font-bold text-brand-cyan shrink-0 mt-0.5 min-w-[2.5rem]">
-                                        {topic.code}
-                                      </span>
-                                      <span className="leading-snug">{topic.title}</span>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-
-                              {/* Fixed Bottom Prev / Next Bar inside MacBook Screen */}
-                              <div className="shrink-0 px-4 sm:px-5 py-2.5 border-t border-dashed border-white/15 bg-[#081329] flex items-center justify-between gap-3">
-                                <button
-                                  type="button"
-                                  disabled={activePart.partNumber <= 1}
-                                  onClick={() => handleJumpToPart(activePart.partNumber - 1)}
-                                  className="inline-flex items-center gap-1 rounded-full border border-white/20 px-3 py-1 text-[11px] font-mono-tech disabled:opacity-35 hover:bg-white/10 transition-colors"
-                                >
-                                  <ChevronLeft className="h-3 w-3" /> Prev Part
-                                </button>
-
-                                <span className="font-mono-tech text-[10.5px] text-blue-200/60">
-                                  Part {activePart.partNumber} of 26
-                                </span>
-
-                                <button
-                                  type="button"
-                                  disabled={activePart.partNumber >= 26}
-                                  onClick={() => handleJumpToPart(activePart.partNumber + 1)}
-                                  className="inline-flex items-center gap-1 rounded-full bg-brand-blue px-3 py-1 text-[11px] font-mono-tech font-semibold disabled:opacity-35 hover:bg-brand-electric transition-colors"
-                                >
-                                  Next Part <ChevronRight className="h-3 w-3" />
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* MacBook Silver Aluminum Unibody Base + Center Thumb Notch */}
-                      <div
-                        aria-hidden="true"
-                        className="relative -mx-2 sm:-mx-5 h-5 sm:h-6 rounded-b-[16px] sm:rounded-b-[20px] bg-gradient-to-b from-[#E2E6ED] via-[#CBD2DC] to-[#98A2B3] shadow-[0_18px_36px_-10px_rgba(7,22,48,0.45)] flex justify-center items-start border-t border-white/60"
-                      >
-                        <div className="w-20 sm:w-32 h-2 sm:h-2.5 rounded-b-lg bg-gradient-to-b from-[#8F99AA] to-[#B6BFCB] border-x border-b border-black/10" />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
+              <CurriculumIndexView
+                activeSection={activeSection}
+                activePart={activePart}
+                activeSectionParts={activeSectionParts}
+                selectedPartNum={selectedPartNum}
+                compactTopics={compactTopics}
+                setCompactTopics={setCompactTopics}
+                onOpenSection={handleOpenSection}
+                onJumpToPart={handleJumpToPart}
+                onBack={() => {
+                  setSelectedSectionId(null);
+                  setSelectedPartNum(null);
+                }}
+                deepDiveRef={deepDiveRef}
+              />
             )}
 
-            {/* TAB 2: HOW SHIPPING CONNECTS + 4 KNOWLEDGE MAPS */}
-            {activeTab === "visuals" && (
-              <div className="mt-6 rounded-[28px] overflow-hidden border border-navy-900/10 shadow-sm">
-                <ShippingFlowDiagram onInspectTopics={() => handleJumpToPart(1)} />
-                <CurriculumKnowledgeMaps />
-              </div>
-            )}
+            {/* TAB 2: HOW SHIPPING CONNECTS + 4 KNOWLEDGE MAPS (animated studio) */}
+            {activeTab === "visuals" && <VisualsStudio onInspectTopics={() => handleJumpToPart(1)} />}
 
             {/* TAB 3: 6 PERSONALISED LEARNING PATHS */}
             {activeTab === "paths" && (
-              <div className="mt-6 rounded-[28px] overflow-hidden border border-navy-900/10 shadow-sm">
+              <div data-tabpanel className="mt-4 rounded-[20px] overflow-hidden border border-[#0B0B14]/10">
                 <LearningPathsSection onJumpToPartInExplorer={handleJumpToPart} />
               </div>
             )}
 
             {/* TAB 4: CHECKPOINTS, HANDS-ON EXERCISES, CASE STUDIES & CAPSTONE */}
             {activeTab === "practice" && (
-              <div className="mt-6 rounded-[28px] overflow-hidden border border-navy-900/10 shadow-sm">
+              <div data-tabpanel className="mt-4 rounded-[20px] overflow-hidden border border-[#0B0B14]/10">
                 <PracticalLearningSection onJumpToPartInExplorer={handleJumpToPart} />
               </div>
             )}
           </>
+        )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <section
+      id="curriculum"
+      ref={sectionRef}
+      className="relative bg-white text-navy-900 py-12 md:py-20 blueprint-grid-y overflow-hidden"
+    >
+      <div className="mx-auto max-w-[1440px] px-5 md:px-10">
+        {/* Eyebrow */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-6 blueprint-dashed-b">
+          <div className="flex items-center gap-3">
+            <span className="font-mono-tech text-xs font-semibold text-brand-blue tracking-widest uppercase">[06] · What Will You Learn?</span>
+            <span data-rule className="h-px w-8 bg-brand-blue/40" />
+            <span className="font-mono-tech text-xs uppercase tracking-widest text-navy-900/60">Curriculum Index</span>
+          </div>
+        </div>
+
+        <div className="mt-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
+          <div>
+            <span className="font-mono-tech text-xs font-bold uppercase tracking-[0.14em] text-brand-blue">Curriculum Index</span>
+            <h2 data-gsap-words className="mt-1.5 font-display font-extrabold text-3xl sm:text-5xl leading-[1.06] tracking-tight text-navy-900">
+              One course, from zero to <span className="text-brand-blue">ship management.</span>
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 max-w-md">
+            {["How Shipping Connects & Knowledge Maps", "6 Learning Paths", "Exercises, Case Studies & Capstone"].map((c) => (
+              <span key={c} data-ctag className="rounded-full border border-[#0B0B14]/12 bg-[#F4F3EE] px-3 py-1 font-mono-tech text-[10.5px] font-semibold text-[#0B0B14]/70">
+                {c}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {isDesktop ? (
+          <MacBookDevice virtualWidth={1180} aspect={1.58}>
+            <div className="relative h-full w-full overflow-hidden bg-[linear-gradient(135deg,#1E1880_0%,#3B31DE_55%,#7C6CFF_100%)]">
+              <div aria-hidden="true" className="absolute -top-20 -left-16 h-80 w-80 rounded-full bg-[#B9B4FF]/45 blur-[80px]" />
+              <div aria-hidden="true" className="absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-[#FFD84D]/25 blur-[90px]" />
+              {/* macOS menu bar */}
+              <div className="relative z-10 flex h-[26px] items-center justify-between bg-black/25 px-3.5 text-[12px] text-white/95 backdrop-blur-xl select-none">
+                <div className="flex items-center gap-5">
+                  <Apple className="h-3.5 w-3.5 fill-current" />
+                  <span className="font-semibold">ENTNT Curriculum</span>
+                  <span>File</span>
+                  <span>Edit</span>
+                  <span>View</span>
+                  <span>Window</span>
+                  <span>Help</span>
+                </div>
+                <div className="flex items-center gap-3.5">
+                  <BatteryFull className="h-3.5 w-3.5" />
+                  <Wifi className="h-3.5 w-3.5" />
+                  <Search className="h-3 w-3" />
+                  <span className="font-medium">Tue 10:30 AM</span>
+                </div>
+              </div>
+              <div className="relative h-[calc(100%-26px)] px-5 pb-4 pt-3.5">{windowUI}</div>
+            </div>
+          </MacBookDevice>
+        ) : (
+          windowUI
         )}
       </div>
     </section>

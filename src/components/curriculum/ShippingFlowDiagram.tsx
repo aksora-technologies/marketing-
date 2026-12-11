@@ -37,19 +37,19 @@ export const ShippingFlowDiagram: React.FC<ShippingFlowDiagramProps> = ({ onInsp
   return (
     <section
       id="shipping-flow"
-      className="relative bg-white text-[#172033] py-16 md:py-24 border-b border-slate-200"
+      className="relative bg-white text-[#0B0B14] py-8 md:py-10"
     >
-      <div className="mx-auto max-w-[1440px] px-5 md:px-10">
+      <div className="mx-auto max-w-[1440px] px-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-8 border-b border-slate-200">
           <div>
-            <div className="font-mono-tech text-xs font-semibold uppercase tracking-[0.14em] text-[#0EA5E9]">
+            <div className="font-mono-tech text-xs font-semibold uppercase tracking-[0.14em] text-[#5249F5]">
               Conceptual System Diagram · How Maritime Concepts Connect
             </div>
-            <h2 className="mt-2 font-display font-extrabold text-3xl sm:text-4xl text-[#0B1F3A] tracking-tight">
+            <h2 className="mt-2 font-display font-extrabold text-3xl sm:text-4xl text-[#0B0B14] tracking-tight">
               How maritime shipping works end to end
             </h2>
           </div>
-          <p className="text-sm text-[#64748B] max-w-md">
+          <p className="text-sm text-[#6B6B85] max-w-md">
             Click any node in the chain to see how physical engineering, commercial chartering, port calls, maintenance, and performance connect.
           </p>
         </div>
@@ -67,8 +67,8 @@ export const ShippingFlowDiagram: React.FC<ShippingFlowDiagramProps> = ({ onInsp
                 onMouseEnter={() => setActiveStep(idx)}
                 className={`group relative text-left rounded-2xl border p-5 transition-all ${
                   isSelected
-                    ? "bg-[#EFF6FF] border-[#2563EB] shadow-md"
-                    : "bg-[#F7FAFF] border-slate-200 hover:bg-white hover:border-[#0EA5E9]"
+                    ? "bg-[#EEF0FF] border-[#3B31DE] shadow-md"
+                    : "bg-[#F7F6FF] border-slate-200 hover:bg-white hover:border-[#5249F5]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -76,30 +76,30 @@ export const ShippingFlowDiagram: React.FC<ShippingFlowDiagramProps> = ({ onInsp
                     <span
                       className={`h-9 w-9 rounded-xl flex items-center justify-center transition-colors ${
                         isSelected
-                          ? "bg-[#2563EB] text-white"
-                          : "bg-white border border-slate-200 text-[#0B1F3A]"
+                          ? "bg-[#3B31DE] text-white"
+                          : "bg-white border border-slate-200 text-[#0B0B14]"
                       }`}
                     >
                       <Icon className="h-4 w-4" />
                     </span>
-                    <span className="font-mono-tech text-xs font-bold text-[#64748B]">
+                    <span className="font-mono-tech text-xs font-bold text-[#6B6B85]">
                       {stage.step}
                     </span>
                   </div>
 
-                  <span className="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-[#0284C7]">
+                  <span className="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-[#3B31DE]">
                     {stage.parts}
                   </span>
                 </div>
 
-                <h3 className="mt-3.5 font-display font-bold text-base sm:text-lg text-[#0B1F3A] flex items-center justify-between">
+                <h3 className="mt-3.5 font-display font-bold text-base sm:text-lg text-[#0B0B14] flex items-center justify-between">
                   <span>{stage.title}</span>
                   {idx < FLOW_STAGES.length - 1 && (
-                    <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-[#2563EB] transition-colors" />
+                    <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-[#3B31DE] transition-colors" />
                   )}
                 </h3>
 
-                <p className="mt-1.5 text-xs sm:text-sm text-[#64748B] leading-relaxed">
+                <p className="mt-1.5 text-xs sm:text-sm text-[#6B6B85] leading-relaxed">
                   {stage.summary}
                 </p>
               </button>
@@ -108,9 +108,9 @@ export const ShippingFlowDiagram: React.FC<ShippingFlowDiagramProps> = ({ onInsp
         </div>
 
         {/* Selected Flow Node Detail Bar */}
-        <div className="mt-6 rounded-2xl bg-[#0B1F3A] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mt-6 rounded-2xl bg-[#0B0B14] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <span className="rounded-xl bg-[#2563EB] px-3 py-1.5 font-mono-tech text-xs font-bold shrink-0">
+            <span className="rounded-xl bg-[#3B31DE] px-3 py-1.5 font-mono-tech text-xs font-bold shrink-0">
               NODE {current.step}
             </span>
             <div>

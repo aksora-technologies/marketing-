@@ -167,7 +167,7 @@ h4,
    ===================================================================== */
 .vessel-cloud {
   position: relative;
-  height: 190vh;
+  height: auto;
   --cloud-card: clamp(128px, 11.5vw, 196px);
 }
 
@@ -177,10 +177,8 @@ h4,
 }
 
 .vessel-cloud__stage {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
+  position: relative;
+  height: clamp(640px, 100svh, 860px);
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -260,7 +258,7 @@ h4,
 
 @media (max-width: 720px) {
   .vessel-cloud {
-    height: 175vh;
+    height: auto;
     --cloud-card: 102px;
   }
 }
@@ -307,3 +305,37 @@ h4,
     transition: none;
   }
 }
+
+
+/* Who-is-ENTNT pinned ship-cutaway stage */
+.ws-stage.is-pinned {
+  height: 100vh;
+  height: 100svh;
+}
+.ws-stage.is-pinned .ws-cards {
+  position: relative;
+  height: clamp(400px, calc(100svh - 200px), 480px);
+}
+.ws-stage.is-pinned .ws-card {
+  position: absolute;
+  inset: 0;
+}
+
+/* Six-month helm stage */
+.sm-stage.is-pinned {
+  height: calc(100vh - 100px);
+  height: calc(100svh - 100px);
+}
+
+/* Real-work aperture stage */
+.rw-stage.is-pinned {
+  height: calc(100vh - 100px);
+  height: calc(100svh - 100px);
+}
+
+@keyframes ptour {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.route-scroll::-webkit-scrollbar { width: 4px; }
+.route-scroll::-webkit-scrollbar-thumb { background: rgba(185,180,255,0.35); border-radius: 4px; }

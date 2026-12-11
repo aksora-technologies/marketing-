@@ -18,11 +18,11 @@ const ECOSYSTEM_ACTORS = [
 ];
 
 const SHIP_SYSTEMS = [
-  { group: "Propulsion", code: "6.2", accent: "#2563EB", items: ["Two-stroke slow-speed & four-stroke engines", "MAN, WinGD, Wärtsilä", "Shafting, stern tube, propeller & thrusters", "Liners, piston rings, injectors, turbochargers"] },
-  { group: "Power Generation", code: "6.3", accent: "#0EA5E9", items: ["Diesel generators (auxiliary engines)", "Shaft generator", "Emergency generator", "Main & emergency switchboards"] },
-  { group: "Fuel & Lube Systems", code: "6.5", accent: "#D97706", items: ["Bunker, settling & service tanks", "Purifiers / separators", "Fuel grades: HFO, VLSFO, MGO, LNG", "Lubricating oil circulation"] },
-  { group: "Auxiliary Machinery", code: "6.4 & 6.6", accent: "#0D9488", items: ["Boilers & exhaust gas economiser", "Starting & service air compressors", "Fresh water generator", "Pumps, coolers & heat exchangers"] },
-  { group: "Navigation & Comms", code: "6.13", accent: "#2563EB", items: ["Radar, ECDIS, GPS & gyro", "AIS & Voyage Data Recorder (VDR)", "GMDSS safety communications", "VSAT & Starlink ship connectivity"] },
+  { group: "Propulsion", code: "6.2", accent: "#3B31DE", items: ["Two-stroke slow-speed & four-stroke engines", "MAN, WinGD, Wärtsilä", "Shafting, stern tube, propeller & thrusters", "Liners, piston rings, injectors, turbochargers"] },
+  { group: "Power Generation", code: "6.3", accent: "#5249F5", items: ["Diesel generators (auxiliary engines)", "Shaft generator", "Emergency generator", "Main & emergency switchboards"] },
+  { group: "Fuel & Lube Systems", code: "6.5", accent: "#B8860B", items: ["Bunker, settling & service tanks", "Purifiers / separators", "Fuel grades: HFO, VLSFO, MGO, LNG", "Lubricating oil circulation"] },
+  { group: "Auxiliary Machinery", code: "6.4 & 6.6", accent: "#7C3AED", items: ["Boilers & exhaust gas economiser", "Starting & service air compressors", "Fresh water generator", "Pumps, coolers & heat exchangers"] },
+  { group: "Navigation & Comms", code: "6.13", accent: "#3B31DE", items: ["Radar, ECDIS, GPS & gyro", "AIS & Voyage Data Recorder (VDR)", "GMDSS safety communications", "VSAT & Starlink ship connectivity"] },
   { group: "Safety Systems", code: "6.14", accent: "#DC2626", items: ["Fire detection & fixed CO2 / water mist", "Emergency fire pumps", "Lifeboats, liferafts & davits (LSA / FFA)", "Alarm & monitoring panels"] },
   { group: "Environmental Systems", code: "6.10", accent: "#059669", items: ["Oily water separator (OWS)", "Sewage treatment & incinerator", "Ballast water treatment system", "Exhaust gas scrubbers"] },
   { group: "Electrical & Automation", code: "6.12 & 6.15", accent: "#7C3AED", items: ["Alarm and monitoring system (AMS)", "UMS (unmanned machinery space)", "SFI equipment hierarchy coding", "System → Equipment → Component → Part"] },
@@ -53,16 +53,16 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
   return (
     <section
       id="knowledge-maps"
-      className="relative bg-[#F7FAFF] text-[#172033] py-16 md:py-24 border-b border-slate-200"
+      className="relative bg-[#F7F6FF] text-[#0B0B14] py-8 md:py-10"
     >
-      <div className="mx-auto max-w-[1440px] px-5 md:px-10">
+      <div className="mx-auto max-w-[1440px] px-6">
         {/* Header + Tabs */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-slate-200">
           <div>
-            <div className="font-mono-tech text-xs font-semibold uppercase tracking-[0.14em] text-[#2563EB]">
+            <div className="font-mono-tech text-xs font-semibold uppercase tracking-[0.14em] text-[#3B31DE]">
               Visual Knowledge Maps · Structure, Stakeholders, Systems &amp; Lifecycle
             </div>
-            <h2 className="mt-2 font-display font-extrabold text-3xl sm:text-4xl text-[#0B1F3A] tracking-tight">
+            <h2 className="mt-2 font-display font-extrabold text-3xl sm:text-4xl text-[#0B0B14] tracking-tight">
               See the entire shipping system at a glance
             </h2>
           </div>
@@ -85,8 +85,8 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
                   onClick={() => setTab(item.id as MapTab)}
                   className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all border ${
                     active
-                      ? "bg-[#0B1F3A] text-white border-[#0B1F3A] shadow-sm"
-                      : "bg-white text-[#172033] border-slate-200 hover:border-[#2563EB]/40"
+                      ? "bg-[#0B0B14] text-white border-[#0B0B14] shadow-sm"
+                      : "bg-white text-[#0B0B14] border-slate-200 hover:border-[#3B31DE]/40"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -102,10 +102,10 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-5 rounded-[22px] bg-white border border-slate-200 p-6 space-y-5">
               <div>
-                <h3 className="font-display font-bold text-xl text-[#0B1F3A]">
+                <h3 className="font-display font-bold text-xl text-[#0B0B14]">
                   291 Topics Across 5 Sections
                 </h3>
-                <p className="mt-1 text-sm text-[#64748B]">
+                <p className="mt-1 text-sm text-[#6B6B85]">
                   Section 3 (The industry) and Section 4 (Ship management in practice) account for 183 of the 291 topics—building directly on the physical ship foundation in Section 2.
                 </p>
               </div>
@@ -116,10 +116,10 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
                   return (
                     <div key={section.id} className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs sm:text-sm">
-                        <span className="font-semibold text-[#0B1F3A]">
+                        <span className="font-semibold text-[#0B0B14]">
                           {section.id}. {section.title}
                         </span>
-                        <span className="font-mono-tech font-bold text-[#172033]">
+                        <span className="font-mono-tech font-bold text-[#0B0B14]">
                           {topics} topics ({parts.length} parts · {pct}%)
                         </span>
                       </div>
@@ -138,10 +138,10 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
             {/* Per-Part Distribution SVG Bar Chart */}
             <div className="lg:col-span-7 rounded-[22px] bg-white border border-slate-200 p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-display font-bold text-lg text-[#0B1F3A]">
+                <h3 className="font-display font-bold text-lg text-[#0B0B14]">
                   Topic Depth by Part (Parts 1–26)
                 </h3>
-                <span className="font-mono-tech text-xs text-[#64748B]">
+                <span className="font-mono-tech text-xs text-[#6B6B85]">
                   Peak: Part 5 (36 topics)
                 </span>
               </div>
@@ -152,8 +152,8 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
                   const widthPct = Math.max(8, (part.topicCount / 36) * 100);
                   return (
                     <div key={part.partNumber} className="grid grid-cols-12 items-center gap-2 text-xs">
-                      <div className="col-span-5 sm:col-span-5 truncate font-medium text-[#172033]">
-                        <span className="font-mono-tech text-[#64748B] mr-1.5">
+                      <div className="col-span-5 sm:col-span-5 truncate font-medium text-[#0B0B14]">
+                        <span className="font-mono-tech text-[#6B6B85] mr-1.5">
                           P{String(part.partNumber).padStart(2, "0")}
                         </span>
                         {part.title}
@@ -164,7 +164,7 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
                           style={{ width: `${widthPct}%`, backgroundColor: sec.accentHex }}
                         />
                       </div>
-                      <div className="col-span-1 text-right font-mono-tech font-bold text-[#0B1F3A]">
+                      <div className="col-span-1 text-right font-mono-tech font-bold text-[#0B0B14]">
                         {part.topicCount}
                       </div>
                     </div>
@@ -178,7 +178,7 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
         {/* TAB B: Maritime Ecosystem Map */}
         {tab === "ecosystem" && (
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            <div className="lg:col-span-7 rounded-[22px] bg-[#0B1F3A] p-4 sm:p-6 border border-slate-800 shadow-lg">
+            <div className="lg:col-span-7 rounded-[22px] bg-[#0B0B14] p-4 sm:p-6 border border-slate-800 shadow-lg">
               <svg viewBox="0 0 600 400" className="w-full h-auto" role="img" aria-label="Interactive Maritime Ecosystem Relationship Map">
                 {/* Lines from center vessel (290, 200) to all 10 actors */}
                 {ECOSYSTEM_ACTORS.map((a) => {
@@ -198,7 +198,7 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
                 })}
 
                 {/* Center Vessel Hub */}
-                <circle cx="290" cy="205" r="42" fill="#2563EB" stroke="#38BDF8" strokeWidth="2.5" />
+                <circle cx="290" cy="205" r="42" fill="#3B31DE" stroke="#38BDF8" strokeWidth="2.5" />
                 <text x="290" y="201" textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="bold">
                   THE SHIP
                 </text>
@@ -221,7 +221,7 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
                         width="112"
                         height="36"
                         rx="10"
-                        fill={active ? "#0EA5E9" : "#15325B"}
+                        fill={active ? "#5249F5" : "#15325B"}
                         stroke={active ? "#FFFFFF" : "rgba(255,255,255,0.28)"}
                         strokeWidth={active ? 2 : 1}
                       />
@@ -243,15 +243,15 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
 
             <div className="lg:col-span-5 rounded-[22px] bg-white border border-slate-200 p-6 sm:p-8 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="rounded-full bg-[#EFF6FF] px-3 py-1 font-mono-tech text-xs font-bold text-[#2563EB]">
+                <span className="rounded-full bg-[#EEF0FF] px-3 py-1 font-mono-tech text-xs font-bold text-[#3B31DE]">
                   {selectedActor.parts}
                 </span>
-                <span className="font-mono-tech text-xs text-[#64748B]">
+                <span className="font-mono-tech text-xs text-[#6B6B85]">
                   Click any node on diagram
                 </span>
               </div>
 
-              <h3 className="font-display font-extrabold text-2xl text-[#0B1F3A]">
+              <h3 className="font-display font-extrabold text-2xl text-[#0B0B14]">
                 {selectedActor.label}
               </h3>
 
@@ -267,8 +267,8 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
                     onClick={() => setSelectedActor(a)}
                     className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                       selectedActor.id === a.id
-                        ? "bg-[#2563EB] text-white"
-                        : "bg-slate-100 text-[#172033] hover:bg-slate-200"
+                        ? "bg-[#3B31DE] text-white"
+                        : "bg-slate-100 text-[#0B0B14] hover:bg-slate-200"
                     }`}
                   >
                     {a.label}
@@ -296,7 +296,7 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
                       Topic {sys.code}
                     </span>
                   </div>
-                  <h3 className="font-display font-bold text-lg text-[#0B1F3A]">
+                  <h3 className="font-display font-bold text-lg text-[#0B0B14]">
                     {sys.group}
                   </h3>
                   <ul className="mt-3 space-y-1.5 text-xs sm:text-sm text-[#475569]">
@@ -329,13 +329,13 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
                     onClick={() => setSelectedLifecycle(idx)}
                     className={`rounded-2xl border p-4 text-left transition-all ${
                       active
-                        ? "bg-[#0D9488] text-white border-[#0D9488] shadow-md"
-                        : "bg-white text-[#172033] border-slate-200 hover:border-[#0D9488]/50"
+                        ? "bg-[#7C3AED] text-white border-[#7C3AED] shadow-md"
+                        : "bg-white text-[#0B0B14] border-slate-200 hover:border-[#7C3AED]/50"
                     }`}
                   >
                     <div
                       className={`font-mono-tech text-[11px] font-bold ${
-                        active ? "text-teal-100" : "text-[#0D9488]"
+                        active ? "text-teal-100" : "text-[#7C3AED]"
                       }`}
                     >
                       0{idx + 1} · {node.part}
@@ -348,7 +348,7 @@ export const CurriculumKnowledgeMaps: React.FC = () => {
               })}
             </div>
 
-            <div className="lg:col-span-4 rounded-[22px] bg-[#0B1F3A] text-white p-6 sm:p-7 space-y-3">
+            <div className="lg:col-span-4 rounded-[22px] bg-[#0B0B14] text-white p-6 sm:p-7 space-y-3">
               <span className="font-mono-tech text-xs text-[#2DD4BF] uppercase tracking-wider">
                 Lifecycle Desk 0{selectedLifecycle + 1} · {LIFECYCLE_NODES[selectedLifecycle].part}
               </span>

@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SIX_MONTH_JOURNEY, JourneyMonth } from "../data/programmeData";
 import {
   ChevronLeft,
@@ -13,7 +15,10 @@ import {
   GraduationCap,
   ClipboardCheck,
   ShieldAlert,
+  Coins,
 } from "lucide-react";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const MONTH_ICON = {
   1: Settings,
@@ -24,38 +29,285 @@ const MONTH_ICON = {
   6: GraduationCap,
 } as const;
 
-const ENTNT_MONTH_COLORS = [
-  "#3B31DE", // M01 Learning
-  "#7C3AED", // M02 Evaluation
-  "#10B981", // M03 Paid Starts (semantic emerald)
-  "#3B31DE", // M04 Real Work
-  "#1E1880", // M05 Industry
-  "#B9B4FF", // M06 Next Chapter
+const YELLOW = "#FFD84D";
+// Training, Eval gate, Paid (3 warm golds), Cert/PPO
+const MONTH_COLORS = ["#3B31DE", "#7C3AED", "#FFD84D", "#FFC21A", "#FFB000", "#B9B4FF"];
+const DARK_TEXT_ON = [false, false, true, true, true, true];
+
+// What each month pays (monthly view) for the earnings strip
+const EARN = [
+  { v: 0, t: "Unpaid" },
+  { v: 0, t: "Unpaid" },
+  { v: 900, t: "$600 + $300" },
+  { v: 300, t: "$300/mo" },
+  { v: 300, t: "$300/mo" },
+  { v: 1200, t: "PPO $1,200/mo" },
 ];
 
+const WHEEL_STEP = 60;
+const WHEEL_MAX = WHEEL_STEP * 5;
+
+const HANDLES = Array.from({ length: 6 }).map((_, i) => ({ i, a: (i * 60 * Math.PI) / 180 }));
+const pol = (r: number, a: number) => ({ x: 300 + r * Math.cos(a), y: 300 + r * Math.sin(a) });
+
 export const SixMonthJourney: React.FC = () => {
-  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const rootRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const burstRef = useRef<HTMLDivElement>(null);
+  const rotRef = useRef({ a: 0 });
+  const prevIdx = useRef(0);
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [touched, setTouched] = useState(false);
   const activeMonth: JourneyMonth = SIX_MONTH_JOURNEY[activeIndex];
   const ActiveIcon = MONTH_ICON[activeMonth.month as keyof typeof MONTH_ICON] || Award;
-  const activeHex = ENTNT_MONTH_COLORS[activeIndex];
-  const dialAngle = activeIndex * 60 - 60;
+  const activeHex = MONTH_COLORS[activeIndex];
+  const darkTxt = DARK_TEXT_ON[activeIndex];
+
+  const applyRot = useCallback(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const a = rotRef.current.a;
+    const wheel = root.querySelector<SVGGElement>("[data-wheel]");
+    if (wheel) gsap.set(wheel, { rotation: a, svgOrigin: "300 300" });
+    root.querySelectorAll<SVGTextElement>("[data-lbl]").forEach((el) => {
+      const i = Number(el.dataset.lbl);
+      const p = pol(278, (i * 60 * Math.PI) / 180);
+      gsap.set(el, { rotation: -a, svgOrigin: `${p.x} ${p.y}` });
+      const d = Math.abs(a + i * WHEEL_STEP);
+      const k = Math.max(0, 1 - d / WHEEL_STEP);
+      el.style.opacity = String(0.35 + 0.65 * k);
+      el.style.fill = k > 0.6 ? YELLOW : "#B9B4FF";
+    });
+    root.querySelectorAll<SVGGElement>("[data-handle]").forEach((el) => {
+      const i = Number(el.dataset.handle);
+      const k = Math.max(0, 1 - Math.abs(a + i * WHEEL_STEP) / WHEEL_STEP);
+      el.style.opacity = String(0.55 + 0.45 * k);
+    });
+  }, []);
+
+  // Continuous helm position (0..5). Everything that turns the wheel goes through here.
+  const posRef = useRef({ p: 0 });
+  const syncPos = useCallback(() => {
+    const p = posRef.current.p;
+    rotRef.current.a = -p * WHEEL_STEP;
+    applyRot();
+    const idx = Math.max(0, Math.min(5, Math.round(p)));
+    setActiveIndex((c) => (c === idx ? c : idx));
+    const bar = rootRef.current?.querySelector<HTMLElement>("[data-sm-bar]");
+    if (bar) bar.style.transform = `scaleX(${p / 5})`;
+  }, [applyRot]);
+
+  const driveTo = useCallback(
+    (p: number, dur = 0.6, ease = "power3.out") => {
+      const t = Math.max(0, Math.min(5, p));
+      gsap.to(posRef.current, { p: t, duration: dur, ease, overwrite: true, onUpdate: syncPos });
+    },
+    [syncPos]
+  );
+
+  const goTo = useCallback((i: number) => driveTo(Math.round(i), 0.75, "back.out(1.2)"), [driveTo]);
+
+  // Coin burst (when Month 3 "Paid Starts" lands)
+  const burst = useCallback(() => {
+    const host = burstRef.current;
+    if (!host) return;
+    for (let i = 0; i < 18; i++) {
+      const c = document.createElement("span");
+      c.className = "absolute left-1/2 top-1/2 block rounded-full border border-[#B8860B]";
+      const s = 10 + Math.random() * 8;
+      c.style.cssText += `width:${s}px;height:${s}px;background:radial-gradient(circle at 30% 30%,#FFF1A8,#FFD84D 60%,#C99A06);box-shadow:0 0 10px rgba(255,216,77,.8)`;
+      host.appendChild(c);
+      const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+      const dist = 90 + Math.random() * 150;
+      gsap.fromTo(
+        c,
+        { x: 0, y: 0, scale: 0.4, opacity: 1 },
+        {
+          x: Math.cos(ang) * dist,
+          y: Math.sin(ang) * dist + 120,
+          rotation: Math.random() * 540,
+          scale: 1,
+          opacity: 0,
+          duration: 1.3 + Math.random() * 0.5,
+          ease: "power2.out",
+          onComplete: () => c.remove(),
+        }
+      );
+    }
+  }, []);
+
+  // Panel content swap animation + non-pinned wheel tween + coin burst
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (panel) {
+      gsap.fromTo(
+        panel.querySelectorAll("[data-pi]"),
+        { y: 22, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.55, stagger: 0.06, ease: "power3.out", overwrite: true }
+      );
+      gsap.fromTo(
+        panel.querySelector("[data-bignum]"),
+        { x: 70, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.7, ease: "expo.out", overwrite: true }
+      );
+    }
+    if (activeIndex === 2 && prevIdx.current !== 2 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) burst();
+    prevIdx.current = activeIndex;
+  }, [activeIndex, burst]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    applyRot();
+    const mm = gsap.matchMedia();
+
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const ctx = gsap.context(() => {
+        // Heading highlight sweep
+        gsap.fromTo(
+          "[data-yl]",
+          { backgroundSize: "0% 100%" },
+          { backgroundSize: "100% 100%", duration: 1.1, ease: "power3.inOut", delay: 0.5, scrollTrigger: { trigger: "[data-yl]", start: "top 88%", once: true } }
+        );
+
+        // Stipend coin tickets drop in with a bounce + counters
+        gsap.utils.toArray<HTMLElement>("[data-ticket]").forEach((t, i) => {
+          const rot = [-3, 2.5, -2][i] ?? 0;
+          gsap.set(t, { rotation: rot });
+          const tl = gsap.timeline({ scrollTrigger: { trigger: "[data-tickets]", start: "top 85%", once: true } });
+          tl.from(t, { y: -180, opacity: 0, rotation: rot - 14, duration: 1.1, ease: "bounce.out" }, i * 0.18);
+          const num = t.querySelector<HTMLElement>("[data-count]");
+          if (num) {
+            const target = Number(num.dataset.count);
+            const o = { v: 0 };
+            tl.to(o, { v: target, duration: 1.4, ease: "power2.out", onUpdate: () => (num.textContent = Math.round(o.v).toLocaleString("en-US")) }, i * 0.18 + 0.3);
+          }
+          t.addEventListener("pointerenter", () => gsap.to(t, { rotation: 0, y: -8, scale: 1.03, duration: 0.4, ease: "power3.out", overwrite: "auto" }));
+          t.addEventListener("pointerleave", () => gsap.to(t, { rotation: rot, y: 0, scale: 1, duration: 0.7, ease: "elastic.out(1,0.55)", overwrite: "auto" }));
+        });
+        gsap.to("[data-hint-l]", { x: -4, duration: 0.7, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        gsap.to("[data-hint-r]", { x: 4, duration: 0.7, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        gsap.to("[data-coin-spin]", { rotationY: 360, duration: 3, ease: "none", repeat: -1, transformPerspective: 400, stagger: 0.4 });
+
+        // Earnings bars grow when the stage enters (visible by default if this never fires)
+        ScrollTrigger.create({
+          trigger: ".sm-stage",
+          start: "top 80%",
+          once: true,
+          onEnter: () =>
+            gsap.fromTo(
+              "[data-bar]",
+              { scaleY: 0 },
+              { scaleY: 1, transformOrigin: "bottom center", duration: 0.9, stagger: 0.1, ease: "back.out(1.5)" }
+            ),
+        });
+      }, root);
+      return () => ctx.revert();
+    });
+
+    return () => mm.revert();
+  }, [applyRot]);
+
+  // Turn the helm with horizontal scroll (trackpad / shift+wheel), drag / swipe, or arrow keys.
+  // Plain vertical scrolling is left alone, so the page always scrolls normally.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const area = stage.querySelector<HTMLElement>("[data-wheel-area]");
+    let target: number | null = null;
+    let snapTimer: ReturnType<typeof setTimeout> | undefined;
+    const touch = () => setTouched(true);
+
+    const onWheel = (e: WheelEvent) => {
+      const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
+      if (!horizontal || e.ctrlKey) return;
+      e.preventDefault();
+      touch();
+      const d = Math.abs(e.deltaX) > 0 ? e.deltaX : e.deltaY;
+      target = Math.max(0, Math.min(5, (target ?? posRef.current.p) + d / 210));
+      driveTo(target, 0.3, "power2.out");
+      clearTimeout(snapTimer);
+      snapTimer = setTimeout(() => {
+        const r = Math.round(target ?? posRef.current.p);
+        target = null;
+        driveTo(r, 0.55, "back.out(1.4)");
+      }, 130);
+    };
+    stage.addEventListener("wheel", onWheel, { passive: false });
+
+    // pointer drag on the wheel
+    let dragging = false;
+    let startX = 0;
+    let startP = 0;
+    const down = (e: PointerEvent) => {
+      dragging = true;
+      startX = e.clientX;
+      startP = posRef.current.p;
+      gsap.killTweensOf(posRef.current);
+      area?.setPointerCapture(e.pointerId);
+      area?.classList.add("cursor-grabbing");
+      touch();
+    };
+    const move = (e: PointerEvent) => {
+      if (!dragging) return;
+      posRef.current.p = Math.max(-0.25, Math.min(5.25, startP - (e.clientX - startX) / 150));
+      syncPos();
+    };
+    const up = () => {
+      if (!dragging) return;
+      dragging = false;
+      area?.classList.remove("cursor-grabbing");
+      driveTo(Math.round(posRef.current.p), 0.6, "back.out(1.5)");
+    };
+    area?.addEventListener("pointerdown", down);
+    area?.addEventListener("pointermove", move);
+    area?.addEventListener("pointerup", up);
+    area?.addEventListener("pointercancel", up);
+
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        touch();
+        driveTo(Math.round(posRef.current.p) + 1, 0.75, "back.out(1.2)");
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        touch();
+        driveTo(Math.round(posRef.current.p) - 1, 0.75, "back.out(1.2)");
+      }
+    };
+    stage.addEventListener("keydown", key);
+
+    return () => {
+      clearTimeout(snapTimer);
+      stage.removeEventListener("wheel", onWheel);
+      stage.removeEventListener("keydown", key);
+      area?.removeEventListener("pointerdown", down);
+      area?.removeEventListener("pointermove", move);
+      area?.removeEventListener("pointerup", up);
+      area?.removeEventListener("pointercancel", up);
+    };
+  }, [driveTo, syncPos]);
 
   return (
     <section
       id="six-month-journey"
-      className="relative bg-[#F4F3EE] text-[#0B0B14] py-16 md:py-22 overflow-hidden blueprint-grid-y"
+      ref={rootRef}
+      className="relative bg-[#F4F3EE] text-[#0B0B14] py-12 md:py-16 overflow-hidden blueprint-grid-y"
     >
-      <div className="mx-auto max-w-[1440px] px-5 md:px-10">
-        {/* Eyebrow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-32 -left-32 h-[420px] w-[420px] rounded-full bg-[#FFD84D]/40 blur-[110px]"
+      />
+
+      <div className="relative mx-auto max-w-[1440px] px-5 md:px-10">
+        {/* Eyebrow + legend */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-5 blueprint-dashed-b">
           <div className="flex items-center gap-3">
-            <span className="font-mono-tech text-xs font-semibold text-[#3B31DE] tracking-widest uppercase">
-              (03)
-            </span>
+            <span className="font-mono-tech text-xs font-semibold text-[#3B31DE] tracking-widest uppercase">(03)</span>
             <span data-rule className="h-px w-8 bg-[#3B31DE]" />
-            <span className="font-mono-tech text-xs uppercase tracking-widest text-[#0B0B14]/65">
-              Six-Month Transformation
-            </span>
+            <span className="font-mono-tech text-xs uppercase tracking-widest text-[#0B0B14]/65">Six-Month Transformation</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-[#0B0B14]/80">
@@ -66,7 +318,7 @@ export const SixMonthJourney: React.FC = () => {
               <i className="h-2.5 w-2.5 rounded-full bg-[#7C3AED]" /> Eval Gate
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full bg-[#10B981]" /> Paid ($600 + $300/mo)
+              <i className="h-2.5 w-2.5 rounded-full bg-[#FFD84D] ring-1 ring-[#B8860B]/40" /> Paid ($600 + $300/mo)
             </span>
             <span className="inline-flex items-center gap-1.5">
               <i className="h-2.5 w-2.5 rounded-full bg-[#B9B4FF]" /> Cert &amp; $1,200 PPO
@@ -74,308 +326,281 @@ export const SixMonthJourney: React.FC = () => {
           </div>
         </div>
 
-        {/* Header + Interactive Circular Dial */}
-        <div data-reveal className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {/* Header + stipend tickets */}
+        <div className="mt-7 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4">
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[46px] leading-[1.06] tracking-tight text-[#0B0B14]">
+            <h2
+              data-gsap-words
+              className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[46px] leading-[1.08] tracking-tight text-[#0B0B14]"
+            >
               Six months from{" "}
-              <span className="inline-block rounded-xl bg-[#3B31DE] px-2.5 py-0.5 text-white">
-                beginner
-              </span>{" "}
-              to{" "}
-              <span className="inline-block rounded-xl bg-[#B9B4FF] px-2.5 py-0.5 text-[#0B0B14]">
+              <span className="inline-block rounded-xl bg-[#3B31DE] px-2.5 py-0.5 text-white">beginner</span> to{" "}
+              <span
+                data-yl
+                className="inline-block rounded-xl px-2.5 py-0.5 text-[#0B0B14]"
+                style={{ backgroundImage: `linear-gradient(${YELLOW}, ${YELLOW})`, backgroundRepeat: "no-repeat", backgroundSize: "100% 100%" }}
+              >
                 paid shipping talent.
               </span>
             </h2>
-            <p className="text-sm sm:text-base text-[#0B0B14]/70 max-w-xl leading-relaxed">
+            <p data-scrub-words className="text-sm sm:text-base text-[#0B0B14] max-w-xl leading-relaxed">
               Everyone starts equal in Month 1. Prove your skills in Months 1–2—top performers unlock paid fleet work from Month 3, while all learners can continue to completion.
             </p>
-
-            {/* Quick Stepper Pills */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {SIX_MONTH_JOURNEY.map((m, i) => {
-                const isSelected = i === activeIndex;
-                return (
-                  <button
-                    key={m.code}
-                    type="button"
-                    onClick={() => setActiveIndex(i)}
-                    className={`rounded-full px-3 py-1.5 font-mono-tech text-xs font-semibold transition-all border ${
-                      isSelected
-                        ? "bg-[#0B0B14] text-white border-[#0B0B14] shadow-sm"
-                        : "bg-white text-[#0B0B14]/75 border-[#0B0B14]/12 hover:border-[#3B31DE]"
-                    }`}
-                  >
-                    {m.code} · {m.title.split(" ")[0]}
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
-          {/* Interactive Color-Coded Circular Dial */}
-          <div className="lg:col-span-5 flex flex-col items-center">
-            <div className="relative h-60 w-60 sm:h-68 sm:w-68 flex items-center justify-center">
-              <svg viewBox="0 0 240 240" className="h-full w-full -rotate-90" aria-hidden="true">
-                {SIX_MONTH_JOURNEY.map((m, idx) => {
-                  const r = 98;
-                  const circ = 2 * Math.PI * r;
-                  const segLen = circ / 6 - 10;
-                  const offset = -(idx * (circ / 6));
-                  const isActive = idx === activeIndex;
-                  const color = ENTNT_MONTH_COLORS[idx];
-                  return (
-                    <circle
-                      key={m.code}
-                      cx="120"
-                      cy="120"
-                      r={r}
-                      fill="none"
-                      stroke={color}
-                      strokeWidth={isActive ? 16 : 11}
-                      strokeDasharray={`${segLen} ${circ - segLen}`}
-                      strokeDashoffset={offset}
-                      strokeLinecap="round"
-                      opacity={isActive ? 1 : 0.35}
-                      className="transition-all duration-500 cursor-pointer"
-                      onClick={() => setActiveIndex(idx)}
-                    />
-                  );
-                })}
-              </svg>
-
-              <div className="absolute inset-9 rounded-full bg-white shadow-xl border border-[#0B0B14]/10 flex flex-col items-center justify-center p-4 text-center">
-                <span
-                  className="rounded-full px-2.5 py-0.5 font-mono-tech text-[10px] font-bold uppercase tracking-wider"
-                  style={{
-                    backgroundColor: activeHex,
-                    color: activeIndex === 5 ? "#0B0B14" : "#FFFFFF",
-                  }}
-                >
-                  {activeMonth.code}
-                </span>
-                <div className="mt-1.5 font-display font-extrabold text-sm sm:text-base text-[#0B0B14] leading-tight">
-                  {activeMonth.title}
-                </div>
-                <div className="mt-2 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveIndex((i) => (i - 1 + 6) % 6)}
-                    aria-label="Previous month"
-                    className="h-7 w-7 rounded-full border border-[#0B0B14]/15 flex items-center justify-center hover:bg-[#F4F3EE]"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="font-mono-tech text-[11px] font-semibold text-[#0B0B14]/60">
-                    0{activeMonth.month}/06
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveIndex((i) => (i + 1) % 6)}
-                    aria-label="Next month"
-                    className="h-7 w-7 rounded-full border border-[#0B0B14]/15 flex items-center justify-center hover:bg-[#F4F3EE]"
-                  >
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-
+          <div data-tickets className="lg:col-span-5 grid grid-cols-3 gap-2.5 pt-2">
+            {[
+              { n: 600, pre: "$", suf: "", sub: "one-time · Month 2 evaluation", cls: "bg-[#FFD84D] text-[#0B0B14] border-[#B8860B]/30" },
+              { n: 300, pre: "$", suf: "/mo", sub: "Months 3–6 stipend", cls: "bg-[#0B0B14] text-white border-[#2A2A40]" },
+              { n: 1200, pre: "$", suf: "/mo", sub: "PPO · top performers", cls: "bg-[#B9B4FF] text-[#0B0B14] border-[#3B31DE]/20" },
+            ].map((t) => (
               <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 transition-transform duration-500 ease-out"
-                style={{ transform: `rotate(${dialAngle}deg)` }}
+                key={t.sub}
+                data-ticket
+                className={`relative rounded-2xl border p-3 shadow-[0_18px_40px_-18px_rgba(11,11,20,0.5)] ${t.cls}`}
               >
-                <div className="mx-auto mt-1 h-3.5 w-3.5 rounded-full bg-[#0B0B14] ring-4 ring-white shadow-md" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 6 Compact Hanging Catenary Rope Cards */}
-        <div className="mt-8 relative rounded-[24px] bg-white border border-[#0B0B14]/10 px-4 py-5 sm:px-6 overflow-hidden">
-          <svg
-            viewBox="0 0 1200 44"
-            preserveAspectRatio="none"
-            className="hidden lg:block w-full h-9 -mt-1 mb-1 pointer-events-none"
-            aria-hidden="true"
-          >
-            <path
-              d="M 0 10 Q 600 40 1200 10"
-              fill="none"
-              stroke="#0B0B14"
-              strokeWidth="2"
-              strokeOpacity="0.3"
-            />
-          </svg>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-stretch">
-            {SIX_MONTH_JOURNEY.map((m, idx) => {
-              const isSelected = idx === activeIndex;
-              const tilts = ["-rotate-1", "rotate-1", "-rotate-1", "rotate-1", "-rotate-1", "rotate-1"];
-              const CardIcon = MONTH_ICON[m.month as keyof typeof MONTH_ICON] || Settings;
-              const isPaidStart = m.month === 3;
-              const color = ENTNT_MONTH_COLORS[idx];
-
-              return (
-                <div key={m.code} className="relative flex flex-col">
-                  <div className="hidden lg:flex justify-center -mt-2.5 mb-2">
-                    <span
-                      className="h-3 w-3 rounded-full ring-2 ring-white shadow-sm"
-                      style={{ backgroundColor: color }}
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveIndex(idx)}
-                    className={`group text-left flex-1 rounded-[18px] p-3.5 border transition-all duration-200 flex flex-col justify-between bg-[#F4F3EE]/60 ${
-                      isSelected
-                        ? "ring-2 ring-[#3B31DE] bg-white shadow-lg rotate-0 border-[#3B31DE]"
-                        : `${tilts[idx]} border-[#0B0B14]/12 hover:bg-white hover:rotate-0 hover:shadow-md`
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border ${
-                            isPaidStart
-                              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                              : "bg-white border-[#0B0B14]/10 text-[#0B0B14]"
-                          }`}
-                        >
-                          <CardIcon className="h-4 w-4" />
-                        </span>
-
-                        <span
-                          className="rounded-md px-2 py-0.5 font-mono-tech text-[10px] font-bold"
-                          style={{
-                            backgroundColor: color,
-                            color: idx === 5 ? "#0B0B14" : "#FFFFFF",
-                          }}
-                        >
-                          {m.code}
-                        </span>
-                      </div>
-
-                      {isPaidStart && (
-                        <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-emerald-800">
-                          <Banknote className="h-3 w-3" /> Paid Starts ($600)
-                        </div>
-                      )}
-
-                      <h3 className="mt-2 font-display font-bold text-sm text-[#0B0B14] leading-snug">
-                        {m.title}
-                      </h3>
-                      <p className="mt-1 text-[11.5px] text-[#0B0B14]/65 line-clamp-2 leading-snug">
-                        {m.highlights[0]}
-                      </p>
-                    </div>
-
-                    <div className="mt-2.5 pt-2 border-t border-dashed border-[#0B0B14]/10 flex items-center justify-between">
-                      <span className="font-mono-tech text-[10px] uppercase text-[#0B0B14]/55">
-                        {m.phaseType === "paid"
-                          ? "Paid"
-                          : m.phaseType === "evaluation"
-                            ? "Eval"
-                            : m.phaseType === "graduation"
-                              ? "Cert/PPO"
-                              : "Course"}
-                      </span>
-                      <span className="text-[11px] font-semibold text-[#3B31DE]">
-                        View →
-                      </span>
-                    </div>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Compact Month Inspector Panel (#0B0B14 Dark Card) */}
-        <div className="mt-5 rounded-[22px] bg-[#0B0B14] text-white p-5 sm:p-6 shadow-xl border border-[#2A2A40]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-5 space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-mono-tech text-[11px] font-bold"
-                  style={{
-                    backgroundColor: activeHex,
-                    color: activeIndex === 5 ? "#0B0B14" : "#FFFFFF",
-                  }}
-                >
-                  <ActiveIcon className="h-3.5 w-3.5" />
-                  MONTH 0{activeMonth.month} · {activeMonth.phaseLabel}
+                <span data-coin-spin className="mb-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#FFF1A8] to-[#C99A06] text-[#0B0B14] shadow">
+                  <Coins className="h-3.5 w-3.5" />
                 </span>
-                {activeMonth.milestoneBadge && (
-                  <span className="inline-flex items-center rounded-full border border-[#B9B4FF]/40 bg-[#B9B4FF]/15 px-2.5 py-0.5 font-mono-tech text-[11px] font-semibold text-[#B9B4FF]">
-                    {activeMonth.milestoneBadge}
-                  </span>
-                )}
+                <div className="font-display font-extrabold text-xl xl:text-[26px] leading-none tabular-nums whitespace-nowrap">
+                  {t.pre}
+                  <span data-count={t.n}>{t.n.toLocaleString("en-US")}</span>
+                  <span className="text-[11px]">{t.suf}</span>
+                </div>
+                <div className="mt-1.5 text-[10px] leading-snug opacity-75">{t.sub}</div>
               </div>
-
-              <h3 className="font-display font-extrabold text-xl sm:text-2xl text-white">
-                {activeMonth.title}
-              </h3>
-
-              <p className="text-xs sm:text-sm text-[#8A8AA0] leading-relaxed">
-                {activeMonth.summary}
-              </p>
-
-              <div className="rounded-xl bg-[#15152A] border border-[#2A2A40] px-3 py-2 flex items-start gap-2">
-                <Clock className="h-3.5 w-3.5 text-[#B9B4FF] shrink-0 mt-0.5" />
-                <p className="text-xs text-[#B9B4FF]/90 leading-snug">
-                  {activeMonth.scheduleNote}
-                </p>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7">
-              <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#B9B4FF] mb-2">
-                Key Focus in {activeMonth.code}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {activeMonth.highlights.map((item) => (
-                  <div
-                    key={item}
-                    className="rounded-xl bg-[#15152A] border border-[#2A2A40] px-3 py-2 flex items-start gap-2"
-                  >
-                    <CheckCircle2
-                      className="h-3.5 w-3.5 shrink-0 mt-0.5"
-                      style={{ color: activeHex }}
-                    />
-                    <span className="text-xs text-white/90 leading-snug">{item}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
+        </div>
 
-          <div className="mt-4 pt-3.5 border-t border-dashed border-[#2A2A40] flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-            <div className="flex items-start gap-2 text-xs text-[#8A8AA0] max-w-3xl">
-              <ShieldAlert className="h-4 w-4 text-[#B9B4FF] shrink-0 mt-0.5" />
-              <span>
-                <strong className="text-white">Merit selection:</strong> Paid slots at Month 2 depend on actual performance (not guaranteed to all). Anyone not selected can keep learning free and qualify later.
+        {/* Helm stage */}
+        <div data-stage ref={stageRef} tabIndex={0} aria-label="Six-month helm. Use left and right arrow keys, drag, or scroll sideways to change month." className="sm-stage relative mt-8 outline-none">
+          <div className="relative overflow-hidden rounded-[30px] bg-[#0B0B14] text-white border border-[#2A2A40] shadow-2xl p-4 sm:p-6 lg:p-7 flex flex-col lg:h-[664px]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_70%_at_20%_40%,rgba(255,216,77,0.14),transparent_70%),radial-gradient(60%_80%_at_90%_0%,rgba(59,49,222,0.4),transparent_70%)]"
+            />
+            <div ref={burstRef} aria-hidden="true" className="pointer-events-none absolute left-[22%] top-[42%] h-0 w-0 z-30" />
+
+            {/* Top bar: stepper + progress */}
+            <div className="relative flex flex-wrap items-center gap-2 mb-3">
+              {SIX_MONTH_JOURNEY.map((m, i) => (
+                <button
+                  key={m.code}
+                  type="button"
+                  onClick={() => goTo(i)}
+                  className={`rounded-full px-3 py-1 font-mono-tech text-[11px] font-semibold border transition-colors ${
+                    i === activeIndex
+                      ? "border-transparent text-[#0B0B14]"
+                      : "bg-white/5 text-white/70 border-white/10 hover:border-white/40"
+                  }`}
+                  style={i === activeIndex ? { backgroundColor: MONTH_COLORS[i], color: DARK_TEXT_ON[i] ? "#0B0B14" : "#fff" } : undefined}
+                >
+                  {m.code} · {m.title.split(" ")[0]}
+                </button>
+              ))}
+              <div className="relative ml-auto h-px w-28 sm:w-40 bg-white/10 overflow-hidden">
+                <div data-sm-bar className="absolute inset-0 origin-left bg-[#FFD84D]" style={{ transform: "scaleX(0)" }} />
+              </div>
+              <span className="font-mono-tech text-[11px] text-white/60">
+                <span className="text-white font-bold">0{activeMonth.month}</span> / 06
               </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
-                disabled={activeIndex === 0}
-                className="rounded-full border border-[#2A2A40] px-3.5 py-1.5 text-xs font-mono-tech disabled:opacity-35 hover:bg-[#15152A]"
-              >
-                ← Prev
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveIndex((i) => Math.min(5, i + 1))}
-                disabled={activeIndex === 5}
-                className="rounded-full bg-[#3B31DE] px-3.5 py-1.5 text-xs font-mono-tech font-semibold disabled:opacity-35 hover:bg-[#5249F5]"
-              >
-                Next →
-              </button>
+            <div className="relative flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center min-h-0">
+              {/* Helm wheel */}
+              <div className="lg:col-span-5 relative flex justify-center">
+                <div data-wheel-area className="relative w-full max-w-[520px] cursor-grab select-none" style={{ touchAction: "pan-y" }}>
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-[8%] rounded-full bg-[#FFD84D]/10 blur-3xl" />
+                  <svg viewBox="14 14 636 574" className="relative w-full h-auto overflow-visible" aria-label="Ship's helm month selector">
+                    <defs>
+                      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#FFF1A8" />
+                        <stop offset="45%" stopColor="#FFD84D" />
+                        <stop offset="100%" stopColor="#B8860B" />
+                      </linearGradient>
+                      <radialGradient id="brassHub" cx="35%" cy="30%" r="80%">
+                        <stop offset="0%" stopColor="#FFF4B8" />
+                        <stop offset="55%" stopColor="#FFD84D" />
+                        <stop offset="100%" stopColor="#9A7000" />
+                      </radialGradient>
+                    </defs>
+
+                    {/* Fixed pointer */}
+                    <g>
+                      <polygon points="640,300 604,282 604,318" fill="#FFD84D" />
+                      <circle cx="604" cy="300" r="0" />
+                    </g>
+
+                    <g data-wheel>
+                      <circle cx="300" cy="300" r="190" fill="rgba(11,11,20,0.55)" stroke="url(#brass)" strokeWidth="18" />
+                      <circle cx="300" cy="300" r="160" fill="none" stroke="#FFD84D" strokeOpacity="0.35" strokeWidth="3" />
+                      <circle cx="300" cy="300" r="120" fill="none" stroke="#FFD84D" strokeOpacity="0.15" strokeWidth="1.5" strokeDasharray="3 8" />
+                      {HANDLES.map(({ i, a }) => {
+                        const s = pol(46, a);
+                        const r1 = pol(190, a);
+                        const r2 = pol(244, a);
+                        const cap = pol(248, a);
+                        return (
+                          <g key={i} data-handle={i}>
+                            <line x1={s.x} y1={s.y} x2={r1.x} y2={r1.y} stroke="url(#brass)" strokeWidth="12" strokeLinecap="round" />
+                            <line x1={r1.x} y1={r1.y} x2={r2.x} y2={r2.y} stroke="url(#brass)" strokeWidth="17" strokeLinecap="round" />
+                            <line x1={r1.x} y1={r1.y} x2={r2.x} y2={r2.y} stroke="#8A6A00" strokeOpacity="0.55" strokeWidth="5" strokeLinecap="round" strokeDasharray="3 7" />
+                            <circle cx={cap.x} cy={cap.y} r="11" fill="url(#brassHub)" />
+                          </g>
+                        );
+                      })}
+                      <circle cx="300" cy="300" r="54" fill="url(#brassHub)" stroke="#fff" strokeOpacity="0.35" />
+                      <circle cx="300" cy="300" r="34" fill="#0B0B14" />
+                      <image href="/entntlogo.svg" x="282" y="282" width="36" height="36" style={{ filter: "brightness(0) invert(1)" }} />
+                    {/* Labels ride the wheel but stay upright */}
+                    {HANDLES.map(({ i, a }) => {
+                      const p = pol(278, a);
+                      return (
+                        <text
+                          key={i}
+                          data-lbl={i}
+                          x={p.x}
+                          y={p.y}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                          fontSize="15"
+                          fontWeight="800"
+                          fontFamily="JetBrains Mono, monospace"
+                          fill="#B9B4FF"
+                          style={{ cursor: "pointer" }}
+                          onClick={() => goTo(i)}
+                        >
+                          M0{i + 1}
+                        </text>
+                      );
+                    })}
+                    </g>
+
+                  </svg>
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#FFD84D]/40 bg-[#0B0B14]/85 px-3.5 py-1.5 font-mono-tech text-[10.5px] text-[#FFD84D] backdrop-blur transition-opacity duration-500 ${touched ? "opacity-0" : "opacity-100"}`}
+                  >
+                    <ChevronLeft data-hint-l className="h-3.5 w-3.5" /> drag · swipe · scroll sideways <ChevronRight data-hint-r className="h-3.5 w-3.5" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Month panel */}
+              <div ref={panelRef} className="lg:col-span-7 relative min-w-0">
+                <span
+                  data-bignum
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-1 -top-6 font-display font-extrabold text-[120px] sm:text-[150px] leading-none text-transparent select-none"
+                  style={{ WebkitTextStroke: `1.5px ${activeHex}55` }}
+                >
+                  0{activeMonth.month}
+                </span>
+
+                <div data-pi className="relative flex flex-wrap items-center gap-2">
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-mono-tech text-[11px] font-bold"
+                    style={{ backgroundColor: activeHex, color: darkTxt ? "#0B0B14" : "#FFFFFF" }}
+                  >
+                    <ActiveIcon className="h-3.5 w-3.5" />
+                    MONTH 0{activeMonth.month} · {activeMonth.phaseLabel}
+                  </span>
+                  {activeMonth.milestoneBadge && (
+                    <span className="inline-flex items-center rounded-full border border-[#FFD84D]/50 bg-[#FFD84D]/15 px-2.5 py-0.5 font-mono-tech text-[11px] font-semibold text-[#FFD84D]">
+                      {activeMonth.milestoneBadge}
+                    </span>
+                  )}
+                </div>
+
+                <h3 data-pi className="relative mt-3 font-display font-extrabold text-2xl sm:text-[32px] leading-tight text-white">
+                  {activeMonth.title}
+                </h3>
+                <p data-pi className="relative mt-2 text-[13px] sm:text-sm text-[#B9B4FF]/85 leading-relaxed max-w-2xl">
+                  {activeMonth.summary}
+                </p>
+
+                <div data-pi className="relative mt-3 rounded-xl bg-white/[0.05] border border-[#FFD84D]/25 px-3 py-2 flex items-start gap-2 max-w-2xl">
+                  <Clock className="h-3.5 w-3.5 text-[#FFD84D] shrink-0 mt-0.5" />
+                  <p className="text-xs text-white/85 leading-snug">{activeMonth.scheduleNote}</p>
+                </div>
+
+                <div className="relative mt-3">
+                  <div data-pi className="font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#FFD84D] mb-2">
+                    Key Focus in {activeMonth.code}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {activeMonth.highlights.map((item) => (
+                      <div key={item} data-pi className="rounded-lg bg-white/[0.05] border border-white/10 px-2.5 py-1.5 flex items-start gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5" style={{ color: activeHex }} />
+                        <span className="text-[11.5px] text-white/90 leading-snug">{item}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Earnings strip + merit note + nav */}
+            <div className="relative mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+              <div className="lg:col-span-5">
+                <div className="flex items-end gap-1.5 h-[78px]">
+                  {EARN.map((e, i) => {
+                    const h = e.v === 0 ? 8 : 12 + (e.v / 1200) * 46;
+                    const on = i === activeIndex;
+                    return (
+                      <button key={i} type="button" onClick={() => goTo(i)} className="group flex-1 flex flex-col items-center justify-end gap-1 h-full">
+                        <span className={`font-mono-tech text-[8.5px] leading-none text-center ${on ? "text-white" : "text-white/45"}`}>{e.t}</span>
+                        <span
+                          data-bar
+                          className="w-full rounded-t-md transition-all duration-300"
+                          style={{
+                            height: h,
+                            background:
+                              e.v === 0
+                                ? "repeating-linear-gradient(45deg, rgba(255,255,255,0.12) 0 4px, transparent 4px 8px)"
+                                : i === 5
+                                  ? "linear-gradient(to top, #7C73FF, #B9B4FF)"
+                                  : "linear-gradient(to top, #C99A06, #FFD84D)",
+                            outline: on ? "2px solid #fff" : "none",
+                            outlineOffset: 2,
+                            opacity: on ? 1 : 0.7,
+                          }}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="flex items-start gap-2 text-[11.5px] text-[#8A8AA0] max-w-xl">
+                  <ShieldAlert className="h-4 w-4 text-[#FFD84D] shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-white">Merit selection:</strong> Paid slots at Month 2 depend on actual performance (not guaranteed to all). Anyone not selected can keep learning free and qualify later.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => goTo(activeIndex - 1)}
+                    disabled={activeIndex === 0}
+                    aria-label="Previous month"
+                    className="flex items-center gap-1 rounded-full border border-white/15 px-3.5 py-1.5 text-xs font-mono-tech disabled:opacity-35 hover:bg-white/10"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" /> Prev
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goTo(activeIndex + 1)}
+                    disabled={activeIndex === 5}
+                    aria-label="Next month"
+                    className="flex items-center gap-1 rounded-full bg-[#FFD84D] text-[#0B0B14] px-3.5 py-1.5 text-xs font-mono-tech font-bold disabled:opacity-35 hover:bg-[#FFE58A]"
+                  >
+                    Next <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>

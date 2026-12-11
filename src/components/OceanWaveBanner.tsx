@@ -4,10 +4,13 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const SHIP1_WIDTH = 224;
-const SHIP1_HEIGHT = 100;
-const SHIP2_WIDTH = 160;
-const SHIP2_HEIGHT = 74;
+const SHIP1_WIDTH = 270;
+const SHIP1_HEIGHT = 116.5;
+const SHIP2_WIDTH = 196;
+const SHIP2_HEIGHT = 86.5;
+// Pixel offset from ship box top to the waterline (svg waterline scaled to box)
+const SHIP1_DRAFT = (86 * SHIP1_HEIGHT) / 112 - 2;
+const SHIP2_DRAFT = (81.6 * SHIP2_HEIGHT) / 106 - 2;
 
 interface FoamParticle {
   x: number;
@@ -16,7 +19,58 @@ interface FoamParticle {
   vy: number;
   r: number;
   alpha: number;
+  g?: number; // gravity (spray)
+  d?: number; // alpha decay per second
 }
+
+const CONTAINER_COLORS = [
+  "#2B5B84", "#7C2D12", "#475569", "#0F4C5C", "#92400E", "#1E3A5F",
+  "#7F1D1D", "#64748B", "#3F6212", "#B45309", "#334155", "#9A3412",
+];
+const BAY_ROWS = [4, 6, 7, 7, 7, 7, 7, 7, 6, 5, 4, 3];
+
+const ContainerStacks: React.FC = () => (
+  <g>
+    {BAY_ROWS.map((rows, b) =>
+      Array.from({ length: rows }).map((_, r) => {
+        const x = 64 + b * 12.6;
+        const y = 68.6 - (r + 1) * 5.5;
+        const c = CONTAINER_COLORS[(b * 5 + r * 3 + ((b * r) % 4)) % CONTAINER_COLORS.length];
+        return (
+          <g key={`${b}-${r}`}>
+            <rect x={x} y={y} width="12" height="5.4" fill={c} />
+            <rect x={x} y={y} width="12" height="5.4" fill="url(#contCorr)" />
+          </g>
+        );
+      })
+    )}
+  </g>
+);
+
+// Lit / unlit accommodation windows
+const Windows: React.FC<{ x0: number; y0: number; cols: number; rows: number; dx: number; dy: number; w: number; seed: number }> = ({
+  x0, y0, cols, rows, dx, dy, w, seed,
+}) => (
+  <g>
+    {Array.from({ length: rows }).map((_, r) =>
+      Array.from({ length: cols }).map((_, c) => {
+        const lit = (r * 7 + c * 3 + seed) % 4 === 0;
+        return (
+          <rect
+            key={`${r}-${c}`}
+            x={x0 + c * dx}
+            y={y0 + r * dy}
+            width={w}
+            height="1.8"
+            rx="0.3"
+            fill={lit ? "#FDE68A" : "#334155"}
+            opacity={lit ? 0.95 : 0.9}
+          />
+        );
+      })
+    )}
+  </g>
+);
 
 // Natural heavy ocean swell equation (longer wavelength, realistic sea cadence)
 function naturalSwell(x: number, t: number, baseH: number, amp = 1): number {
@@ -131,9 +185,10 @@ export const OceanWaveBanner: React.FC = () => {
     const drawFoam = (ctx: CanvasRenderingContext2D, list: FoamParticle[], dt: number, time: number) => {
       for (let i = list.length - 1; i >= 0; i--) {
         const p = list[i];
+        if (p.g) p.vy += p.g * dt;
         p.x += p.vx * dt;
-        p.y += p.vy * dt + Math.sin(time * 2.1 + i) * 0.08;
-        p.alpha -= dt * 0.28;
+        p.y += p.vy * dt + (p.g ? 0 : Math.sin(time * 2.1 + i) * 0.08);
+        p.alpha -= dt * (p.d ?? 0.28);
         if (p.alpha <= 0.015) {
           list.splice(i, 1);
           continue;
@@ -142,6 +197,84 @@ export const OceanWaveBanner: React.FC = () => {
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(218, 232, 248, ${p.alpha.toFixed(2)})`;
         ctx.fill();
+      }
+    };
+
+    // Deterministic specular glint seeds (moonlit reflection path on the water)
+    const glints = Array.from({ length: 90 }, (_, i) => {
+      const h = (n: number) => {
+        const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453;
+        return v - Math.floor(v);
+      };
+      return { u: h(1), v: h(2), ph: h(3) * 6.28, len: 5 + h(4) * 20, sp: 1.4 + h(5) * 2.2 };
+    });
+
+    const drawGlints = (
+      ctx: CanvasRenderingContext2D,
+      t: number,
+      surf: (x: number) => number,
+      maxDepth: number,
+      strength: number
+    ) => {
+      const cx = width * 0.7;
+      ctx.lineCap = "round";
+      for (const g of glints) {
+        const spread = 40 + g.v * 260;
+        const x = cx + (g.u - 0.5) * spread;
+        const y = surf(x) + 5 + g.v * maxDepth;
+        const a = Math.pow(Math.max(0, Math.sin(t * g.sp + g.ph)), 3) * strength * (1 - g.v * 0.55);
+        if (a < 0.02) continue;
+        ctx.strokeStyle = `rgba(206, 226, 250, ${a.toFixed(3)})`;
+        ctx.lineWidth = 1 + (1 - g.v) * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(x - g.len * 0.5, y);
+        ctx.lineTo(x + g.len * 0.5, y);
+        ctx.stroke();
+      }
+    };
+
+    // Moving dashed ripple lines that follow the swell below the surface
+    const drawRipples = (
+      ctx: CanvasRenderingContext2D,
+      t: number,
+      surf: (x: number) => number,
+      rows: number,
+      gap: number,
+      alpha: number
+    ) => {
+      for (let k = 1; k <= rows; k++) {
+        ctx.beginPath();
+        for (let x = 0; x <= width + 10; x += 12) {
+          const y = surf(x) + k * gap + Math.sin(x * 0.012 + t * 0.8 + k) * 1.2;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.setLineDash([10 + k * 5, 22 + k * 9]);
+        ctx.lineDashOffset = -t * (14 + k * 7) * (k % 2 ? 1 : -1);
+        ctx.strokeStyle = `rgba(160, 196, 232, ${(alpha / (1 + k * 0.35)).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    };
+
+    // Bright foam patches riding on the wave crests
+    const drawCrestFoam = (
+      ctx: CanvasRenderingContext2D,
+      t: number,
+      surf: (x: number) => number,
+      strength: number
+    ) => {
+      ctx.lineCap = "round";
+      for (let x = 0; x < width; x += 8) {
+        const a = Math.pow(Math.max(0, Math.sin(x * 0.021 - t * 1.25 + Math.sin(x * 0.007) * 3)), 7) * strength;
+        if (a < 0.03) continue;
+        ctx.strokeStyle = `rgba(236, 245, 255, ${a.toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x, surf(x) + 0.5);
+        ctx.lineTo(x + 8, surf(x + 8) + 0.5);
+        ctx.stroke();
       }
     };
 
@@ -179,7 +312,7 @@ export const OceanWaveBanner: React.FC = () => {
       const y2Center = (y2Left + y2Right) * 0.5;
       const pitch2Rad = Math.atan2(y2Right - y2Left, ship2RightX - ship2LeftX);
 
-      ship2El.style.transform = `translate3d(${ship2X.toFixed(2)}px, ${(y2Center - 55).toFixed(2)}px, 0) rotate(${(
+      ship2El.style.transform = `translate3d(${ship2X.toFixed(2)}px, ${(y2Center - SHIP2_DRAFT).toFixed(2)}px, 0) rotate(${(
         (pitch2Rad * 180) /
         Math.PI
       ).toFixed(2)}deg)`;
@@ -193,7 +326,7 @@ export const OceanWaveBanner: React.FC = () => {
       const y1Center = (y1Stern + y1Bow) * 0.5;
       const pitch1Rad = Math.atan2(y1Bow - y1Stern, ship1BowX - ship1SternX);
 
-      ship1El.style.transform = `translate3d(${ship1X.toFixed(2)}px, ${(y1Center - 69).toFixed(2)}px, 0) rotate(${(
+      ship1El.style.transform = `translate3d(${ship1X.toFixed(2)}px, ${(y1Center - SHIP1_DRAFT).toFixed(2)}px, 0) rotate(${(
         (pitch1Rad * 180) /
         Math.PI
       ).toFixed(2)}deg)`;
@@ -210,6 +343,31 @@ export const OceanWaveBanner: React.FC = () => {
             alpha: 0.22 + Math.random() * 0.18,
           });
         }
+        // Broad persistent wake streaks trailing the stern
+        if (Math.random() < 0.5) {
+          foamFront.push({
+            x: ship1SternX - 8,
+            y: y1Stern + 3 + Math.random() * 7,
+            vx: -10 - Math.random() * 8,
+            vy: (Math.random() - 0.5) * 1.2,
+            r: 1.6 + Math.random() * 2.2,
+            alpha: 0.12 + Math.random() * 0.1,
+            d: 0.09,
+          });
+        }
+        // Bow spray thrown up and falling back under gravity
+        if (Math.random() < 0.55) {
+          foamFront.push({
+            x: ship1BowX + 4,
+            y: y1Bow + 2,
+            vx: 4 + Math.random() * 16,
+            vy: -(9 + Math.random() * 16),
+            r: 0.6 + Math.random() * 1.3,
+            alpha: 0.5,
+            g: 46,
+            d: 0.55,
+          });
+        }
         if (Math.random() < 0.28) {
           foamFront.push({
             x: ship1BowX + 1,
@@ -218,6 +376,18 @@ export const OceanWaveBanner: React.FC = () => {
             vy: -1.5 - Math.random() * 3,
             r: 0.8 + Math.random() * 1.2,
             alpha: 0.2,
+          });
+        }
+        if (Math.random() < 0.3) {
+          foamMid.push({
+            x: ship2LeftX - 3,
+            y: y2Left + 2,
+            vx: -(3 + Math.random() * 9),
+            vy: -(6 + Math.random() * 10),
+            r: 0.5 + Math.random() * 1,
+            alpha: 0.38,
+            g: 38,
+            d: 0.6,
           });
         }
         if (Math.random() < 0.42) {
@@ -293,6 +463,21 @@ export const OceanWaveBanner: React.FC = () => {
       midCtx.lineWidth = 1.0;
       midCtx.stroke();
 
+      const midSurf = (x: number) => naturalSwell(x, time + 1.5, midWaterline + 2, 0.65);
+      drawRipples(midCtx, time, midSurf, 3, 8, 0.1);
+      drawGlints(midCtx, time, midSurf, 34, 0.32);
+      drawCrestFoam(midCtx, time + 1.5, midSurf, 0.3);
+
+      // Warm cabin-light & cool deck reflections shimmering below the LNG carrier
+      for (let j = 0; j < 6; j++) {
+        const rx = ship2X + (170 + j * 5) * (SHIP2_WIDTH / 240) + Math.sin(time * 2.6 + j) * 1.2;
+        midCtx.fillStyle = `rgba(253, 224, 130, ${(0.05 + (j % 3) * 0.02).toFixed(3)})`;
+        for (let k = 0; k < 6; k++) {
+          const yy = y2Center + 12 + k * 5 + Math.sin(time * 3 + k + j) * 0.8;
+          midCtx.fillRect(rx - 1, yy, 1.6, 2.4 - k * 0.25);
+        }
+      }
+
       drawFoam(midCtx, foamMid, dt, time);
 
       // Soft hull water reflection under Ship 1
@@ -337,6 +522,29 @@ export const OceanWaveBanner: React.FC = () => {
       frontCtx.strokeStyle = "rgba(214, 229, 248, 0.21)";
       frontCtx.lineWidth = 1.15;
       frontCtx.stroke();
+
+      const frontSurf = (x: number) => naturalSwell(x, time, mainWaterline + 2, 0.85);
+      drawRipples(frontCtx, time, frontSurf, 4, 9, 0.13);
+      drawGlints(frontCtx, time, frontSurf, 62, 0.42);
+      drawCrestFoam(frontCtx, time, frontSurf, 0.55);
+
+      // Wavering bridge-window & masthead reflections below the container ship
+      for (let j = 0; j < 8; j++) {
+        const rx = ship1X + (27 + j * 3.6) * (SHIP1_WIDTH / 260) + Math.sin(time * 2.4 + j * 1.3) * 1.5;
+        for (let k = 0; k < 8; k++) {
+          const yy = y1Center + 17 + k * 5.2 + Math.sin(time * 3.1 + k * 0.8 + j) * 1.1;
+          const al = (0.11 - k * 0.012) * (j % 2 ? 0.7 : 1);
+          if (al <= 0) continue;
+          frontCtx.fillStyle = `rgba(253, 224, 130, ${al.toFixed(3)})`;
+          frontCtx.fillRect(rx - 1, yy, 1.8, 2.6);
+        }
+      }
+      // Soft dark hull shadow on the water
+      const hullShadow = frontCtx.createLinearGradient(0, y1Center + 14, 0, y1Center + 36);
+      hullShadow.addColorStop(0, "rgba(4, 8, 16, 0.5)");
+      hullShadow.addColorStop(1, "rgba(4, 8, 16, 0)");
+      frontCtx.fillStyle = hullShadow;
+      frontCtx.fillRect(ship1X + 14, y1Center + 14, ship1Width - 18, 22);
 
       const foreGrad = frontCtx.createLinearGradient(0, height * 0.7, 0, height);
       foreGrad.addColorStop(0, "rgba(14, 25, 44, 0.92)");
@@ -406,63 +614,110 @@ export const OceanWaveBanner: React.FC = () => {
       >
         <svg viewBox="0 0 240 106" className="w-full h-full drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)]">
           <defs>
-            <linearGradient id="hullShadeDistant" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#1E293B" />
-              <stop offset="60%" stopColor="#0F172A" />
-              <stop offset="100%" stopColor="#090D16" />
+            <linearGradient id="lngHull" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#334155" />
+              <stop offset="35%" stopColor="#1B2638" />
+              <stop offset="100%" stopColor="#0A0F1B" />
             </linearGradient>
-            <linearGradient id="superShadeDistant" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#CBD5E1" />
-              <stop offset="100%" stopColor="#64748B" />
+            <linearGradient id="lngSuper" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#E2E8F0" />
+              <stop offset="100%" stopColor="#8393A9" />
             </linearGradient>
-            <radialGradient id="domeShadeDistant" cx="35%" cy="30%" r="65%">
-              <stop offset="0%" stopColor="#CBD5E1" />
-              <stop offset="60%" stopColor="#64748B" />
-              <stop offset="100%" stopColor="#334155" />
+            <radialGradient id="lngDome" cx="32%" cy="26%" r="78%">
+              <stop offset="0%" stopColor="#F1F5F9" />
+              <stop offset="35%" stopColor="#B4C0D0" />
+              <stop offset="75%" stopColor="#5F6F86" />
+              <stop offset="100%" stopColor="#2A3547" />
             </radialGradient>
           </defs>
 
-          {/* Aft Funnel (on right, facing stern) */}
-          <path d="M190 30 H200 L202 48 H188 Z" fill="#1E293B" />
-          <path d="M190 30 H200 L200.5 34.5 H189.5 Z" fill="#0F4C5C" />
-          <ellipse cx="208" cy="23" rx="6" ry="1.8" fill="rgba(203,213,225,0.08)" />
+          {/* Funnel with ENTNT indigo band */}
+          <path d="M196 20 H210 L212 38 H194 Z" fill="#1E293B" />
+          <path d="M196 24 H210.6 L211 29 H195.4 Z" fill="#3B31DE" />
+          <rect x="195.6" y="26" width="15" height="1.2" fill="#F8FAFC" opacity="0.85" />
+          <rect x="195" y="19" width="16" height="2.2" rx="0.6" fill="#0B0F1A" />
+          <ellipse cx="214" cy="14" rx="7" ry="1.9" fill="rgba(203,213,225,0.09)" />
 
-          {/* Aft Accommodation Superstructure */}
-          <path d="M168 38 H198 V66 H165 V42 Z" fill="url(#superShadeDistant)" />
-          <rect x="166" y="38" width="33" height="3.5" rx="0.8" fill="#E2E8F0" />
-          {/* Warm Bridge & Cabin Slits */}
-          <rect x="169" y="40.5" width="7" height="1.8" rx="0.4" fill="#FDE68A" opacity="0.82" />
-          <rect x="174" y="46.5" width="3" height="1.8" fill="#FEF08A" opacity="0.7" />
-          <rect x="180" y="46.5" width="3" height="1.8" fill="#475569" />
-          <rect x="186" y="46.5" width="3" height="1.8" fill="#475569" />
+          {/* Accommodation block: 5 decks */}
+          <path d="M170 38 H204 V66 H168 V42 Z" fill="url(#lngSuper)" />
+          <rect x="168" y="33" width="38" height="4" rx="0.8" fill="#F1F5F9" />
+          <rect x="172" y="29" width="27" height="4.2" rx="0.8" fill="#E2E8F0" />
+          {/* Wheelhouse windows (continuous warm strip with mullions) */}
+          <rect x="173" y="30.4" width="25" height="1.9" fill="#FDE68A" opacity="0.92" />
+          {[176, 180, 184, 188, 192, 196].map((x) => (
+            <line key={x} x1={x} y1="30.4" x2={x} y2="32.3" stroke="#475569" strokeWidth="0.5" />
+          ))}
+          <Windows x0={172} y0={40} cols={8} rows={4} dx={3.7} dy={5.6} w={2.4} seed={2} />
+          <rect x="171" y="38" width="33" height="0.7" fill="#fff" opacity="0.35" />
+          {/* Lifeboats */}
+          <rect x="172" y="60" width="9" height="3" rx="1.4" fill="#EA580C" />
+          <rect x="184" y="60" width="9" height="3" rx="1.4" fill="#EA580C" />
 
-          {/* Radar Mast & Nav Light */}
-          <line x1="178" y1="38" x2="178" y2="21" stroke="#94A3B8" strokeWidth="1.2" />
-          <line x1="172" y1="26" x2="184" y2="26" stroke="#94A3B8" strokeWidth="1" />
-          <circle cx="178" cy="20.5" r="1.2" fill="#F8FAFC" opacity="0.8" />
+          {/* Mast, radar & lights */}
+          <line x1="185" y1="29" x2="185" y2="10" stroke="#94A3B8" strokeWidth="1.1" />
+          <line x1="179" y1="16" x2="191" y2="16" stroke="#94A3B8" strokeWidth="0.9" />
+          <rect x="181" y="11.5" width="8" height="1.6" rx="0.6" fill="#CBD5E1" />
+          <circle cx="185" cy="9.5" r="1.3" fill="#F8FAFC">
+            <animate attributeName="opacity" values="0.95;0.25;0.95" dur="2.2s" repeatCount="indefinite" />
+          </circle>
 
-          {/* Cryogenic Deck Trunk & Pipework */}
-          <rect x="44" y="61" width="116" height="6" fill="#334155" />
+          {/* Raised cryogenic pipe-rack catwalk */}
+          <rect x="40" y="60" width="126" height="2.6" fill="#475569" />
+          <line x1="40" y1="58.6" x2="166" y2="58.6" stroke="#94A3B8" strokeWidth="0.6" opacity="0.7" />
+          {Array.from({ length: 22 }).map((_, i) => (
+            <line key={i} x1={42 + i * 5.7} y1="58.6" x2={42 + i * 5.7} y2="66" stroke="#64748B" strokeWidth="0.6" />
+          ))}
 
-          {/* Four Iconic Moss-Type Spherical LNG Domes */}
-          <circle cx="62" cy="54" r="13.5" fill="url(#domeShadeDistant)" stroke="#1E293B" strokeWidth="0.8" />
-          <circle cx="92" cy="54" r="13.5" fill="url(#domeShadeDistant)" stroke="#1E293B" strokeWidth="0.8" />
-          <circle cx="122" cy="54" r="13.5" fill="url(#domeShadeDistant)" stroke="#1E293B" strokeWidth="0.8" />
-          <circle cx="150" cy="55" r="12.5" fill="url(#domeShadeDistant)" stroke="#1E293B" strokeWidth="0.8" />
-          {/* Equatorial Skirts */}
-          <rect x="48" y="62" width="115" height="4" fill="#1E293B" />
+          {/* Four Moss spherical LNG tanks on cylindrical skirts */}
+          {[58, 88, 118, 148].map((cx, i) => (
+            <g key={cx}>
+              <rect x={cx - 11} y="57" width="22" height="9" fill="#2A3547" />
+              <rect x={cx - 11} y="57" width="22" height="1.6" fill="#94A3B8" opacity="0.55" />
+              <circle cx={cx} cy="49" r={i === 3 ? 12.5 : 13.5} fill="url(#lngDome)" stroke="#1E293B" strokeWidth="0.7" />
+              <ellipse cx={cx} cy="49" rx={i === 3 ? 12.5 : 13.5} ry="3.4" fill="none" stroke="#1E293B" strokeWidth="0.6" opacity="0.55" />
+              <ellipse cx={cx} cy="49" rx="5.5" ry={i === 3 ? 12.5 : 13.5} fill="none" stroke="#1E293B" strokeWidth="0.5" opacity="0.35" />
+              <circle cx={cx} cy="36.4" r="1.4" fill="#475569" />
+              <path d={`M${cx - 8} 41 A10 10 0 0 1 ${cx - 2} 37`} stroke="#fff" strokeWidth="1" fill="none" opacity="0.5" strokeLinecap="round" />
+            </g>
+          ))}
 
-          {/* Main Vessel Hull (Bow facing Left, Stern on Right) */}
+          {/* Hull (bow on left) */}
           <path
-            d="M12 58 L28 66 H226 L228 79 C228 84, 224 88, 219 88 H24 C19 88, 16 83, 12 58 Z"
-            fill="url(#hullShadeDistant)"
+            d="M8 54 L14 66 H226 C230 66 232 68 232 72 L231 84 C230 88 226 88 222 88 H30 C24 88 18 86 14 80 C11 74 9 64 8 54 Z"
+            fill="url(#lngHull)"
           />
-          <path d="M12 58 L28 66 H226 V68 H27 L12 60 Z" fill="#94A3B8" opacity="0.38" />
-          {/* Dark Antifouling Boot-Topping Waterline */}
-          <path d="M21 79 H228 L225 88 H25 C21 88, 20 84, 21 79 Z" fill="#7F1D1D" />
-          {/* Foremast */}
-          <line x1="27" y1="62" x2="27" y2="48" stroke="#94A3B8" strokeWidth="1.1" />
-          <circle cx="27" cy="47.5" r="1.2" fill="#FEF9C3" opacity="0.8" />
+          {/* Gunwale highlight + bulwark rail */}
+          <path d="M8 54 L14 66 H228 V67.6 H13 L7 54.8 Z" fill="#CBD5E1" opacity="0.5" />
+          <line x1="22" y1="63" x2="42" y2="63" stroke="#94A3B8" strokeWidth="0.6" />
+          {Array.from({ length: 5 }).map((_, i) => (
+            <line key={i} x1={22 + i * 5} y1="63" x2={22 + i * 5} y2="66" stroke="#94A3B8" strokeWidth="0.5" />
+          ))}
+          {/* Plating seams */}
+          {Array.from({ length: 11 }).map((_, i) => (
+            <line key={i} x1={36 + i * 17.5} y1="67" x2={36 + i * 17.5} y2="82" stroke="#fff" strokeWidth="0.4" opacity="0.07" />
+          ))}
+          <line x1="16" y1="74.5" x2="230" y2="74.5" stroke="#fff" strokeWidth="0.4" opacity="0.08" />
+          {/* Hull name */}
+          <text x="96" y="73.5" fill="#E2E8F0" opacity="0.85" fontSize="5.6" fontWeight="700" letterSpacing="1.6" fontFamily="Plus Jakarta Sans, sans-serif">
+            ENTNT LNG
+          </text>
+          {/* Anti-fouling boot-top */}
+          <path d="M16 80 H231 L230 84 C229 88 226 88 222 88 H30 C24 88 19 86 16 80 Z" fill="#7F1D1D" />
+          <rect x="16" y="79" width="215" height="1.2" fill="#E2E8F0" opacity="0.65" />
+          {/* Draft marks at bow */}
+          {[68, 72, 76].map((y) => (
+            <line key={y} x1="13" y1={y} x2={16} y2={y} stroke="#F8FAFC" strokeWidth="0.7" opacity="0.8" />
+          ))}
+          {/* Foremast + mooring winch + anchor */}
+          <line x1="26" y1="64" x2="26" y2="46" stroke="#94A3B8" strokeWidth="1" />
+          <line x1="22" y1="51" x2="30" y2="51" stroke="#94A3B8" strokeWidth="0.8" />
+          <circle cx="26" cy="45.4" r="1.1" fill="#FEF9C3">
+            <animate attributeName="opacity" values="0.9;0.3;0.9" dur="3s" repeatCount="indefinite" />
+          </circle>
+          <rect x="30" y="62" width="7" height="3.6" rx="1" fill="#475569" />
+          <circle cx="12.6" cy="70.5" r="1.1" fill="#0B0F1A" />
+          {/* Stern lamp */}
+          <circle cx="231" cy="64" r="0.9" fill="#FEF9C3" opacity="0.9" />
         </svg>
       </div>
 
@@ -482,78 +737,101 @@ export const OceanWaveBanner: React.FC = () => {
       >
         <svg viewBox="0 0 260 112" className="w-full h-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.72)]">
           <defs>
-            <linearGradient id="hullShadePrimary" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#1E293B" />
-              <stop offset="55%" stopColor="#0F172A" />
-              <stop offset="100%" stopColor="#090D16" />
+            <linearGradient id="cargoHull" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#2F4260" />
+              <stop offset="40%" stopColor="#17233A" />
+              <stop offset="100%" stopColor="#0A101D" />
             </linearGradient>
-            <linearGradient id="superShadePrimary" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#E2E8F0" />
+            <linearGradient id="cargoSuper" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#F1F5F9" />
               <stop offset="100%" stopColor="#94A3B8" />
             </linearGradient>
+            <linearGradient id="contNight" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#CFE0FF" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#050810" stopOpacity="0.4" />
+            </linearGradient>
+            {/* Corrugated container side: ribs + top highlight + bottom shade */}
+            <pattern id="contCorr" patternUnits="objectBoundingBox" width="0.16667" height="1">
+              <rect x="0" y="0" width="0.7" height="5.4" fill="#000" opacity="0.2" />
+              <rect x="0" y="0" width="2" height="0.6" fill="#fff" opacity="0.22" />
+              <rect x="0" y="4.9" width="2" height="0.5" fill="#000" opacity="0.3" />
+            </pattern>
           </defs>
 
-          {/* Funnel & Subtle Engine Exhaust */}
-          <path d="M40 28 H51 L53 48 H38 Z" fill="#1E293B" />
-          <path d="M40 28 H51 L51.6 33 H39.4 Z" fill="#7F1D1D" />
-          <ellipse cx="33" cy="21" rx="7" ry="2.1" fill="rgba(203,213,225,0.1)" />
-          <ellipse cx="21" cy="16" rx="10" ry="2.6" fill="rgba(203,213,225,0.06)" />
+          {/* Funnel with ENTNT indigo band & soft exhaust */}
+          <path d="M36 22 H51 L53 42 H34 Z" fill="#1E293B" />
+          <path d="M36.6 27 H51.6 L52 32.5 H36 Z" fill="#3B31DE" />
+          <rect x="36.3" y="29.2" width="15.4" height="1.2" fill="#F8FAFC" opacity="0.85" />
+          <rect x="35.5" y="21" width="16.5" height="2.4" rx="0.6" fill="#0B0F1A" />
+          <ellipse cx="30" cy="15" rx="8" ry="2.2" fill="rgba(203,213,225,0.1)" />
+          <ellipse cx="18" cy="10" rx="11" ry="2.6" fill="rgba(203,213,225,0.06)" />
 
-          {/* Accommodation Bridge Block */}
-          <path d="M24 38 H56 V70 H20 V43 Z" fill="url(#superShadePrimary)" />
-          <rect x="19" y="38" width="38" height="4" rx="0.8" fill="#F1F5F9" />
-          {/* Warm Pinpoint Bridge & Porthole Lights */}
-          <rect x="44" y="40.5" width="9" height="2" rx="0.5" fill="#FDE68A" opacity="0.9" />
-          <rect x="28" y="47" width="3.5" height="2" fill="#475569" />
-          <rect x="34" y="47" width="3.5" height="2" fill="#FEF08A" opacity="0.75" />
-          <rect x="40" y="47" width="3.5" height="2" fill="#475569" />
-          <rect x="46" y="47" width="3.5" height="2" fill="#475569" />
-          <rect x="28" y="54" width="3.5" height="2" fill="#475569" />
-          <rect x="34" y="54" width="3.5" height="2" fill="#475569" />
-          <rect x="40" y="54" width="3.5" height="2" fill="#FEF08A" opacity="0.65" />
-          <rect x="46" y="54" width="3.5" height="2" fill="#475569" />
+          {/* Accommodation tower: 5 decks, wings, lifeboats */}
+          <path d="M22 40 H58 V70 H18 V45 Z" fill="url(#cargoSuper)" />
+          <rect x="16" y="35.5" width="44" height="4.4" rx="0.8" fill="#F8FAFC" />
+          <rect x="20" y="31" width="34" height="4.6" rx="0.8" fill="#E2E8F0" />
+          {/* Wheelhouse glazing with mullions */}
+          <rect x="21" y="32.6" width="32" height="2.2" fill="#FDE68A" opacity="0.95" />
+          {[25, 29, 33, 37, 41, 45, 49].map((x) => (
+            <line key={x} x1={x} y1="32.6" x2={x} y2="34.8" stroke="#475569" strokeWidth="0.55" />
+          ))}
+          <rect x="14" y="36.5" width="5" height="1.2" fill="#CBD5E1" />
+          <rect x="57" y="36.5" width="5" height="1.2" fill="#CBD5E1" />
+          <Windows x0={22} y0={42} cols={9} rows={4} dx={3.9} dy={6.2} w={2.6} seed={1} />
+          <rect x="20" y="40" width="38" height="0.7" fill="#fff" opacity="0.4" />
+          <rect x="22" y="63" width="11" height="3.4" rx="1.6" fill="#EA580C" />
+          <rect x="36" y="63" width="11" height="3.4" rx="1.6" fill="#EA580C" />
 
-          {/* Radar Mast & Navigation Beacon */}
-          <line x1="46" y1="38" x2="46" y2="18" stroke="#94A3B8" strokeWidth="1.3" />
-          <line x1="39" y1="24" x2="53" y2="24" stroke="#94A3B8" strokeWidth="1.2" />
-          <circle cx="46" cy="17.5" r="1.4" fill="#F8FAFC" opacity="0.85" />
+          {/* Mast, radar bar, nav beacons */}
+          <line x1="40" y1="31" x2="40" y2="9" stroke="#94A3B8" strokeWidth="1.2" />
+          <line x1="33" y1="17" x2="47" y2="17" stroke="#94A3B8" strokeWidth="1" />
+          <rect x="35" y="11.5" width="10" height="1.8" rx="0.8" fill="#CBD5E1" />
+          <circle cx="40" cy="8" r="1.5" fill="#F8FAFC">
+            <animate attributeName="opacity" values="0.95;0.25;0.95" dur="2s" repeatCount="indefinite" />
+          </circle>
 
-          {/* Weathered Marine Container Stacks */}
-          <rect x="64" y="59" width="24" height="11" fill="#1E3A5F" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="64" y="48" width="24" height="11" fill="#475569" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="64" y="37" width="24" height="11" fill="#7C2D12" stroke="#0B0B14" strokeWidth="0.6" />
+          {/* Hatch base + container stacks */}
+          <rect x="62" y="68.4" width="156" height="2" fill="#0B1220" />
+          <ContainerStacks />
 
-          <rect x="90" y="59" width="26" height="11" fill="#0F4C5C" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="90" y="48" width="26" height="11" fill="#2B5B84" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="90" y="37" width="26" height="11" fill="#64748B" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="90" y="26" width="26" height="11" fill="#1E3A5F" stroke="#0B0B14" strokeWidth="0.6" />
-
-          <rect x="118" y="59" width="26" height="11" fill="#7F1D1D" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="118" y="48" width="26" height="11" fill="#92400E" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="118" y="37" width="26" height="11" fill="#334155" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="118" y="26" width="26" height="11" fill="#2B5B84" stroke="#0B0B14" strokeWidth="0.6" />
-
-          <rect x="146" y="59" width="26" height="11" fill="#334155" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="146" y="48" width="26" height="11" fill="#0F4C5C" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="146" y="37" width="26" height="11" fill="#475569" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="146" y="26" width="26" height="11" fill="#7C2D12" stroke="#0B0B14" strokeWidth="0.6" />
-
-          <rect x="174" y="59" width="24" height="11" fill="#1E3A5F" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="174" y="48" width="24" height="11" fill="#64748B" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="174" y="37" width="24" height="11" fill="#92400E" stroke="#0B0B14" strokeWidth="0.6" />
-
-          <rect x="200" y="59" width="20" height="11" fill="#475569" stroke="#0B0B14" strokeWidth="0.6" />
-          <rect x="200" y="48" width="20" height="11" fill="#2B5B84" stroke="#0B0B14" strokeWidth="0.6" />
-
-          {/* Main Vessel Hull & Flared Bow */}
+          {/* Hull with raked bow */}
           <path
-            d="M10 70 H232 L249 61 L234 90 C231 93, 227 94, 220 94 H16 C12 94, 9 89, 8 83 L10 70 Z"
-            fill="url(#hullShadePrimary)"
+            d="M9 70 H233 C241 69 248 64 256 55 L252 66 C249 78 242 90 228 94 H20 C13 94 9 90 9 84 Z"
+            fill="url(#cargoHull)"
           />
-          <path d="M10 70 H232 L249 61 L247 63.5 L231 72 H10 Z" fill="#CBD5E1" opacity="0.42" />
-          <path d="M10 85 H233 L228 94 H16 C12 94, 10 90, 10 85 Z" fill="#7F1D1D" />
-          <line x1="230" y1="65" x2="230" y2="48" stroke="#94A3B8" strokeWidth="1.2" />
-          <circle cx="230" cy="47.5" r="1.3" fill="#F8FAFC" opacity="0.8" />
+          {/* Gunwale highlight */}
+          <path d="M9 69.5 H233 C241 68.5 248 63.5 256 54.5 L255 57 C247 65 240 70.4 233 71.4 H9 Z" fill="#CBD5E1" opacity="0.5" />
+          {/* Bulwark rail with stanchions */}
+          <line x1="62" y1="66.6" x2="218" y2="66.6" stroke="#94A3B8" strokeWidth="0.5" opacity="0.5" />
+          {/* Forecastle deck, winches, bow mast */}
+          <rect x="218" y="63" width="22" height="6.6" fill="#1F2D44" />
+          <rect x="218" y="62.4" width="22" height="1" fill="#94A3B8" opacity="0.6" />
+          <rect x="224" y="59.4" width="6" height="3.6" rx="1" fill="#475569" />
+          <rect x="232" y="59.4" width="4" height="3.6" rx="1" fill="#475569" />
+          <line x1="244" y1="64" x2="244" y2="50" stroke="#94A3B8" strokeWidth="1" />
+          <circle cx="244" cy="49.4" r="1.1" fill="#FEF9C3" opacity="0.9" />
+          {/* Plating seams */}
+          {Array.from({ length: 12 }).map((_, i) => (
+            <line key={i} x1={26 + i * 18} y1="71" x2={26 + i * 18} y2="86" stroke="#fff" strokeWidth="0.4" opacity="0.07" />
+          ))}
+          <line x1="12" y1="78" x2="248" y2="78" stroke="#fff" strokeWidth="0.4" opacity="0.08" />
+          {/* Hull name */}
+          <text x="104" y="77.5" fill="#F1F5F9" opacity="0.88" fontSize="7.2" fontWeight="800" letterSpacing="2.4" fontFamily="Plus Jakarta Sans, sans-serif">
+            ENTNT
+          </text>
+          {/* Bow anchor + hawse pipe */}
+          <circle cx="243" cy="73" r="1.5" fill="#05080F" />
+          <path d="M243 74.5 V78 M241.2 78 H244.8" stroke="#475569" strokeWidth="0.8" fill="none" />
+          {/* Anti-fouling boot-top with waterline stripe */}
+          <path d="M11 86 H244 L242 90 C238 93 233 94 228 94 H20 C13 94 10 91 10 86 Z" fill="#7F1D1D" />
+          <rect x="11" y="85" width="233" height="1.3" fill="#E2E8F0" opacity="0.6" />
+          {/* Draft marks */}
+          {[72, 76, 80, 84].map((y) => (
+            <line key={y} x1="244.6" y1={y} x2="248" y2={y - 2} stroke="#F8FAFC" strokeWidth="0.7" opacity="0.8" />
+          ))}
+          {/* Stern mooring deck + stern lamp */}
+          <rect x="9" y="66" width="10" height="4" fill="#1F2D44" />
+          <circle cx="10.5" cy="65" r="0.9" fill="#FEF9C3" opacity="0.9" />
         </svg>
       </div>
 
