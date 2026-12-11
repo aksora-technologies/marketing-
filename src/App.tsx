@@ -4,7 +4,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Navbar } from "./components/Navbar";
 import { HeroSection } from "./components/HeroSection";
-import { KineticMarquee } from "./components/KineticMarquee";
+import { OceanWaveBanner } from "./components/OceanWaveBanner";
 import { VesselCloudSection } from "./components/VesselCloudSection";
 import { WhyShippingSection } from "./components/WhyShippingSection";
 import { MeetEntntSection } from "./components/MeetEntntSection";
@@ -269,8 +269,8 @@ export function App() {
           onOpenVideoModal={() => setVideoModalOpen(true)}
         />
 
-        {/* 1B. GSAP Kinetic Dual-Track Marquee */}
-        <KineticMarquee />
+        {/* 1B. Live Animated Ocean Wave + Buoyant Container Ship */}
+        <OceanWaveBanner />
 
         {/* 2. Breakpoint Club 3D Fleet Cloud (#0B0B14 -> #15152A) */}
         <VesselCloudSection />
