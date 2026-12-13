@@ -132,6 +132,8 @@ export const CurriculumExplorer: React.FC = () => {
   const deepDiveRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const macWindowRef = useRef<HTMLDivElement>(null);
+  const [screenUnlocked, setScreenUnlocked] = useState(false);
   const [isDesktop, setIsDesktop] = useState(
     typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true
   );
@@ -171,11 +173,35 @@ export const CurriculumExplorer: React.FC = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [selectedPartNum]);
 
-  // Scroll chaining: when the laptop screen (or its inner panes) can't scroll any further
-  // in the wheel direction, hand the wheel over to the page so it never "sticks".
+  // Click-to-scroll lock: keep laptop screen wheel passive until clicked; relock when clicking outside or leaving section
+  useEffect(() => {
+    const onDocDown = (e: PointerEvent) => {
+      if (macWindowRef.current && !macWindowRef.current.contains(e.target as Node)) {
+        setScreenUnlocked(false);
+      }
+    };
+    document.addEventListener("pointerdown", onDocDown);
+    const sec = sectionRef.current;
+    let io: IntersectionObserver | null = null;
+    if (sec && "IntersectionObserver" in window) {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries[0] && !entries[0].isIntersecting) setScreenUnlocked(false);
+        },
+        { threshold: 0.02 }
+      );
+      io.observe(sec);
+    }
+    return () => {
+      document.removeEventListener("pointerdown", onDocDown);
+      io?.disconnect();
+    };
+  }, []);
+
+  // Scroll chaining: only intercept wheel inside the laptop after user clicks inside; hand back cleanly at ends
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el) return;
+    if (!el || !isDesktop || !screenUnlocked) return;
     const canScrollInDir = (node: HTMLElement, dy: number) => {
       const style = getComputedStyle(node);
       if (!/(auto|scroll)/.test(style.overflowY)) return false;
@@ -186,7 +212,7 @@ export const CurriculumExplorer: React.FC = () => {
       if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
       let n = e.target as HTMLElement | null;
       while (n) {
-        if (canScrollInDir(n, e.deltaY)) return; // an inner pane can still scroll
+        if (canScrollInDir(n, e.deltaY)) return; // pane inside laptop still has room
         if (n === el) break;
         n = n.parentElement;
       }
@@ -195,7 +221,7 @@ export const CurriculumExplorer: React.FC = () => {
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [isDesktop]);
+  }, [isDesktop, screenUnlocked]);
 
   // Animate panel content whenever the tab / drill-down changes
   useEffect(() => {
@@ -300,10 +326,12 @@ export const CurriculumExplorer: React.FC = () => {
 
   const windowUI = (
     <div
+      ref={macWindowRef}
+      onPointerDownCapture={() => !screenUnlocked && setScreenUnlocked(true)}
       className={`flex flex-col ${
         isDesktop
           ? "h-full rounded-[12px] overflow-hidden bg-[#202124] ring-1 ring-white/25 border border-[#3C4043] shadow-[0_32px_80px_-18px_rgba(0,0,0,0.68)]"
-          : "rounded-[20px] border border-[#0B0B14]/15 overflow-hidden bg-white"
+          : "rounded-[20px] border border-white/10 overflow-hidden bg-[#070B16]"
       }`}
     >
       {/* Real Chrome Tab Strip on Desktop / Clean Mobile Header */}
@@ -402,6 +430,15 @@ export const CurriculumExplorer: React.FC = () => {
                 <span className="font-mono-tech text-white/90 truncate">{activeUrl}</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                <span
+                  className={`rounded-full px-2 py-[1px] font-mono-tech text-[9.5px] border ${
+                    screenUnlocked
+                      ? "border-[#6EE787]/40 bg-[#6EE787]/10 text-[#6EE787]"
+                      : "border-white/15 bg-white/[0.05] text-white/55"
+                  }`}
+                >
+                  {screenUnlocked ? "● Inner Scroll Unlocked" : "Click screen to scroll inside"}
+                </span>
                 <span className="font-mono-tech text-[10px] text-[#B9B4FF]">26 Parts · 291 Topics</span>
                 <Star className="h-3 w-3 text-white/45" />
               </div>
@@ -480,48 +517,56 @@ export const CurriculumExplorer: React.FC = () => {
         </div>
       )}
 
-      {/* Scrollable content */}
+      {/* Scrollable content (locked to normal page wheel until clicked inside on desktop) */}
       <div
         ref={scrollRef}
-        data-lenis-prevent
-        data-lenis-prevent-wheel
-        data-lenis-prevent-touch
-        className={isDesktop ? "min-h-0 flex-1 overflow-y-auto bg-white text-navy-900 curr-scroll" : "bg-white text-navy-900"}
+        {...(isDesktop && screenUnlocked
+          ? {
+              "data-lenis-prevent": "",
+              "data-lenis-prevent-wheel": "",
+              "data-lenis-prevent-touch": "",
+            }
+          : {})}
+        className={
+          isDesktop
+            ? `min-h-0 flex-1 bg-[#070B16] text-white ${screenUnlocked ? "overflow-y-auto curr-scroll" : "overflow-y-hidden"}`
+            : "bg-[#070B16] text-white"
+        }
       >
-        <div className="px-4 pb-2 pt-2.5">
+        <div className="px-4 pb-3 pt-3">
         {/* SEARCH RESULTS OVERRIDE */}
         {normalizedQuery ? (
-          <div className="mt-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand-light px-5 py-3.5">
-              <span className="font-mono-tech text-xs font-semibold text-navy-900">
+          <div className="mt-2 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#10152D] px-4 py-3">
+              <span className="font-mono-tech text-xs font-semibold text-white">
                 Found {totalSearchTopics} matching topics across {searchResults.length} parts for &ldquo;{searchQuery}&rdquo;
               </span>
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="text-xs font-semibold text-brand-blue hover:underline"
+                className="text-xs font-semibold text-[#FFD84D] hover:underline"
               >
                 Clear search and return to Index
               </button>
             </div>
 
             {searchResults.length === 0 ? (
-              <div className="rounded-[24px] border border-dashed border-navy-900/20 p-10 text-center">
-                <p className="font-display font-bold text-lg text-navy-900">
+              <div className="rounded-[20px] border border-dashed border-white/15 bg-[#0D1226] p-10 text-center">
+                <p className="font-display font-bold text-lg text-white">
                   No matching topics found.
                 </p>
-                <p className="mt-1 text-sm text-navy-900/65">
+                <p className="mt-1 text-sm text-[#9CA3C8]">
                   Try terms like &ldquo;bunker&rdquo;, &ldquo;PMS&rdquo;, &ldquo;SOLAS&rdquo;, &ldquo;charter&rdquo;, or &ldquo;IMO&rdquo;.
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 {searchResults.map(({ part, matchingTopics }) => {
                   const style = SECTION_STYLE[part.sectionId];
                   return (
                     <div
                       key={part.partNumber}
-                      className="rounded-[22px] border border-navy-900/12 bg-[#F9FBFF] p-5 space-y-3"
+                      className="rounded-[18px] border border-white/10 bg-[#10152D] p-4 space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
@@ -536,25 +581,25 @@ export const CurriculumExplorer: React.FC = () => {
                             setSearchQuery("");
                             handleJumpToPart(part.partNumber);
                           }}
-                          className="text-xs font-semibold text-brand-blue hover:underline"
+                          className="text-xs font-semibold text-[#B9B4FF] hover:text-white hover:underline"
                         >
                           Open Full Part →
                         </button>
                       </div>
-                      <h3 className="font-display font-bold text-lg text-navy-900">
+                      <h3 className="font-display font-bold text-base text-white">
                         {part.title}
                       </h3>
                       <div className="space-y-1.5">
                         {matchingTopics.map((t) => (
                           <div
                             key={t.code}
-                            className={`rounded-xl bg-white border border-navy-900/10 px-3 py-2 text-xs sm:text-sm flex items-start gap-2.5 ${
-                              t.isSubtopic ? "ml-4 text-navy-900/80" : "font-medium text-navy-900"
+                            className={`rounded-xl bg-[#070B16] border border-white/10 px-3 py-2 text-xs flex items-start gap-2.5 ${
+                              t.isSubtopic ? "ml-4 text-white/75" : "font-medium text-white"
                             }`}
                           >
                             <span
                               className="font-mono-tech font-bold shrink-0"
-                              style={{ color: style.accentHex }}
+                              style={{ color: "#B9B4FF" }}
                             >
                               {t.code}
                             </span>
@@ -594,14 +639,14 @@ export const CurriculumExplorer: React.FC = () => {
 
             {/* TAB 3: 6 PERSONALISED LEARNING PATHS */}
             {activeTab === "paths" && (
-              <div data-tabpanel className="mt-4 rounded-[20px] overflow-hidden border border-[#0B0B14]/10">
+              <div data-tabpanel className="mt-2 rounded-[18px] overflow-hidden border border-white/10">
                 <LearningPathsSection onJumpToPartInExplorer={handleJumpToPart} />
               </div>
             )}
 
             {/* TAB 4: CHECKPOINTS, HANDS-ON EXERCISES, CASE STUDIES & CAPSTONE */}
             {activeTab === "practice" && (
-              <div data-tabpanel className="mt-4 rounded-[20px] overflow-hidden border border-[#0B0B14]/10">
+              <div data-tabpanel className="mt-2 rounded-[18px] overflow-hidden border border-white/10 bg-[#F4F3EE] text-[#0B0B14]">
                 <PracticalLearningSection onJumpToPartInExplorer={handleJumpToPart} />
               </div>
             )}

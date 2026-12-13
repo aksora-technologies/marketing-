@@ -32,6 +32,9 @@ export const HeroSection: React.FC<HeroSectionProps> = () => {
   const laptopAssemblyRef = useRef<HTMLDivElement>(null);
   const lidRef = useRef<HTMLDivElement>(null);
   const screenDimRef = useRef<HTMLDivElement>(null);
+  const screenHaloRef = useRef<HTMLDivElement>(null);
+  const keyGlowRef = useRef<HTMLDivElement>(null);
+  const deckShadowRef = useRef<HTMLDivElement>(null);
   const lidSheenRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLAnchorElement>(null);
 
@@ -86,10 +89,13 @@ export const HeroSection: React.FC<HeroSectionProps> = () => {
         const assembly = laptopAssemblyRef.current;
         const lid = lidRef.current;
         const screenDim = screenDimRef.current;
+        const screenHalo = screenHaloRef.current;
+        const keyGlow = keyGlowRef.current;
+        const deckShadow = deckShadowRef.current;
         const lidSheen = lidSheenRef.current;
 
         if (section && assembly && lid) {
-          gsap.set(lid, { rotateX: 0, transformOrigin: "50% 100%" });
+          gsap.set(lid, { rotateX: -1, transformOrigin: "50% 100%" });
           gsap.set(assembly, { rotateX: 0, y: 0, transformOrigin: "50% 100%" });
 
           const macTl = gsap.timeline({
@@ -101,39 +107,74 @@ export const HeroSection: React.FC<HeroSectionProps> = () => {
             },
           });
 
-          // Smooth physical MacBook lid closure onto the +75deg aluminum keyboard base (scroll down closes, scroll up reopens)
-          macTl
-            .to(
-              lid,
+          // Smooth physical Space Black MacBook lid closure onto a rock-solid level +69deg base (base stays level, zero tilt)
+          macTl.to(
+            lid,
+            {
+              rotateX: -111,
+              transformOrigin: "50% 100%",
+              ease: "power1.inOut",
+              duration: 1,
+            },
+            0
+          );
+
+          if (screenHalo) {
+            macTl.to(
+              screenHalo,
               {
-                rotateX: -104,
-                transformOrigin: "50% 100%",
-                ease: "power1.inOut",
-                duration: 1,
+                opacity: 0,
+                scale: 0.85,
+                ease: "power2.in",
+                duration: 0.55,
               },
-              0
-            )
-            ;
+              0.08
+            );
+          }
+
+          if (keyGlow) {
+            macTl.to(
+              keyGlow,
+              {
+                opacity: 0,
+                ease: "power2.in",
+                duration: 0.5,
+              },
+              0.08
+            );
+          }
+
+          if (deckShadow) {
+            macTl.to(
+              deckShadow,
+              {
+                opacity: 0.9,
+                ease: "power1.inOut",
+                duration: 0.72,
+              },
+              0.22
+            );
+          }
 
           if (screenDim) {
             macTl.to(
               screenDim,
               {
-                opacity: 0.88,
+                opacity: 0.96,
                 ease: "power2.in",
-                duration: 0.75,
+                duration: 0.65,
               },
-              0.18
+              0.2
             );
           }
 
           if (lidSheen) {
             macTl.fromTo(
               lidSheen,
-              { opacity: 0, xPercent: -30 },
+              { opacity: 0, xPercent: -32 },
               {
                 opacity: 0.85,
-                xPercent: 18,
+                xPercent: 20,
                 ease: "power1.out",
                 duration: 0.45,
               },
@@ -299,149 +340,198 @@ export const HeroSection: React.FC<HeroSectionProps> = () => {
             </div>
           </div>
 
-          {/* RIGHT 3D MACBOOK PRO WORKSTATION (Browser Tab Active -> Scroll-Driven Clamshell Close & Reopen) */}
+          {/* RIGHT 3D SPACE BLACK MACBOOK PRO WORKSTATION (Symmetric level base + animated lid & dynamic screen glow) */}
           <div className="hero-stagger lg:col-span-6">
             <div
-              className="relative mx-auto w-full max-w-[580px] pb-[24%]"
-              style={{ perspective: "1700px" }}
+              className="relative mx-auto w-full max-w-[590px] pb-[34%]"
+              style={{ perspective: "1650px", perspectiveOrigin: "50% 42%" }}
             >
-              {/* Subtle Desk Ambient Shadow under MacBook Chassis */}
+              {/* Symmetric Screen Backlight Ambient Glow (ON when lid open, fades OFF cleanly as lid shuts) */}
               <div
+                ref={screenHaloRef}
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-2 left-[10%] right-[10%] h-10 rounded-full bg-black/75 blur-xl"
+                className="pointer-events-none absolute -inset-x-6 -top-6 bottom-[26%] rounded-[36px] blur-3xl opacity-85 will-change-transform"
+                style={{
+                  background:
+                    "radial-gradient(70% 60% at 50% 46%, rgba(86,108,255,0.34), rgba(255,112,72,0.22) 48%, rgba(56,92,255,0.12) 72%, transparent 100%)",
+                }}
               />
 
-              {/* 3D Assembly Pivot */}
+              {/* Centered Symmetric Chassis Contact Shadow on Desk */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-[2%] left-[4%] right-[4%] h-7 rounded-full bg-black/90 blur-xl"
+              />
+
+              {/* 3D Assembly Pivot (Base stays stationary & completely level left=right) */}
               <div
                 ref={laptopAssemblyRef}
                 className="relative w-full will-change-transform"
                 style={{ transformStyle: "preserve-3d" }}
               >
-                {/* ================= LOWER ALUMINUM KEYBOARD DECK (Fixed at Hinge, +75deg toward viewer) ================= */}
+                {/* ================= LOWER SPACE BLACK ANODIZED DECK (+69deg symmetric trapezoid matching lid 1:1) ================= */}
                 <div
                   aria-hidden="true"
                   className="absolute top-full left-0 w-full h-full origin-top pointer-events-none"
                   style={{
-                    transform: "rotateX(75deg)",
+                    transform: "rotateX(69deg)",
                     transformStyle: "preserve-3d",
                   }}
                 >
-                  {/* Space-Gray Anodized Aluminum Deck Body (MacBook Pro top case) */}
-                  <div className="relative h-full w-full rounded-b-[26px] rounded-t-[3px] border border-white/20 bg-gradient-to-b from-[#454861] via-[#343650] to-[#2A2C40] shadow-2xl overflow-hidden flex flex-col items-center py-[3.5%] px-[3%]">
-                    {/* Hinge band */}
-                    <div className="absolute top-0 left-0 right-0 h-[7px] bg-gradient-to-b from-[#05050A] via-[#2A2C40] to-[#3A3D58] border-b border-white/15" />
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/[0.07] via-transparent to-black/20" />
+                  {/* Main Space Black Unibody Top Case (100% Left/Right Mirror-Symmetric Anodized Shading) */}
+                  <div
+                    className="relative h-full w-full rounded-b-[16px] rounded-t-[2px] border border-white/[0.13] bg-gradient-to-b from-[#23252C] via-[#2B2D35] to-[#202228] shadow-2xl overflow-hidden flex flex-col items-center pt-[2.8%] pb-[4.2%] px-[3.2%]"
+                    style={{ transformStyle: "preserve-3d" }}
+                  >
+                    {/* Centered Black Hinge Clutch Barrel (80% width matching MacBook Pro) */}
+                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[78%] h-[8px] rounded-b-[3px] bg-gradient-to-b from-[#040406] via-[#131418] to-[#0A0B0E] border-b border-white/[0.08]" />
 
-                    {/* Speaker grilles + keyboard well */}
-                    <div className="relative mt-[2.5%] flex w-full items-stretch gap-[1.6%]" style={{ height: "56%" }}>
+                    {/* Strictly Symmetric Left & Right Chamfered Edge Highlights */}
+                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(255,255,255,0.09)_0%,rgba(255,255,255,0.02)_10%,transparent_50%,rgba(255,255,255,0.02)_90%,rgba(255,255,255,0.09)_100%)]" />
+
+                    {/* Dynamic Symmetric Screen Bounce Illumination on Keyboard & Palmrest (turns OFF cleanly on close) */}
+                    <div
+                      ref={keyGlowRef}
+                      className="pointer-events-none absolute inset-0 z-10 mix-blend-screen opacity-90"
+                      style={{
+                        background:
+                          "radial-gradient(84% 72% at 50% 4%, rgba(162,188,255,0.24) 0%, rgba(255,142,102,0.16) 40%, rgba(72,118,255,0.09) 70%, transparent 100%)",
+                      }}
+                    />
+
+                    {/* Deepening Occlusion Shadow across Keyboard Deck during Closure */}
+                    <div
+                      ref={deckShadowRef}
+                      className="pointer-events-none absolute inset-0 z-20 bg-[#050609] opacity-0"
+                    />
+
+                    {/* Symmetric Side Speaker Grilles + 6-Row Matte Black Scissor Keyboard */}
+                    <div className="relative z-10 mt-[2.6%] flex w-full items-stretch gap-[1.8%]" style={{ height: "54%" }}>
                       <div
-                        className="w-[6.5%] rounded-md opacity-90"
+                        className="w-[6.8%] rounded-[4px] opacity-90"
                         style={{
-                          backgroundImage: "radial-gradient(circle, #07070D 38%, transparent 42%)",
-                          backgroundSize: "5px 5px",
-                          backgroundColor: "#171827",
-                          boxShadow: "inset 0 1px 2px rgba(0,0,0,0.8)",
+                          backgroundImage: "radial-gradient(circle, #060609 36%, transparent 42%)",
+                          backgroundSize: "4px 4px",
+                          backgroundColor: "#17181D",
+                          boxShadow: "inset 0 1px 2px rgba(0,0,0,0.85)",
                         }}
                       />
-                      <div className="flex min-w-0 flex-1 flex-col gap-[2px] rounded-lg bg-[#05050A] p-[5px] shadow-[inset_0_2px_6px_rgba(0,0,0,0.9)] border border-black/70">
+
+                      <div className="flex min-w-0 flex-1 flex-col gap-[2.5px] rounded-[7px] bg-[#0B0C10] p-[4px] sm:p-[5px] shadow-[inset_0_2px_7px_rgba(0,0,0,0.95)] border border-black/80">
                         {KEY_ROWS.map((row, ri) => (
-                          <div key={ri} className={`flex gap-[2px] ${ri === 0 ? "flex-[0.62]" : "flex-1"}`}>
+                          <div key={ri} className={`flex gap-[2.5px] ${ri === 0 ? "flex-[0.58]" : "flex-1"}`}>
                             {row.map((w, ki) => (
                               <div
                                 key={ki}
-                                className="rounded-[2px] bg-gradient-to-b from-[#232538] to-[#14151F] border-t border-[#B9B4FF]/25 shadow-[0_1px_0_rgba(0,0,0,0.9)]"
+                                className="relative rounded-[2.5px] bg-gradient-to-b from-[#212329] to-[#15161B] border-t border-white/[0.14] shadow-[0_1px_0_rgba(0,0,0,0.95)]"
                                 style={{ flex: w }}
                               />
                             ))}
                           </div>
                         ))}
                       </div>
+
                       <div
-                        className="w-[6.5%] rounded-md opacity-90"
+                        className="w-[6.8%] rounded-[4px] opacity-90"
                         style={{
-                          backgroundImage: "radial-gradient(circle, #07070D 38%, transparent 42%)",
-                          backgroundSize: "5px 5px",
-                          backgroundColor: "#171827",
-                          boxShadow: "inset 0 1px 2px rgba(0,0,0,0.8)",
+                          backgroundImage: "radial-gradient(circle, #060609 36%, transparent 42%)",
+                          backgroundSize: "4px 4px",
+                          backgroundColor: "#17181D",
+                          boxShadow: "inset 0 1px 2px rgba(0,0,0,0.85)",
                         }}
                       />
                     </div>
 
-                    {/* Force Touch Glass Trackpad */}
-                    <div className="relative mt-[3.5%] w-[46%] flex-1 mb-[4%] rounded-[10px] bg-gradient-to-b from-[#2F3148] to-[#262839] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_1px_6px_rgba(0,0,0,0.5)]">
-                      <div className="absolute inset-0 rounded-[10px] bg-gradient-to-br from-white/[0.06] to-transparent" />
+                    {/* Centered Flush Force Touch Glass Trackpad */}
+                    <div className="relative z-10 mt-[3.2%] w-[43%] flex-1 rounded-[9px] bg-gradient-to-b from-[#25272E] to-[#1E2026] border border-black/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_3px_rgba(0,0,0,0.45)]">
+                      <div className="absolute inset-0 rounded-[9px] bg-gradient-to-b from-white/[0.04] to-transparent" />
                     </div>
+                  </div>
 
-                    {/* Front Thumb Scoop Notch */}
-                    <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[16%] h-[8px] rounded-t-full bg-[#0A0A12] border-t border-white/25" />
+                  {/* EXTRUDED 3D FRONT VERTICAL CHASSIS EDGE + BRIGHT CONCAVE THUMB CUTOUT + SYMMETRIC RUBBER FEET */}
+                  <div
+                    className="relative left-0 w-full h-[10px] sm:h-[12px] origin-top rounded-b-[11px] border-x border-b border-black/90 bg-gradient-to-b from-[#45474F] via-[#2B2D34] to-[#121318] shadow-[0_8px_16px_rgba(0,0,0,0.92)]"
+                    style={{
+                      transform: "translateY(-1px) rotateX(-69deg)",
+                      transformStyle: "preserve-3d",
+                    }}
+                  >
+                    {/* Machined Bright Anodized Aluminum Thumb Scoop Notch */}
+                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[15.5%] h-[6.5px] sm:h-[7.5px] rounded-b-[6px] bg-gradient-to-b from-[#D5D9E2] via-[#9BA0AB] to-[#5D616B] shadow-[inset_0_-1.5px_2px_rgba(0,0,0,0.55),0_1px_0_rgba(255,255,255,0.18)] border-x border-black/40" />
+
+                    {/* Identical Matte Black Corner Feet resting evenly left & right */}
+                    <div className="absolute -bottom-[3px] left-[4.2%] w-[7.5%] h-[3.5px] rounded-b-full bg-[#090A0D] shadow-[0_2px_4px_rgba(0,0,0,0.95)]" />
+                    <div className="absolute -bottom-[3px] right-[4.2%] w-[7.5%] h-[3.5px] rounded-b-full bg-[#090A0D] shadow-[0_2px_4px_rgba(0,0,0,0.95)]" />
                   </div>
                 </div>
 
-                {/* ================= HINGED MACBOOK LID (Screen Front + Anodized Outer Shell Back) ================= */}
+                {/* ================= HINGED SPACE BLACK LID (Retina Display + Anodized Outer Shell Back) ================= */}
                 <div
                   ref={lidRef}
                   className="relative w-full h-full origin-bottom will-change-transform"
                   style={{ transformStyle: "preserve-3d" }}
                 >
-                  {/* ---------- OUTER ALUMINUM BACK SHELL (Revealed cleanly as lid closes on scroll down) ---------- */}
+                  {/* ---------- OUTER SPACE BLACK BRUSHED BACK SHELL (Revealed cleanly as lid closes on scroll down) ---------- */}
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-[18px] sm:rounded-[22px] p-[2px] bg-gradient-to-b from-[#52546E] via-[#27283A] to-[#12131F] shadow-2xl"
+                    className="absolute inset-0 rounded-[14px] sm:rounded-[18px] p-[1.5px] bg-gradient-to-b from-[#4B4D56] via-[#25272D] to-[#111216] shadow-2xl"
                     style={{
                       backfaceVisibility: "hidden",
                       WebkitBackfaceVisibility: "hidden",
                       transform: "rotateX(180deg) translateZ(1.5px)",
                     }}
                   >
-                    <div className="relative w-full h-full rounded-[16px] sm:rounded-[20px] overflow-hidden bg-gradient-to-br from-[#2B2D42] via-[#191A2A] to-[#0D0E17] border border-white/10 flex flex-col items-center justify-center">
+                    <div className="relative w-full h-full rounded-[13px] sm:rounded-[16.5px] overflow-hidden bg-gradient-to-br from-[#2B2D34] via-[#1B1C22] to-[#0F1014] border border-white/[0.08] flex flex-col items-center justify-center">
                       {/* Sweeping Anodized Metal Sheen on Closure */}
                       <div
                         ref={lidSheenRef}
                         className="pointer-events-none absolute -inset-12 bg-gradient-to-tr from-transparent via-white/15 to-transparent -rotate-12 opacity-0"
                       />
 
-                      {/* Engraved Minimal ENTNT Lid Crest */}
+                      {/* Engraved Dark-Chrome Minimal ENTNT Emblem */}
                       <div className="relative z-10 flex flex-col items-center gap-2 select-none">
-                        <div className="flex items-center gap-2 rounded-full border border-[#B9B4FF]/25 bg-[#0B0B14]/65 px-4 py-1.5 backdrop-blur-sm shadow-lg">
+                        <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/45 px-4 py-1.5 backdrop-blur-sm shadow-lg">
                           <img
                             src="/entntlogo.svg"
                             alt=""
-                            className="h-4 w-4 brightness-0 invert opacity-90"
+                            className="h-4 w-4 brightness-0 invert opacity-85"
                           />
                           <span className="font-display font-bold tracking-[0.2em] text-xs text-white/90">
                             ENTNT
                           </span>
                         </div>
-                        <span className="font-mono-tech text-[9px] uppercase tracking-[0.22em] text-[#B9B4FF]/60">
-                          Maritime Workstation · IIT Madras Track
+                        <span className="font-mono-tech text-[9px] uppercase tracking-[0.22em] text-white/45">
+                          Space Black · Maritime Edition
                         </span>
                       </div>
 
-                      {/* Subtle Front Lip Groove at top edge when closed */}
+                      {/* Precision Machined Lid Lip Recess */}
                       <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-14 h-[2px] rounded-full bg-white/15" />
                     </div>
                   </div>
 
-                  {/* ---------- FRONT RETINA DISPLAY + REAL MACOS SCREEN ---------- */}
+                  {/* ---------- FRONT LIQUID RETINA XDR BEZEL + LIVE MACOS DISPLAY ---------- */}
                   <div
-                    className="relative w-full rounded-[18px] sm:rounded-[22px] pt-[14px] sm:pt-[18px] px-[7px] sm:px-[9px] pb-[7px] sm:pb-[9px] bg-gradient-to-b from-[#3B3D54] via-[#1B1C2B] to-[#0E0F18] border border-white/15 shadow-2xl shadow-black/80"
+                    className="relative w-full rounded-[14px] sm:rounded-[18px] p-[1.5px] bg-gradient-to-b from-[#4E5059] via-[#272930] to-[#14151A] shadow-[0_24px_70px_rgba(0,0,0,0.88)]"
                     style={{
                       backfaceVisibility: "hidden",
                       WebkitBackfaceVisibility: "hidden",
                       transform: "translateZ(1.5px)",
                     }}
                   >
-                    {/* MacBook Top Notch + Camera Lens */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-[2px] sm:top-[3px] left-1/2 -translate-x-1/2 z-30 h-[12px] sm:h-[15px] w-[62px] sm:w-[76px] rounded-b-lg bg-[#05050A] flex items-center justify-center gap-1.5 border-x border-b border-white/10"
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#1C2A44] ring-1 ring-[#3B31DE]/50" />
-                      <span className="h-1 w-1 rounded-full bg-[#27C93F]/75" />
-                    </div>
+                    <div className="relative w-full rounded-[12.5px] sm:rounded-[16.5px] p-[5px] sm:p-[7px] bg-[#040406] ring-1 ring-inset ring-white/[0.08]">
+                      {/* MacBook Pro Camera Island Notch dipping cleanly into the Menu Bar center */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-[4px] sm:top-[5px] left-1/2 -translate-x-1/2 z-30 h-[11px] sm:h-[13.5px] w-[58px] sm:w-[70px] rounded-b-[5px] bg-[#040406] flex items-center justify-center gap-1.5"
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#0F1E34] ring-1 ring-[#3D5B8A]/45" />
+                        <span className="h-1 w-1 rounded-full bg-[#27C93F]/65" />
+                      </div>
 
-                    {/* Inner Real macOS Retina Screen (Tabs, Windows, Dock & Automated Cursor Demo) */}
-                    <HeroMacbookScreen screenDimRef={screenDimRef} />
+                      {/* Inner Real macOS Retina Screen (Helios Sunburst Wallpaper, Chrome, ShipOps & Cursor) */}
+                      <HeroMacbookScreen screenDimRef={screenDimRef} />
+                    </div>
                   </div>
                 </div>
               </div>
