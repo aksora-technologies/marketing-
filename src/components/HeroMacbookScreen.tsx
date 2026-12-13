@@ -73,6 +73,16 @@ export const HeroMacbookScreen: React.FC<HeroMacbookScreenProps> = ({ screenDimR
   const cursorRef = useRef<HTMLDivElement>(null);
   const rippleRef = useRef<HTMLDivElement>(null);
   const demoTlRef = useRef<gsap.core.Timeline | null>(null);
+  const windowsRef = useRef<HTMLDivElement>(null);
+  const widgetsRef = useRef<HTMLDivElement>(null);
+  const spotRef = useRef<HTMLDivElement>(null);
+  const spotTextRef = useRef<HTMLSpanElement>(null);
+  const spotRowsRef = useRef<HTMLDivElement>(null);
+  const keysRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const [clock, setClock] = useState("");
+  const [desktopMode, setDesktopMode] = useState(false);
 
   const [scale, setScale] = useState(0.56);
   const [activeTab, setActiveTab] = useState<BrowserTabId>("dashboard");
@@ -101,6 +111,29 @@ export const HeroMacbookScreen: React.FC<HeroMacbookScreenProps> = ({ screenDimR
     return () => ro.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const els = screenRef.current?.querySelectorAll("[data-wp]");
+    if (!els) return;
+    const tw = gsap.to(els, { x: "random(-40,40)", y: "random(-26,26)", duration: 6, ease: "sine.inOut", repeat: -1, yoyo: true, stagger: 0.9 });
+    return () => {
+      tw.kill();
+    };
+  }, []);
+
+  // Real, live macOS clock (e.g. "Sun 20:37")
+  useEffect(() => {
+    const fmt = () => {
+      const d = new Date();
+      const day = d.toLocaleDateString("en-US", { weekday: "short" });
+      const hm = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+      setClock(`${day} ${hm}`);
+    };
+    fmt();
+    const iv = setInterval(fmt, 15000);
+    return () => clearInterval(iv);
+  }, []);
+
   const triggerTabSwitch = (tab: BrowserTabId) => {
     setPageLoading(true);
     setActiveWindow("chrome");
@@ -126,6 +159,7 @@ export const HeroMacbookScreen: React.FC<HeroMacbookScreenProps> = ({ screenDimR
     };
 
     const resetCycleState = () => {
+      setDesktopMode(true);
       setActiveWindow("chrome");
       setActiveTab("dashboard");
       setCursorMode("arrow");
@@ -139,7 +173,45 @@ export const HeroMacbookScreen: React.FC<HeroMacbookScreenProps> = ({ screenDimR
     };
 
     resetCycleState();
-    gsap.set(cursorEl, { x: 260, y: 290, opacity: 1, scale: 1 });
+    const windowsEl = windowsRef.current;
+    const widgetsEl = widgetsRef.current;
+    const spotEl = spotRef.current;
+    const spotText = spotTextRef.current;
+    const spotRows = spotRowsRef.current;
+    const keysEl = keysRef.current;
+    const notifEl = notifRef.current;
+    const dockEl = dockRef.current;
+    const SPOT_QUERY = "learn.entnt";
+
+    // Start every loop on the bare desktop: wallpaper + widgets, app minimised into the Dock
+    if (windowsEl) gsap.set(windowsEl, { opacity: 0, scale: 0.14, y: 250, transformOrigin: "50% 100%" });
+    if (widgetsEl) gsap.set(widgetsEl, { opacity: 1, y: 0 });
+    if (spotEl) gsap.set(spotEl, { opacity: 0, scale: 0.94, y: -10 });
+    if (keysEl) gsap.set(keysEl, { opacity: 0, y: 14 });
+    if (notifEl) gsap.set(notifEl, { x: 360, opacity: 0 });
+    if (spotRows) gsap.set(spotRows, { opacity: 0, y: 6 });
+    gsap.set(cursorEl, { x: 480, y: 330, opacity: 0, scale: 1 });
+
+    // Dock magnification driven by the (scripted) cursor
+    const wraps = dockEl ? (Array.from(dockEl.children) as HTMLElement[]) : [];
+    const cur = wraps.map(() => 1);
+    const magnify = () => {
+      if (!dockEl) return;
+      const sf = dockEl.getBoundingClientRect().width / dockEl.offsetWidth || 1;
+      const cr = cursorEl.getBoundingClientRect();
+      const dr = dockEl.getBoundingClientRect();
+      const near = cr.top > dr.top - 36 * sf && cr.top < dr.bottom + 8 * sf && Number(gsap.getProperty(cursorEl, "opacity")) > 0.5;
+      const cx = cr.left;
+      wraps.forEach((w, i) => {
+        if (w.offsetWidth < 4) return;
+        const r = w.getBoundingClientRect();
+        const d = Math.abs(cx - (r.left + r.width / 2)) / sf;
+        const target = near ? 1 + 0.6 * Math.exp(-Math.pow(d / 38, 2)) : 1;
+        cur[i] += (target - cur[i]) * 0.25;
+        gsap.set(w, { scale: cur[i], y: -(cur[i] - 1) * 13, transformOrigin: "50% 100%" });
+      });
+    };
+    gsap.ticker.add(magnify);
 
     const tl = gsap.timeline({
       repeat: -1,
@@ -147,6 +219,40 @@ export const HeroMacbookScreen: React.FC<HeroMacbookScreenProps> = ({ screenDimR
       onRepeat: resetCycleState,
     });
     demoTlRef.current = tl;
+
+    // ---- INTRO: ⌘ + Space -> Spotlight -> type -> Return -> Chrome zooms out of the Dock ----
+    const typed = { n: 0 };
+    tl.to({}, { duration: 1.1 })
+      .call(() => {
+        if (spotText) spotText.textContent = "";
+        typed.n = 0;
+      })
+      .to(keysEl, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" })
+      .to(keysEl, { scale: 0.94, duration: 0.1, yoyo: true, repeat: 1 })
+      .to(spotEl, { opacity: 1, scale: 1, y: 0, duration: 0.3, ease: "power3.out" }, "<0.05")
+      .to(keysEl, { opacity: 0, y: 10, duration: 0.25 }, ">0.2")
+      .to(typed, {
+        n: SPOT_QUERY.length,
+        duration: 1.05,
+        ease: "none",
+        onUpdate: () => {
+          if (spotText) spotText.textContent = SPOT_QUERY.slice(0, Math.round(typed.n));
+        },
+      })
+      .to(spotRows, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" })
+      .to({}, { duration: 0.55 })
+      .to(spotEl, { opacity: 0, scale: 1.04, duration: 0.22, ease: "power2.in" })
+      .to(widgetsEl, { opacity: 0, y: -10, duration: 0.35 }, "<")
+      .call(() => {
+        const icon = screenRef.current?.querySelector<HTMLElement>("button[title='Google Chrome'] > div");
+        if (icon) {
+          icon.style.transition = "none";
+          gsap.fromTo(icon, { y: 0 }, { y: -15, duration: 0.17, yoyo: true, repeat: 5, ease: "power1.out", onComplete: () => { gsap.set(icon, { clearProps: "transform" }); icon.style.transition = ""; } });
+        }
+      })
+      .call(() => setDesktopMode(false))
+      .to(windowsEl, { opacity: 1, scale: 1, y: 0, duration: 0.8, ease: "power3.out" }, "<")
+      .to(cursorEl, { opacity: 1, x: 260, y: 290, duration: 0.01 });
 
     // 0.0s -> 1.8s: Cruise across Dashboard KPI cards and hover "Resume Part 14" CTA
     tl.to(cursorEl, { x: 640, y: 235, duration: 0.9, ease: "power2.inOut" })
@@ -249,12 +355,33 @@ export const HeroMacbookScreen: React.FC<HeroMacbookScreenProps> = ({ screenDimR
         triggerTabSwitch("dashboard");
         setCursorMode("arrow");
       })
-      .to(cursorEl, { x: 260, y: 290, duration: 0.75, ease: "power2.inOut" });
+      .to(cursorEl, { x: 260, y: 290, duration: 0.75, ease: "power2.inOut" })
+      // ---- OUTRO: minimise Chrome into the Dock, a macOS notification lands on the clean desktop ----
+      .to(cursorEl, { x: 52, y: 54, duration: 0.7, ease: "power2.inOut" })
+      .call(() => {
+        pulseClick(52, 54);
+        setDesktopMode(true);
+      })
+      .to(windowsEl, { opacity: 0, scale: 0.14, y: 250, duration: 0.6, ease: "power3.in" }, ">0.1")
+      .to(cursorEl, { opacity: 0, duration: 0.2 }, "<0.3")
+      .to(widgetsEl, { opacity: 1, y: 0, duration: 0.45 }, ">-0.1")
+      .to(notifEl, { x: 0, opacity: 1, duration: 0.5, ease: "back.out(1.4)" }, ">0.2")
+      .to({}, { duration: 2.4 })
+      .to(notifEl, { x: 360, opacity: 0, duration: 0.4, ease: "power2.in" });
 
     return () => {
+      gsap.ticker.remove(magnify);
       tl.kill();
       demoTlRef.current = null;
     };
+  }, [manualOverride]);
+
+  useEffect(() => {
+    if (!manualOverride) return;
+    setDesktopMode(false);
+    const show = [windowsRef.current];
+    show.forEach((el) => el && gsap.set(el, { opacity: 1, scale: 1, y: 0 }));
+    [widgetsRef.current, spotRef.current, keysRef.current, notifRef.current].forEach((el) => el && gsap.set(el, { opacity: 0 }));
   }, [manualOverride]);
 
   const handleManualTab = (id: BrowserTabId) => {
@@ -293,6 +420,21 @@ export const HeroMacbookScreen: React.FC<HeroMacbookScreenProps> = ({ screenDimR
           }}
         />
 
+        {/* Drifting wallpaper light (macOS dynamic-wallpaper feel) */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div data-wp className="absolute -left-24 top-10 h-[360px] w-[460px] rounded-full bg-[#5B4BFF]/35 blur-[70px]" />
+          <div data-wp className="absolute right-[-60px] top-[160px] h-[300px] w-[420px] rounded-full bg-[#B9B4FF]/25 blur-[70px]" />
+          <div data-wp className="absolute bottom-[-80px] left-[240px] h-[260px] w-[420px] rounded-full bg-[#20C5D5]/20 blur-[80px]" />
+          <svg viewBox="0 0 960 600" className="absolute inset-0 h-full w-full opacity-[0.5]" preserveAspectRatio="none">
+            <path d="M0 420 C 160 360, 300 480, 480 420 S 800 360, 960 430 V600 H0 Z" fill="url(#wpA)" />
+            <path d="M0 470 C 200 430, 340 520, 520 470 S 820 430, 960 490 V600 H0 Z" fill="url(#wpB)" />
+            <defs>
+              <linearGradient id="wpA" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#3B31DE" stopOpacity="0.5" /><stop offset="100%" stopColor="#B9B4FF" stopOpacity="0.25" /></linearGradient>
+              <linearGradient id="wpB" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#1E1880" stopOpacity="0.6" /><stop offset="100%" stopColor="#5B4BFF" stopOpacity="0.3" /></linearGradient>
+            </defs>
+          </svg>
+        </div>
+
         {/* ==================== 1. REAL MACOS MENU BAR (Top 24px) ==================== */}
         <div className="relative z-30 flex h-[24px] w-full items-center justify-between bg-[#0C0D1A]/80 backdrop-blur-md border-b border-white/10 px-3.5 text-[11px] text-white/90">
           <div className="flex items-center gap-4">
@@ -301,7 +443,7 @@ export const HeroMacbookScreen: React.FC<HeroMacbookScreenProps> = ({ screenDimR
               <path d="M11.6 9.1c0-2 1.6-3 1.7-3.1-.9-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.4-.4 6 1 8 .7 1 1.5 2 2.5 2 1 0 1.4-.6 2.6-.6s1.6.6 2.6.6c1.1 0 1.8-.9 2.4-1.9.8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3.1zM9.6 3.1c.5-.7.9-1.6.8-2.6-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.6-.8 2.5.9.1 1.8-.4 2.3-1.1z" />
             </svg>
             <span className="font-semibold tracking-tight text-white">
-              {activeWindow === "chrome" ? "Google Chrome" : "ShipOps Studio"}
+              {desktopMode ? "Finder" : activeWindow === "chrome" ? "Google Chrome" : "ShipOps Studio"}
             </span>
             <div className="flex items-center gap-3.5 text-white/75 font-medium">
               <span>File</span>
@@ -323,10 +465,102 @@ export const HeroMacbookScreen: React.FC<HeroMacbookScreenProps> = ({ screenDimR
                 <div className="absolute -right-[2.5px] top-[2px] h-[3.5px] w-[1.5px] rounded-r bg-white/60" />
               </div>
             </div>
-            <span className="tabular-nums">Sun 20:37</span>
+            <span className="tabular-nums">{clock || "Sun 20:37"}</span>
           </div>
         </div>
 
+        {/* Desktop widgets (macOS Sonoma-style) — visible while the app is minimised */}
+        <div ref={widgetsRef} className="absolute right-[18px] top-[40px] z-10 flex w-[196px] flex-col gap-[10px]">
+          <div className="rounded-[18px] border border-white/15 bg-white/[0.08] p-3.5 backdrop-blur-xl shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+            <div className="flex items-center justify-between text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#FF6B6B]">
+              <span>Sunday</span>
+              <span className="text-white/45">Dec</span>
+            </div>
+            <div className="mt-0.5 font-display text-[40px] font-light leading-none text-white">13</div>
+            <div className="mt-2 flex items-center gap-2 rounded-lg bg-white/10 px-2 py-1.5">
+              <span className="h-5 w-[3px] rounded-full bg-[#B9B4FF]" />
+              <div className="min-w-0 text-[10px] leading-tight">
+                <div className="font-semibold text-white">Month 2 evaluation</div>
+                <div className="text-white/55">10:30 – 11:30 · ENTNT</div>
+              </div>
+            </div>
+          </div>
+          <div className="rounded-[18px] border border-white/15 bg-white/[0.08] p-3.5 backdrop-blur-xl shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+            <div className="flex items-center gap-1.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#20C5D5]">
+              <Ship className="h-3 w-3" /> Live voyage
+            </div>
+            <div className="mt-1 text-[12.5px] font-semibold text-white">Vietnam → Rotterdam</div>
+            <div className="mt-2 h-[5px] overflow-hidden rounded-full bg-white/15">
+              <div className="h-full w-[64%] rounded-full bg-gradient-to-r from-[#3B31DE] to-[#B9B4FF]" />
+            </div>
+            <div className="mt-1.5 flex justify-between text-[9.5px] text-white/60">
+              <span>Suez Canal</span>
+              <span className="font-mono-tech text-[#B9B4FF]">ETA 6d 14h</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Spotlight (⌘ Space) */}
+        <div className="pointer-events-none absolute inset-x-0 top-[118px] z-40 flex justify-center">
+          <div ref={spotRef} className="w-[540px] overflow-hidden rounded-[18px] border border-white/20 bg-[#1A1B2E]/85 shadow-[0_30px_80px_rgba(0,0,0,0.7)] backdrop-blur-2xl">
+            <div className="flex items-center gap-3 px-4 py-3.5">
+              <Search className="h-5 w-5 text-white/60" />
+              <span className="text-[19px] font-light text-white">
+                <span ref={spotTextRef} />
+                <span className="ml-0.5 inline-block h-[20px] w-[2px] translate-y-[3px] animate-pulse bg-[#B9B4FF]" />
+              </span>
+            </div>
+            <div ref={spotRowsRef} className="border-t border-white/10 p-1.5">
+              <div className="flex items-center gap-3 rounded-[10px] bg-[#3B31DE]/70 px-3 py-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-gradient-to-b from-[#1E293B] to-[#0F172A] border border-white/25">
+                  <Globe className="h-4 w-4 text-[#60A5FA]" />
+                </span>
+                <div className="text-[12px] leading-tight">
+                  <div className="font-semibold text-white">ENTNT LMS — learn.entnt.in</div>
+                  <div className="text-white/60">Top Hit · Google Chrome</div>
+                </div>
+                <span className="ml-auto rounded-md bg-white/15 px-1.5 py-0.5 font-mono-tech text-[10px] text-white/80">↵</span>
+              </div>
+              <div className="flex items-center gap-3 px-3 py-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-white/10">
+                  <Compass className="h-4 w-4 text-[#B9B4FF]" />
+                </span>
+                <div className="text-[12px] leading-tight">
+                  <div className="font-semibold text-white/90">ShipOps Studio</div>
+                  <div className="text-white/45">Application</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Keystroke overlay */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-[62px] z-40 flex justify-center">
+          <div ref={keysRef} className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/55 px-3 py-2 backdrop-blur-md">
+            <kbd className="rounded-md border border-white/25 bg-white/15 px-2.5 py-1 font-mono-tech text-[13px] text-white shadow-[0_2px_0_rgba(255,255,255,0.15)]">⌘</kbd>
+            <span className="text-white/50">+</span>
+            <kbd className="rounded-md border border-white/25 bg-white/15 px-3 py-1 font-mono-tech text-[12px] text-white shadow-[0_2px_0_rgba(255,255,255,0.15)]">Space</kbd>
+          </div>
+        </div>
+
+        {/* macOS notification banner */}
+        <div ref={notifRef} className="absolute right-[14px] top-[34px] z-40 w-[290px] rounded-[18px] border border-white/20 bg-[#1B1C30]/85 p-3 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-2xl">
+          <div className="flex items-start gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] bg-gradient-to-br from-[#3B31DE] to-[#1E1880]">
+              <Sparkles className="h-4 w-4 text-[#B9B4FF]" />
+            </span>
+            <div className="min-w-0 text-[11px] leading-snug">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-white">ENTNT AI Tutor</span>
+                <span className="text-[9.5px] text-white/45">now</span>
+              </div>
+              <div className="font-semibold text-[#B9B4FF]">Checkpoint passed ✓</div>
+              <div className="text-white/70">Spot on! The ship manager runs the vessel 24/7. Part 14 unlocked.</div>
+            </div>
+          </div>
+        </div>
+
+        <div ref={windowsRef} className="absolute inset-0 z-20">
         {/* ==================== 2. WINDOW A: REAL MACOS GOOGLE CHROME ==================== */}
         <div
           onClick={() => activeWindow !== "chrome" && handleManualWindow("chrome")}
@@ -1100,8 +1334,10 @@ export const HeroMacbookScreen: React.FC<HeroMacbookScreenProps> = ({ screenDimR
           </div>
         </div>
 
+        </div>
+
         {/* ==================== 4. REAL MACOS DOCK AT BOTTOM ==================== */}
-        <div className="absolute bottom-[8px] left-1/2 z-30 -translate-x-1/2 flex items-end gap-[8px] rounded-[13px] border border-white/15 bg-[#121324]/75 backdrop-blur-xl px-[12px] py-[6px] shadow-[0_12px_30px_rgba(0,0,0,0.65)]">
+        <div ref={dockRef} className="absolute bottom-[8px] left-1/2 z-30 -translate-x-1/2 flex items-end gap-[8px] rounded-[13px] border border-white/15 bg-[#121324]/75 backdrop-blur-xl px-[12px] py-[6px] shadow-[0_12px_30px_rgba(0,0,0,0.65)]">
           {/* Finder */}
           <div className="relative flex flex-col items-center">
             <div className="flex h-[32px] w-[32px] items-center justify-center rounded-[8px] bg-gradient-to-b from-[#60A5FA] to-[#2563EB] border border-white/25 shadow-sm">

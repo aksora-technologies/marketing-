@@ -18,7 +18,7 @@ const STAGE_TITLES = ["The ERP", "The data work", "The AI layer"];
 const STAGE_AT = [0.04, 3.2 / 7.2, 5.1 / 7.2];
 
 // ---------- Ship cutaway geometry (viewBox -130 -20 1030 360) ----------
-const VB = { x: -130, y: -20, w: 1030, h: 360 };
+const VB = { x: -130, y: -20, w: 1030, h: 430 };
 const pct = (x: number, y: number) => ({ left: `${((x - VB.x) / VB.w) * 100}%`, top: `${((y - VB.y) / VB.h) * 100}%` });
 const BAYS = 14;
 const BAY_ROWS = [3, 4, 5, 5, 5, 5, 5, 5, 4, 4, 3, 3, 2, 2];
@@ -31,7 +31,45 @@ const HOTSPOTS = [
   { label: "a machine", tx: 130, ty: 262, px: -118, py: 300 },
 ];
 
-const ARC = "M822 34 C 700 -40, 300 -40, 122 28";
+const ARC = "M822 34 C 700 -40, 300 -40, 150 30";
+
+// Hold bulkheads (watertight transverse bulkheads) between the five cargo holds
+const HOLD_X = [215, 322.6, 430.2, 537.8, 645.4, 753];
+
+// Callouts. (tx,ty) = the exact spot on the ship, (lx,ly) = where the label sits.
+type Callout = { t: string; tx: number; ty: number; lx: number; ly: number; side?: "left" };
+const L1: Callout[] = [
+  { t: "Funnel · exhaust uptake", tx: 92, ty: 92, lx: 262, ly: 46 },
+  { t: "Navigation bridge", tx: 162, ty: 126, lx: 262, ly: 78 },
+  { t: "Accommodation · crew decks", tx: 168, ty: 176, lx: 262, ly: 108 },
+];
+const L2: Callout[] = [
+  // above the cargo
+  { t: "Container stacks", tx: 330, ty: 150, lx: 330, ly: 74 },
+  { t: "Lashing bridges", tx: 430, ty: 164, lx: 500, ly: 74 },
+  { t: "Hatch covers", tx: 538, ty: 213, lx: 668, ly: 74 },
+  // aft: engine room, in the left margin and under the hull
+  { t: "Aux. generators", tx: 72, ty: 246, lx: 26, ly: 238, side: "left" },
+  { t: "Shaft · stern tube", tx: 60, ty: 269, lx: 26, ly: 272, side: "left" },
+  { t: "Propeller · rudder", tx: 22, ty: 280, lx: 26, ly: 306, side: "left" },
+  { t: "Main engine", tx: 150, ty: 262, lx: 118, ly: 352 },
+  { t: "Turbocharger", tx: 200, ty: 256, lx: 270, ly: 352 },
+  // midship
+  { t: "Cargo holds · cell guides", tx: 330, ty: 262, lx: 470, ly: 352 },
+  { t: "Double bottom", tx: 480, ty: 304, lx: 470, ly: 386 },
+  // bow
+  { t: "Forepeak tank", tx: 828, ty: 252, lx: 720, ly: 352 },
+  { t: "Bulbous bow", tx: 886, ty: 288, lx: 640, ly: 386 },
+  { t: "Bow thruster", tx: 828, ty: 284, lx: 820, ly: 386 },
+];
+const L3: Callout[] = [
+  { t: "Running hours", tx: 150, ty: 258, lx: 118, ly: 352 },
+  { t: "PMS jobs", tx: 196, ty: 250, lx: 270, ly: 352 },
+  { t: "Fuel telemetry", tx: 250, ty: 304, lx: 470, ly: 352 },
+  { t: "Vessel performance", tx: 30, ty: 272, lx: 26, ly: 290, side: "left" },
+  { t: "Noon reports", tx: 162, ty: 134, lx: 262, ly: 70 },
+  { t: "Work & rest hours", tx: 110, ty: 184, lx: 262, ly: 100 },
+];
 
 const Stamp: React.FC<{ ring: string; center: React.ReactNode; sub?: string; id: string; tilt: number }> = ({
   ring,
@@ -167,7 +205,15 @@ export const MeetEntntSection: React.FC<MeetEntntSectionProps> = ({ onOpenVideoM
           bridge: stage.querySelector('[data-zone="bridge"]'),
           engine: stage.querySelector('[data-zone="engine"]'),
           cargo: stage.querySelector('[data-zone="cargo"]'),
+          bow: stage.querySelector('[data-zone="bow"]'),
         };
+        const l1 = gsap.utils.toArray<Element>("[data-l1]");
+        const l2 = gsap.utils.toArray<Element>("[data-l2]");
+        const l3 = gsap.utils.toArray<Element>("[data-l3]");
+        gsap.set([...l1, ...l2, ...l3], { opacity: 0 });
+        gsap.utils.toArray<SVGCircleElement>("[data-l3ring]").forEach((r) => {
+          gsap.to(r, { scale: 2.4, opacity: 0, duration: 1.5, repeat: -1, ease: "power1.out", svgOrigin: `${r.getAttribute("cx")} ${r.getAttribute("cy")}` });
+        });
         const cards = gsap.utils.toArray<HTMLElement>("[data-card]");
         const spots = gsap.utils.toArray<HTMLElement>("[data-spot]");
         const spotLines = gsap.utils.toArray<SVGElement>("[data-spot-line]");
@@ -267,7 +313,7 @@ export const MeetEntntSection: React.FC<MeetEntntSectionProps> = ({ onOpenVideoM
         });
 
         // 0: ship draws itself like a blueprint
-        tl.to(draws, { strokeDashoffset: 0, duration: 1.2, ease: "power1.inOut", stagger: { each: 0.035 } }, 0);
+        tl.to(draws, { strokeDashoffset: 0, duration: 1.2, ease: "power1.inOut", stagger: { amount: 0.9 } }, 0);
         tl.to(cargo, { opacity: 1, y: 0, duration: 0.45, stagger: { amount: 0.9, from: "edges" } }, 0.7);
         tl.fromTo("[data-ship-wrap]", { y: 24 }, { y: 0, duration: 1.2 }, 0);
 
@@ -275,18 +321,23 @@ export const MeetEntntSection: React.FC<MeetEntntSectionProps> = ({ onOpenVideoM
         activate(tl, ["bridge"], T.s1 - 0.2);
         tl.to(spots, { opacity: 1, scale: 1, duration: 0.4, stagger: 0.12, ease: "back.out(2)" }, T.s1);
         tl.to(spotLines, { strokeDashoffset: 0, duration: 0.5, stagger: 0.12 }, T.s1);
+        tl.to(l1, { opacity: 1, duration: 0.4, stagger: 0.12 }, T.s1 + 0.3);
         showCard(tl, 0, T.s1 - 0.1);
 
         // Stage 2: technical data work (engine room + holds)
         hideCard(tl, 0, T.s2 - 0.45);
         tl.to(spots, { opacity: 0, scale: 0.6, duration: 0.3 }, T.s2 - 0.45);
         tl.to(spotLines, { strokeDashoffset: 1, duration: 0.3 }, T.s2 - 0.45);
-        activate(tl, ["engine", "cargo"], T.s2 - 0.2);
+        tl.to(l1, { opacity: 0, duration: 0.3 }, T.s2 - 0.45);
+        activate(tl, ["engine", "cargo", "bow"], T.s2 - 0.2);
+        tl.to(l2, { opacity: 1, duration: 0.35, stagger: { amount: 1.1 } }, T.s2 + 0.15);
         showCard(tl, 1, T.s2);
 
         // Stage 3: AI across the whole vessel
         hideCard(tl, 1, T.s3 - 0.45);
-        activate(tl, ["bridge", "engine", "cargo"], T.s3 - 0.2);
+        tl.to(l2, { opacity: 0, duration: 0.3 }, T.s3 - 0.45);
+        activate(tl, ["bridge", "engine", "cargo", "bow"], T.s3 - 0.2);
+        tl.to(l3, { opacity: 1, duration: 0.35, stagger: { amount: 0.8 } }, T.s3 + 0.2);
         tl.to("[data-halo]", { opacity: 1, scale: 1, duration: 0.8 }, T.s3 - 0.1);
         showCard(tl, 2, T.s3);
         tl.to({}, { duration: T.end - (T.s3 + 0.6) });
@@ -519,15 +570,44 @@ export const MeetEntntSection: React.FC<MeetEntntSectionProps> = ({ onOpenVideoM
                   />
                   <svg viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`} className="relative h-full w-full overflow-visible" aria-label="Ship cutaway blueprint">
                     <g fill="none" stroke="#B9B4FF" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke">
-                      {/* Hull + water (always visible) */}
+                      {/* ============ HULL + WATER (always visible) ============ */}
                       <path data-draw pathLength={1} d="M40 214 H772 C820 214 860 190 885 150 L858 246 C846 292 806 312 760 312 H96 C62 312 40 292 40 258 Z" strokeOpacity="0.9" />
-                      <path data-draw pathLength={1} d="M48 272 C120 262 160 282 240 272 S 380 262 460 272 S 620 282 700 272 S 800 262 856 268" strokeOpacity="0.35" strokeDasharray="0" />
-                      <path data-draw pathLength={1} d="M862 252 C884 266 884 290 856 296" strokeOpacity="0.5" />
+                      {/* design waterline */}
+                      <path data-draw pathLength={1} d="M46 272 C120 262 160 282 240 272 S 380 262 460 272 S 620 282 700 272 S 800 262 858 270" strokeOpacity="0.38" />
+                      {/* load-line (Plimsoll) mark on the hull side */}
+                      <circle cx="480" cy="248" r="7.5" strokeOpacity="0.7" />
+                      <line x1="471" y1="248" x2="489" y2="248" strokeOpacity="0.7" />
+                      <line x1="492" y1="243" x2="492" y2="253" strokeOpacity="0.7" />
+                      {/* perpendiculars & baseline with frame ticks */}
+                      <line x1="46" y1="96" x2="46" y2="326" strokeOpacity="0.25" strokeDasharray="2 5" />
+                      <line x1="868" y1="140" x2="868" y2="326" strokeOpacity="0.25" strokeDasharray="2 5" />
+                      <line x1="457" y1="196" x2="457" y2="326" strokeOpacity="0.18" strokeDasharray="2 5" />
+                      <line x1="46" y1="326" x2="868" y2="326" strokeOpacity="0.3" />
+                      {Array.from({ length: 21 }).map((_, i) => (
+                        <line key={i} x1={46 + i * 41.1} y1="323" x2={46 + i * 41.1} y2="329" strokeOpacity="0.4" />
+                      ))}
 
-                      {/* CARGO zone: stacks + below-deck holds */}
+                      {/* ============ CARGO zone: five holds, tank top, double bottom, hatch covers, stacks ============ */}
                       <g data-zone="cargo">
-                        <rect data-zfill x="215" y="222" width="538" height="76" rx="4" fill="rgba(108,99,255,0.18)" stroke="none" opacity="0" />
-                        <rect data-draw pathLength={1} x="215" y="222" width="538" height="76" rx="4" strokeDasharray="0" strokeOpacity="0.6" />
+                        <rect data-zfill x="215" y="214" width="538" height="98" rx="4" fill="rgba(108,99,255,0.18)" stroke="none" opacity="0" />
+                        {/* tank top (inner bottom) and the double-bottom frames below it */}
+                        <path data-draw pathLength={1} d="M215 296 H753" strokeOpacity="0.8" />
+                        {Array.from({ length: 21 }).map((_, i) => (
+                          <line key={`f${i}`} x1={215 + i * 26.9} y1="296" x2={215 + i * 26.9} y2="311" strokeOpacity="0.28" />
+                        ))}
+                        {/* watertight transverse bulkheads */}
+                        {HOLD_X.map((x) => (
+                          <line key={`bk${x}`} data-draw pathLength={1} x1={x} y1="214" x2={x} y2="296" strokeOpacity="0.8" strokeWidth="1.8" />
+                        ))}
+                        {/* cell guides (one rail pair per 40-ft bay) */}
+                        {Array.from({ length: BAYS + 1 }).map((_, b) => (
+                          <line key={`cg${b}`} x1={bayX(b)} y1="224" x2={bayX(b)} y2="294" strokeOpacity="0.2" strokeDasharray="3 3" />
+                        ))}
+                        {/* hatch covers over each hold */}
+                        {HOLD_X.slice(0, 5).map((x, i) => (
+                          <rect key={`hc${i}`} x={x + 3} y="211" width="101.6" height="3.5" rx="1" fill="rgba(185,180,255,0.35)" strokeOpacity="0.9" />
+                        ))}
+                        {/* below-deck containers + deck stacks */}
                         {Array.from({ length: BAYS }).map((_, b) => (
                           <React.Fragment key={b}>
                             {[0, 1].map((r) => (
@@ -538,7 +618,7 @@ export const MeetEntntSection: React.FC<MeetEntntSectionProps> = ({ onOpenVideoM
                                 key={r}
                                 data-cargo
                                 x={bayX(b) + 2}
-                                y={212 - (r + 1) * 17}
+                                y={209 - (r + 1) * 17}
                                 width="32"
                                 height="15"
                                 rx="1.5"
@@ -548,46 +628,131 @@ export const MeetEntntSection: React.FC<MeetEntntSectionProps> = ({ onOpenVideoM
                             ))}
                           </React.Fragment>
                         ))}
+                        {/* lashing bridges at the hold ends */}
+                        {HOLD_X.slice(1, 5).map((x) => (
+                          <g key={`lb${x}`}>
+                            <line data-draw pathLength={1} x1={x} y1="212" x2={x} y2="150" strokeOpacity="0.9" strokeWidth="1.6" />
+                            <line x1={x - 6} y1="160" x2={x + 6} y2="160" strokeOpacity="0.9" strokeWidth="2" />
+                          </g>
+                        ))}
                       </g>
 
-                      {/* ENGINE zone */}
+                      {/* ============ ENGINE zone: room, main engine, shaft line, propeller, rudder ============ */}
                       <g data-zone="engine">
-                        <rect data-zfill x="58" y="226" width="150" height="76" rx="4" fill="rgba(108,99,255,0.22)" stroke="none" opacity="0" />
+                        <rect data-zfill x="40" y="214" width="170" height="98" rx="4" fill="rgba(108,99,255,0.22)" stroke="none" opacity="0" />
                         <rect data-draw pathLength={1} x="58" y="226" width="150" height="76" rx="4" strokeDasharray="0" strokeOpacity="0.7" />
-                        <rect data-draw pathLength={1} x="84" y="252" width="96" height="34" rx="2" />
-                        {[0, 1, 2, 3].map((i) => (
+                        {/* tank-top under the engine room + FO/LO tanks */}
+                        <path data-draw pathLength={1} d="M58 296 H208" strokeOpacity="0.8" />
+                        <line x1="133" y1="296" x2="133" y2="311" strokeOpacity="0.5" />
+                        {/* main engine: bedplate, crankcase, six cylinders, exhaust receiver, turbocharger */}
+                        <rect data-draw pathLength={1} x="108" y="285" width="94" height="9" rx="1.5" />
+                        <rect data-draw pathLength={1} x="110" y="262" width="88" height="23" rx="2" />
+                        {[0, 1, 2, 3, 4, 5].map((i) => (
                           <React.Fragment key={i}>
-                            <rect data-draw pathLength={1} x={90 + i * 22} y="236" width="14" height="16" rx="1.5" />
-                            <line x1={97 + i * 22} y1="252" x2={97 + i * 22} y2="264" strokeOpacity="0.6" />
+                            <rect data-draw pathLength={1} x={113 + i * 14.2} y="243" width="11" height="19" rx="1.5" />
+                            <line x1={118.5 + i * 14.2} y1="262" x2={118.5 + i * 14.2} y2="272" strokeOpacity="0.5" />
                           </React.Fragment>
                         ))}
-                        <circle data-draw pathLength={1} cx="196" cy="269" r="13" />
-                        <line data-draw pathLength={1} x1="183" y1="269" x2="46" y2="269" />
+                        <path data-draw pathLength={1} d="M112 238 H190" />
+                        <circle data-draw pathLength={1} cx="200" cy="254" r="6.5" />
+                        <circle cx="200" cy="254" r="2.2" fill="#B9B4FF" stroke="none" />
+                        <path d="M200 248 V 238" strokeOpacity="0.7" />
+                        {/* auxiliary generator sets */}
+                        <rect data-draw pathLength={1} x="64" y="236" width="16" height="17" rx="1.5" />
+                        <circle cx="72" cy="244.5" r="4" strokeOpacity="0.7" />
+                        <rect data-draw pathLength={1} x="84" y="236" width="16" height="17" rx="1.5" />
+                        <circle cx="92" cy="244.5" r="4" strokeOpacity="0.7" />
+                        {/* engine control room (ECR) */}
+                        <rect data-draw pathLength={1} x="64" y="228" width="36" height="6" rx="1" strokeOpacity="0.55" />
+                        {/* thrust block / flywheel, shaft line with bearings, stern tube */}
+                        <circle data-draw pathLength={1} cx="100" cy="270" r="9" />
+                        <line data-draw pathLength={1} x1="91" y1="270" x2="46" y2="270" strokeWidth="2.2" />
+                        <rect x="70" y="266" width="6" height="8" rx="1" strokeOpacity="0.8" />
+                        <rect x="54" y="266" width="6" height="8" rx="1" strokeOpacity="0.8" />
+                        <rect data-draw pathLength={1} x="40" y="262" width="12" height="16" rx="2" />
+                        {/* propeller (rotates) + rudder behind it */}
                         <g data-prop>
                           <circle cx="34" cy="269" r="3.5" fill="#B9B4FF" stroke="none" />
-                          {[0, 120, 240].map((a) => (
-                            <ellipse key={a} cx="34" cy="269" rx="3" ry="14" transform={`rotate(${a} 34 269) translate(0 -9)`} fill="rgba(185,180,255,0.25)" />
+                          {[0, 72, 144, 216, 288].map((a) => (
+                            <ellipse key={a} cx="34" cy="269" rx="2.8" ry="13" transform={`rotate(${a} 34 269) translate(0 -8)`} fill="rgba(185,180,255,0.28)" />
                           ))}
                         </g>
+                        <path data-draw pathLength={1} d="M14 246 L22 246 L20 298 L11 294 Z" />
+                        <line x1="18" y1="246" x2="50" y2="236" strokeOpacity="0.6" />
+                        {/* steering gear room above the rudder stock */}
+                        <rect x="44" y="224" width="16" height="10" rx="1.5" strokeOpacity="0.7" />
+                        {/* exhaust uptake from turbocharger to the funnel */}
+                        <path d="M200 238 V 206 H 92 V 118" strokeOpacity="0.55" strokeDasharray="4 4" />
                       </g>
 
-                      {/* BRIDGE zone: accommodation tower, funnel, mast */}
+                      {/* ============ BRIDGE zone: accommodation block, wheelhouse, funnel, mast, lifeboat ============ */}
                       <g data-zone="bridge">
-                        <rect data-zfill x="70" y="118" width="104" height="96" rx="3" fill="rgba(108,99,255,0.22)" stroke="none" opacity="0" />
+                        <rect data-zfill x="40" y="14" width="140" height="200" rx="3" fill="rgba(108,99,255,0.22)" stroke="none" opacity="0" />
+                        {/* accommodation decks */}
                         <rect data-draw pathLength={1} x="70" y="150" width="104" height="64" />
-                        <rect data-draw pathLength={1} x="82" y="118" width="82" height="32" />
-                        <path data-draw pathLength={1} d="M60 150 H184" />
-                        <path data-draw pathLength={1} d="M96 118 L102 80 H134 L140 118" />
-                        <line data-draw pathLength={1} x1="122" y1="80" x2="122" y2="30" />
-                        <line data-draw pathLength={1} x1="108" y1="48" x2="136" y2="48" />
-                        <rect data-draw pathLength={1} x="114" y="24" width="16" height="5" rx="1" />
-                        <line x1="90" y1="134" x2="156" y2="134" strokeWidth="3" strokeOpacity="0.8" />
+                        <path data-draw pathLength={1} d="M70 166 H174 M70 182 H174 M70 198 H174" strokeOpacity="0.6" />
+                        {/* navigation bridge + wings */}
+                        <rect data-draw pathLength={1} x="112" y="118" width="62" height="32" />
+                        <path data-draw pathLength={1} d="M58 150 H186" />
+                        <line x1="118" y1="134" x2="168" y2="134" strokeWidth="3" strokeOpacity="0.8" />
+                        <path d="M112 118 L108 112 H178 L174 118" strokeOpacity="0.6" />
+                        {/* funnel (aft of the bridge) with casing */}
+                        <path data-draw pathLength={1} d="M76 118 L80 82 H106 L110 118" />
+                        <path d="M80 90 H106" strokeOpacity="0.7" strokeWidth="3" />
+                        <path d="M84 82 C 82 66, 100 64, 98 48" strokeOpacity="0.35" strokeDasharray="2 4" />
+                        {/* radar mast, scanners, GNSS & VHF */}
+                        <line data-draw pathLength={1} x1="150" y1="112" x2="150" y2="34" />
+                        <line data-draw pathLength={1} x1="138" y1="56" x2="162" y2="56" />
+                        <rect data-draw pathLength={1} x="136" y="28" width="12" height="4" rx="1" />
+                        <rect data-draw pathLength={1} x="152" y="28" width="12" height="4" rx="1" />
+                        <circle cx="150" cy="22" r="3" strokeOpacity="0.8" />
+                        <line x1="150" y1="22" x2="150" y2="12" strokeOpacity="0.8" />
+                        {/* windows */}
                         {[0, 1, 2].map((f) =>
                           [0, 1, 2, 3, 4, 5].map((c) => (
-                            <rect key={`${f}-${c}`} x={80 + c * 15} y={160 + f * 16} width="8" height="4" rx="1" fill={(f + c) % 4 === 0 ? "#FDE68A" : "rgba(185,180,255,0.35)"} stroke="none" />
+                            <rect key={`${f}-${c}`} x={80 + c * 15} y={171 + f * 16 - 11} width="8" height="4" rx="1" fill={(f + c) % 4 === 0 ? "#FDE68A" : "rgba(185,180,255,0.35)"} stroke="none" />
                           ))
                         )}
+                        {/* free-fall lifeboat on its aft slipway + mooring winch */}
+                        <path d="M46 192 H66 V202 H50 Q46 202 46 198 Z" strokeOpacity="0.8" />
+                        <line x1="66" y1="192" x2="44" y2="206" strokeOpacity="0.5" />
+                        <circle cx="52" cy="208" r="3" strokeOpacity="0.7" />
                       </g>
+
+                      {/* ============ BOW zone: forepeak, bow thruster, bulb, forecastle ============ */}
+                      <g data-zone="bow">
+                        <rect data-zfill x="772" y="140" width="136" height="172" rx="4" fill="rgba(108,99,255,0.2)" stroke="none" opacity="0" />
+                        {/* collision bulkhead + forepeak tank + chain locker */}
+                        <line data-draw pathLength={1} x1="800" y1="212" x2="800" y2="300" strokeWidth="1.8" strokeOpacity="0.8" />
+                        <rect x="804" y="228" width="50" height="66" rx="6" strokeOpacity="0.55" strokeDasharray="3 4" />
+                        <rect x="806" y="218" width="12" height="9" rx="1.5" strokeOpacity="0.7" />
+                        {/* bow thruster tunnel */}
+                        <circle data-draw pathLength={1} cx="828" cy="284" r="9" />
+                        <line x1="810" y1="284" x2="846" y2="284" strokeOpacity="0.45" strokeDasharray="2 3" />
+                        <line x1="828" y1="277" x2="828" y2="291" strokeOpacity="0.9" />
+                        <line x1="822" y1="284" x2="834" y2="284" strokeOpacity="0.9" />
+                        {/* bulbous bow (below the waterline) */}
+                        <path data-draw pathLength={1} d="M860 258 C 890 258, 908 278, 894 296 C 884 308, 864 308, 848 302" />
+                        {/* forecastle deck, windlass, hawse pipe, bitts, jack staff */}
+                        <rect data-draw pathLength={1} x="780" y="196" width="84" height="18" rx="2" />
+                        <circle cx="800" cy="205" r="5" strokeOpacity="0.8" />
+                        <rect x="808" y="201" width="12" height="8" rx="1" strokeOpacity="0.7" />
+                        <circle cx="830" cy="208" r="2" fill="#B9B4FF" stroke="none" />
+                        <circle cx="842" cy="208" r="2" fill="#B9B4FF" stroke="none" />
+                        <circle cx="864" cy="224" r="3" strokeOpacity="0.8" />
+                        <line x1="876" y1="158" x2="876" y2="128" strokeOpacity="0.7" />
+                        <path d="M876 128 L888 132 L876 136" strokeOpacity="0.7" />
+                        {/* draught marks */}
+                        {[236, 248, 260].map((y) => (
+                          <line key={y} x1="850" y1={y} x2="855" y2={y} strokeOpacity="0.6" />
+                        ))}
+                      </g>
+
+                      {/* AP / FP / midship tags */}
+                      <text x="46" y="344" textAnchor="middle" fill="#B9B4FF" fillOpacity="0.55" fontSize="10" fontFamily="JetBrains Mono, monospace" stroke="none">AP</text>
+                      <text x="457" y="344" textAnchor="middle" fill="#B9B4FF" fillOpacity="0.4" fontSize="10" fontFamily="JetBrains Mono, monospace" stroke="none">midship</text>
+                      <text x="868" y="344" textAnchor="middle" fill="#B9B4FF" fillOpacity="0.55" fontSize="10" fontFamily="JetBrains Mono, monospace" stroke="none">FP</text>
+                      <text x="760" y="268" fill="#5CE1FF" fillOpacity="0.55" fontSize="9" fontFamily="JetBrains Mono, monospace" stroke="none">DWL</text>
 
                       {/* Shore office + sync arc */}
                       <g>
@@ -607,12 +772,33 @@ export const MeetEntntSection: React.FC<MeetEntntSectionProps> = ({ onOpenVideoM
                         </text>
                       </g>
 
-                      {/* Hotspot leader lines */}
+                      {/* Stage 1: hotspot leader lines + target dots */}
                       {HOTSPOTS.map((h) => (
                         <line key={h.label} data-spot-line pathLength={1} x1={h.px + 78} y1={h.py} x2={h.tx} y2={h.ty} strokeOpacity="0.8" strokeDasharray="1" />
                       ))}
                       {HOTSPOTS.map((h) => (
                         <circle key={`c-${h.label}`} cx={h.tx} cy={h.ty} r="4" fill="#fff" stroke="none" />
+                      ))}
+
+                      {/* Callout leader lines per stage */}
+                      {L1.map((c) => (
+                        <g key={`l1${c.t}`} data-l1 opacity="0">
+                          <line x1={c.lx - 40} y1={c.ly} x2={c.tx} y2={c.ty} stroke="#B9B4FF" strokeOpacity="0.55" strokeDasharray="2 3" />
+                          <circle cx={c.tx} cy={c.ty} r="2.6" fill="#B9B4FF" stroke="none" />
+                        </g>
+                      ))}
+                      {L2.map((c) => (
+                        <g key={`l2${c.t}`} data-l2 opacity="0">
+                          <line x1={c.side ? c.lx + 4 : c.lx} y1={c.side ? c.ly : c.ly < 200 ? c.ly + 8 : c.ly - 9} x2={c.tx} y2={c.ty} stroke="#B9B4FF" strokeOpacity="0.5" strokeDasharray="2 3" />
+                          <circle cx={c.tx} cy={c.ty} r="2.6" fill="#B9B4FF" stroke="none" />
+                        </g>
+                      ))}
+                      {L3.map((c) => (
+                        <g key={`l3${c.t}`} data-l3 opacity="0">
+                          <line x1={c.side ? c.lx + 4 : c.ly < 200 ? c.lx - 40 : c.lx} y1={c.side ? c.ly : c.ly < 200 ? c.ly : c.ly - 9} x2={c.tx} y2={c.ty} stroke="#FFD84D" strokeOpacity="0.6" strokeDasharray="2 3" />
+                          <circle cx={c.tx} cy={c.ty} r="3" fill="#FFD84D" stroke="none" />
+                          <circle data-l3ring cx={c.tx} cy={c.ty} r="5" fill="none" stroke="#FFD84D" />
+                        </g>
                       ))}
                     </g>
                   </svg>
@@ -626,6 +812,23 @@ export const MeetEntntSection: React.FC<MeetEntntSectionProps> = ({ onOpenVideoM
                       style={pct(h.px, h.py)}
                     >
                       {h.label}
+                    </span>
+                  ))}
+
+                  {/* Callout labels: stage 1 (bridge), stage 2 (engine / cargo / bow), stage 3 (data sources) */}
+                  {L1.map((c) => (
+                    <span key={`p1${c.t}`} data-l1 className="absolute hidden sm:inline-flex items-center gap-1 -translate-y-1/2 whitespace-nowrap rounded-md border border-[#B9B4FF]/40 bg-[#0B0B14]/85 px-1.5 py-0.5 font-mono-tech text-[9.5px] text-white/90 opacity-0" style={pct(c.lx - 40, c.ly)}>
+                      <i className="h-1.5 w-1.5 rounded-full bg-[#B9B4FF]" /> {c.t}
+                    </span>
+                  ))}
+                  {L2.map((c) => (
+                    <span key={`p2${c.t}`} data-l2 className={`absolute hidden sm:inline-flex items-center gap-1 -translate-y-1/2 ${c.side ? "-translate-x-full" : "-translate-x-1/2"} whitespace-nowrap rounded-md border border-[#B9B4FF]/40 bg-[#0B0B14]/85 px-1.5 py-0.5 font-mono-tech text-[9px] text-white/90 opacity-0`} style={pct(c.lx, c.ly)}>
+                      <i className="h-1.5 w-1.5 rounded-full bg-[#B9B4FF]" /> {c.t}
+                    </span>
+                  ))}
+                  {L3.map((c) => (
+                    <span key={`p3${c.t}`} data-l3 className={`absolute hidden sm:inline-flex items-center gap-1 -translate-y-1/2 whitespace-nowrap rounded-md border border-[#FFD84D]/50 bg-[#0B0B14]/90 px-1.5 py-0.5 font-mono-tech text-[9px] text-[#FFD84D] opacity-0 ${c.side ? "-translate-x-full" : c.ly < 200 ? "" : "-translate-x-1/2"}`} style={pct(c.side ? c.lx : c.ly < 200 ? c.lx - 40 : c.lx, c.ly)}>
+                      <i className="h-1.5 w-1.5 rounded-full bg-[#FFD84D]" /> {c.t}
                     </span>
                   ))}
 
