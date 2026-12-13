@@ -266,7 +266,6 @@ export function App() {
         {/* 1. Hero Experience (#0B0B14) */}
         <HeroSection
           onOpenApplyModal={() => setApplyModalOpen(true)}
-          onOpenVideoModal={() => setVideoModalOpen(true)}
         />
 
         {/* 1B. Live Animated Ocean Wave + Buoyant Container Ship */}

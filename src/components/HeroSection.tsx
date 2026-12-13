@@ -1,14 +1,13 @@
 import React, { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, CheckCircle2, Play } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { HeroMacbookScreen } from "./HeroMacbookScreen";
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface HeroSectionProps {
   onOpenApplyModal: () => void;
-  onOpenVideoModal: () => void;
 }
 
 // MacBook Pro keyboard layout: relative key widths per row (function row first)
@@ -28,7 +27,7 @@ const HIGHLIGHTS = [
   "Merit-based paid track",
 ];
 
-export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenVideoModal }) => {
+export const HeroSection: React.FC<HeroSectionProps> = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const laptopAssemblyRef = useRef<HTMLDivElement>(null);
   const lidRef = useRef<HTMLDivElement>(null);
@@ -281,7 +280,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenVideoModal }) =>
               ))}
             </ul>
 
-            {/* Single Magnetic CTA + Watch Film */}
+            {/* Single Magnetic CTA */}
             <div className="hero-stagger flex flex-wrap items-center gap-4 pt-1">
               <a
                 ref={ctaRef}
@@ -297,17 +296,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenVideoModal }) =>
                   </span>
                 </span>
               </a>
-
-              <button
-                type="button"
-                onClick={onOpenVideoModal}
-                className="inline-flex items-center gap-2.5 rounded-2xl border border-[#2A2A40] bg-[#15152A]/85 hover:border-[#B9B4FF] px-4 py-3 text-sm font-semibold text-white transition-colors"
-              >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#B9B4FF] text-[#0B0B14]">
-                  <Play className="h-3 w-3 ml-0.5 fill-current" />
-                </span>
-                Watch ENTNT Film
-              </button>
             </div>
           </div>
 
