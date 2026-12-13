@@ -106,11 +106,11 @@ export const CurriculumIndexView: React.FC<Props> = ({
   /* ------------------------------ INDEX ------------------------------ */
   const indexUI = (
     <>
-      <div className="relative mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 font-mono-tech text-[10.5px] uppercase tracking-wider text-navy-900/55">
+      <div className="relative mb-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 font-mono-tech text-[10px] uppercase tracking-wider text-navy-900/55">
           <Layers className="h-3.5 w-3.5 text-brand-blue" /> Five sections · tap any module to open it
         </div>
-        <div className="flex items-center gap-1.5 font-mono-tech text-[10.5px] font-bold">
+        <div className="flex items-center gap-1.5 font-mono-tech text-[10px] font-bold">
           <span className="rounded-full bg-brand-blue px-2.5 py-0.5 text-white"><b data-count="5" data-pad="1">05</b> Sections</span>
           <span className="rounded-full border border-navy-900/15 bg-white px-2.5 py-0.5 text-brand-blue"><b data-count="26">26</b> Parts</span>
           <span className="rounded-full bg-navy-900 px-2.5 py-0.5 text-[#B9B4FF]"><b data-count="291">291</b> Topics</span>
@@ -118,7 +118,7 @@ export const CurriculumIndexView: React.FC<Props> = ({
       </div>
 
       {/* knowledge bar: share of topics per section */}
-      <div className="mb-2 flex h-2 w-full gap-[3px] overflow-hidden rounded-full">
+      <div className="mb-1.5 flex h-1.5 w-full gap-[3px] overflow-hidden rounded-full">
         {totals.map((t) => (
           <button
             key={t.section.id}
@@ -137,7 +137,7 @@ export const CurriculumIndexView: React.FC<Props> = ({
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-6">
+      <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2 lg:grid-cols-6">
         {totals.map(({ section: sec, parts: secParts, topics }) => {
           const color = SEC_COLOR[sec.id];
           const Icon = SEC_ICON[sec.id];
@@ -150,7 +150,7 @@ export const CurriculumIndexView: React.FC<Props> = ({
               onMouseMove={spot}
               onMouseEnter={() => setHoverSec(sec.id)}
               onMouseLeave={() => setHoverSec(null)}
-              className={`group relative flex flex-col justify-between overflow-hidden rounded-[16px] border border-white/10 bg-[#0E0E22] p-3 text-white transition-[opacity,box-shadow,border-color] duration-300 ${span}`}
+              className={`group relative flex flex-col justify-between overflow-hidden rounded-[14px] border border-white/10 bg-[#0E0E22] p-2 text-white transition-[opacity,box-shadow,border-color] duration-300 ${span}`}
               style={{
                 opacity: dim ? 0.55 : 1,
                 boxShadow: hoverSec === sec.id ? `0 22px 50px -22px ${color}aa, inset 0 0 0 1px ${color}66` : "0 18px 40px -26px rgba(11,11,20,0.9)",
@@ -177,28 +177,28 @@ export const CurriculumIndexView: React.FC<Props> = ({
                     0{sec.id} · {secParts.length} {secParts.length === 1 ? "Module" : "Modules"}
                   </span>
                 </div>
-                <h3 className="mt-1.5 font-display text-[16px] font-extrabold leading-tight">{sec.title}</h3>
-                <p className="mt-0.5 line-clamp-1 text-[11px] leading-snug text-white/55">{sec.subtitle}</p>
+                <h3 className="mt-1 font-display text-[15px] font-extrabold leading-tight">{sec.title}</h3>
+                <p className="mt-0.5 line-clamp-1 text-[10.5px] leading-snug text-white/55">{sec.subtitle}</p>
 
-                <div className="mt-2 flex flex-wrap gap-1 border-t border-white/10 pt-2">
+                <div className="mt-1.5 flex flex-wrap gap-[3px] border-t border-white/10 pt-1.5">
                   {secParts.map((part, idx) => (
                     <button
                       key={part.partNumber}
                       type="button"
                       data-ix-chip
                       onClick={() => onOpenSection(sec.id, part.partNumber)}
-                      className="flex items-center gap-1 rounded-md border border-white/12 bg-white/[0.06] px-1.5 py-px text-[10.5px] font-medium text-white/85 transition-[background-color,border-color,color] hover:border-transparent hover:text-[#0B0B14]"
+                      className="flex items-center gap-1 rounded-md border border-white/12 bg-white/[0.06] px-1.5 py-[1px] text-[9.5px] leading-tight font-medium text-white/85 transition-[background-color,border-color,color] hover:border-transparent hover:text-[#0B0B14]"
                       onMouseEnter={(e) => (e.currentTarget.style.background = color)}
                       onMouseLeave={(e) => (e.currentTarget.style.background = "")}
                     >
-                      <span className="font-mono-tech text-[9px] opacity-70">0{sec.id}.{idx + 1}</span>
+                      <span className="font-mono-tech text-[8.5px] opacity-70">0{sec.id}.{idx + 1}</span>
                       <span>{part.title}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="relative mt-2 flex items-center justify-between pb-1">
+              <div className="relative mt-1.5 flex items-center justify-between pb-1">
                 <span className="font-mono-tech text-[10px] text-white/45">
                   Parts {secParts[0].partNumber}
                   {secParts.length > 1 ? `–${secParts[secParts.length - 1].partNumber}` : ""} · <b style={{ color }}>{topics}</b> topics
@@ -226,7 +226,7 @@ export const CurriculumIndexView: React.FC<Props> = ({
     const next = CURRICULUM_PARTS.find((p) => p.partNumber === activePart.partNumber + 1);
     deepUI = (
       <div data-deep className="pt-1 pb-3">
-        <div className="relative flex h-[520px] flex-col overflow-hidden rounded-2xl border border-[#2A2A40] bg-[#0B0B14] text-white shadow-[0_30px_60px_-28px_rgba(30,24,128,0.7)]">
+        <div className="relative flex h-[485px] flex-col overflow-hidden rounded-2xl border border-[#2A2A40] bg-[#0B0B14] text-white shadow-[0_30px_60px_-28px_rgba(30,24,128,0.7)]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(50% 55% at 100% 0%, ${color}22, transparent 70%), radial-gradient(40% 50% at 0% 100%, rgba(59,49,222,0.25), transparent 70%)` }} />
 
           {/* header */}

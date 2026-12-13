@@ -368,6 +368,11 @@ export const PlatformShowcase: React.FC = () => {
           { rotateX: 0, scale: 1, y: 0, ease: "none", scrollTrigger: { trigger: desk, start: "top 92%", end: "top 28%", scrub: 0.6 } }
         );
         gsap.from("[data-dock]", { y: 60, opacity: 0, duration: 0.9, ease: "back.out(1.4)", scrollTrigger: { trigger: desk, start: "top 55%", once: true } });
+        gsap.fromTo(
+          "[data-note]",
+          { y: -50, opacity: 0, scale: 1.15 },
+          { y: 0, opacity: 1, scale: 1, duration: 0.7, stagger: 0.14, ease: "back.out(1.8)", clearProps: "opacity,scale,y", scrollTrigger: { trigger: desk, start: "top 60%", once: true } }
+        );
 
         // ---- Ghost-cursor demo ----
         const cursor = cursorRef.current;
@@ -393,6 +398,7 @@ export const PlatformShowcase: React.FC = () => {
             demoRef.current = null;
             startDemo();
           };
+          tl.to({}, { duration: 0.01 });
           tl.add(() => {
             resumeCall.current?.kill();
             vidTween.current?.kill();
@@ -405,12 +411,12 @@ export const PlatformShowcase: React.FC = () => {
             setFeat(0);
             render();
           });
-          tl.to(prog.current, { p: 58, duration: 5.2, ease: "none", onUpdate: render });
+          tl.to(prog.current, { p: 58, duration: 6.4, ease: "none", onUpdate: render });
           tl.add(() => {
             setPhase("checkpoint");
             setFeat(1);
           });
-          tl.to({}, { duration: 1.6 });
+          tl.to({}, { duration: 3.2 });
           tl.set(cursor, { opacity: 1, x: () => relPos("[data-opt='a']").x + 160, y: () => relPos("[data-opt='a']").y + 120 });
           tl.to(cursor, { x: () => relPos("[data-opt='c']").x, y: () => relPos("[data-opt='c']").y, duration: 1.2, ease: "power2.inOut" });
           tl.add(() => {
@@ -418,7 +424,7 @@ export const PlatformShowcase: React.FC = () => {
             setSelected("c");
             setFeat(2);
           });
-          tl.to({}, { duration: 5.4 });
+          tl.to({}, { duration: 7 });
           tl.to(cursor, { x: () => relPos("[data-opt='b']").x, y: () => relPos("[data-opt='b']").y, duration: 1, ease: "power2.inOut" });
           tl.add(() => {
             click();
@@ -464,6 +470,57 @@ export const PlatformShowcase: React.FC = () => {
       vidTween.current?.kill();
     };
   }, [render, stopDemo]);
+
+  // Active sticky note lifts off the screen; the rest lie flat
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const desk = deskRef.current;
+    if (!desk) return;
+    desk.querySelectorAll<HTMLElement>("[data-note-in]").forEach((el) => {
+      const i = Number(el.dataset.noteIn);
+      if (i === step) {
+        gsap.timeline()
+          .to(el, { scale: 1.1, rotation: i % 2 ? -3 : 3, y: -6, duration: 0.35, ease: "back.out(3)" })
+          .to(el, { rotation: 0, duration: 0.5, ease: "elastic.out(1,0.35)" });
+      } else {
+        gsap.to(el, { scale: 1, rotation: 0, y: 0, duration: 0.4, ease: "power2.out" });
+      }
+    });
+  }, [step]);
+
+  // Step title card: big takeover, then settles into the lower-third
+  const firstStep = useRef(true);
+  useEffect(() => {
+    const win = winRef.current;
+    if (!win) return;
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = win.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) return;
+    const q = gsap.utils.selector(win);
+    const big = q("[data-step-big]");
+    const tl = gsap.timeline();
+    tl.set(big, { opacity: 1 })
+      .fromTo(q("[data-sb-wipe]"), { scaleX: 0, transformOrigin: "left center" }, { scaleX: 1, duration: 0.32, ease: "power3.in" })
+      .fromTo(q("[data-sb-back]"), { opacity: 0 }, { opacity: 1, duration: 0.01 })
+      .to(q("[data-sb-wipe]"), { scaleX: 0, transformOrigin: "right center", duration: 0.4, ease: "power3.out" })
+      .fromTo(q("[data-sb-num]"), { scale: 1.8, opacity: 0, filter: "blur(12px)", rotate: -8 }, { scale: 1, opacity: 1, filter: "blur(0px)", rotate: 0, duration: 0.7, ease: "expo.out" }, "-=0.3")
+      .fromTo(q("[data-sb-ch]"), { yPercent: 120 }, { yPercent: 0, duration: 0.45, stagger: 0.035, ease: "back.out(2)" }, "-=0.55")
+      .fromTo(q("[data-sb-title]"), { yPercent: 110 }, { yPercent: 0, duration: 0.6, ease: "expo.out" }, "-=0.4")
+      .fromTo(q("[data-sb-line]"), { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power3.out" }, "-=0.35")
+      .fromTo(q("[data-sb-desc]"), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power2.out" }, "-=0.3")
+      .to({}, { duration: 0.75 })
+      .to(q("[data-sb-num], [data-sb-title], [data-sb-desc], [data-sb-line]"), { y: 40, opacity: 0, duration: 0.3, ease: "power2.in", stagger: 0.03 })
+      .to(big, { opacity: 0, duration: 0.3 }, "-=0.1")
+      .set(q("[data-sb-num], [data-sb-title], [data-sb-desc], [data-sb-line]"), { clearProps: "all" });
+    return () => {
+      tl.kill();
+      gsap.set(big, { opacity: 0 });
+    };
+  }, [step]);
 
   // scene entrance micro-animations
   useEffect(() => {
@@ -559,54 +616,56 @@ export const PlatformShowcase: React.FC = () => {
           </div>
         </div>
 
-        {/* ================= How one lesson runs (storyboard, synced with the demo) ================= */}
-        <div className="mt-10 lg:mt-12">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[#0B0B14]/55">How one lesson runs</span>
-            <span className="font-mono-tech text-[11px] text-[#0B0B14]/45">Watch the demo below · step {step + 1} of 4</span>
-          </div>
-          <div className="relative overflow-hidden rounded-2xl bg-[#0B0B14] px-3 py-3 sm:px-4">
-            {/* film sprockets */}
-            {["top-1", "bottom-1"].map((pos) => (
-              <div key={pos} aria-hidden="true" className={`pointer-events-none absolute inset-x-3 ${pos} flex justify-between`}>
-                {Array.from({ length: 34 }).map((_, i) => (
-                  <span key={i} className="h-1.5 w-2.5 rounded-[2px] bg-white/10" />
-                ))}
-              </div>
-            ))}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 py-2">
-              {LESSON_STEPS.map((st, i) => {
-                const on = i === step;
-                const done = i < step;
-                return (
-                  <div
-                    key={st.k}
-                    className={`relative rounded-xl border px-3.5 py-3 transition-[background-color,border-color] duration-500 ${
-                      on ? "border-[#FFD84D] bg-[#1A1640]" : done ? "border-white/15 bg-white/[0.04]" : "border-white/10 bg-transparent"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`flex h-5 w-5 items-center justify-center rounded-full font-mono-tech text-[10px] font-bold ${
-                          on ? "bg-[#FFD84D] text-[#0B0B14]" : done ? "bg-emerald-400 text-[#0B0B14]" : "bg-white/10 text-white/60"
-                        }`}
-                      >
-                        {done ? <Check className="h-3 w-3" /> : i + 1}
-                      </span>
-                      <span className={`font-mono-tech text-[10px] uppercase tracking-[0.16em] ${on ? "text-[#FFD84D]" : "text-white/50"}`}>{st.k}</span>
-                    </div>
-                    <div className={`mt-2 font-display text-[14px] font-bold leading-snug ${on ? "text-white" : "text-white/75"}`}>{st.t}</div>
-                    <div className="mt-0.5 text-[11.5px] leading-snug text-white/50">{st.d}</div>
-                    <span className={`absolute inset-x-3 bottom-0 h-[2px] origin-left bg-[#FFD84D] transition-transform duration-700 ${on ? "scale-x-100" : "scale-x-0"}`} />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
         {/* ================= macOS desktop ================= */}
-        <div ref={deskRef} className="relative mt-5" style={{ perspective: "1600px" }}>
+        <div ref={deskRef} className="relative mt-5 mx-auto max-w-[1040px]" style={{ perspective: "1600px" }}>
+          {/* Sticky notes cleanly anchored along outer wallpaper margin (zero Chrome content overlap) */}
+          {LESSON_STEPS.map((st, i) => {
+            const pos = [
+              "xl:left-[-136px] top-[56px] -rotate-[4deg]",
+              "xl:right-[-136px] top-[56px] rotate-[4deg]",
+              "xl:left-[-136px] bottom-[92px] rotate-[3deg]",
+              "xl:right-[-136px] bottom-[92px] -rotate-[4deg]",
+            ][i];
+            const paper = ["#FFE98A", "#D9D5FF", "#FFD3C2", "#BFF5D6"][i];
+            const on = i === step;
+            const done = i < step;
+            return (
+              <div key={st.k} data-note className={`pointer-events-none absolute z-30 hidden xl:block w-[148px] ${pos}`}>
+                <div
+                  data-note-in={i}
+                  className="relative px-3.5 pb-3.5 pt-4 text-[#0B0B14] transition-shadow duration-500"
+                  style={{
+                    background: `linear-gradient(170deg, ${paper} 0%, ${paper} 82%, rgba(0,0,0,0.06) 100%)`,
+                    clipPath: "polygon(0 0, 100% 0, 100% 88%, 88% 100%, 0 100%)",
+                    boxShadow: on ? "0 26px 40px -14px rgba(0,0,0,0.55)" : "0 12px 22px -12px rgba(0,0,0,0.45)",
+                    opacity: on || done ? 1 : 0.88,
+                  }}
+                >
+                  <span aria-hidden="true" className="absolute -top-2 left-1/2 h-4 w-14 -translate-x-1/2 -rotate-2 bg-white/55 shadow-sm" />
+                  <span aria-hidden="true" className="absolute bottom-0 right-0 h-[12%] w-[12%] bg-black/10" style={{ clipPath: "polygon(0 0, 100% 0, 0 100%)" }} />
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.18em]">
+                      0{i + 1} · {st.k}
+                    </span>
+                    {on && <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF5F56]" />}
+                  </div>
+                  <div className="mt-1.5 font-display text-[15px] font-extrabold leading-tight">{st.t}</div>
+                  <div className="mt-1 pb-3 text-[11px] leading-snug text-[#0B0B14]/70">{st.d}</div>
+                  {done && (
+                    <span className="absolute right-2 bottom-2 rotate-[-10deg] bg-white/40 rounded border-2 border-[#1F8F4E] px-1.5 py-px font-mono-tech text-[9px] font-extrabold uppercase tracking-wider text-[#1F8F4E]">
+                      ✓ done
+                    </span>
+                  )}
+                  {on && (
+                    <span className="absolute right-2 bottom-2 rotate-[-10deg] bg-white/40 rounded border-2 border-[#3B31DE] px-1.5 py-px font-mono-tech text-[9px] font-extrabold uppercase tracking-wider text-[#3B31DE]">
+                      now
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
           <div className="relative overflow-hidden rounded-[26px] sm:rounded-[32px] border border-[#0B0B14]/10 shadow-[0_50px_120px_-40px_rgba(30,24,128,0.75)]">
             {/* Wallpaper */}
             <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(135deg,#1E1880_0%,#3B31DE_50%,#7C6CFF_100%)]" />
@@ -639,11 +698,11 @@ export const PlatformShowcase: React.FC = () => {
               </div>
             </div>
 
-            <div className="relative px-3 sm:px-8 pt-5 sm:pt-7 pb-24 sm:pb-28">
+            <div className="relative px-[10px] sm:px-[16px] pt-[15px] pb-[70px] sm:pb-[76px]">
               {/* Browser window */}
               <div
                 ref={winRef}
-                className="relative mx-auto max-w-[1120px] overflow-hidden rounded-[12px] sm:rounded-[14px] bg-[#202124] ring-1 ring-white/20 border border-[#3C4043] shadow-[0_40px_90px_-20px_rgba(0,0,0,0.65)]"
+                className="relative mx-auto max-w-[970px] overflow-hidden rounded-[12px] sm:rounded-[14px] bg-[#202124] ring-1 ring-white/20 border border-[#3C4043] shadow-[0_40px_90px_-20px_rgba(0,0,0,0.65)]"
               >
                 {/* Tab strip */}
                 <div className="flex items-end gap-3 px-3.5 pt-2.5 bg-[#202124] select-none">
@@ -691,9 +750,9 @@ export const PlatformShowcase: React.FC = () => {
 
                 {/* Platform viewport */}
                 <div className="relative bg-[#0A0F20] text-white">
-                  <div className="grid grid-cols-1 xl:grid-cols-[210px_minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_340px] lg:h-[640px] lg:overflow-hidden">
+                  <div className="grid grid-cols-1 xl:grid-cols-[184px_minmax(0,1fr)_312px] lg:grid-cols-[minmax(0,1fr)_312px] lg:h-[536px] lg:overflow-hidden">
                     {/* Sidebar (xl) */}
-                    <aside className="hidden xl:flex flex-col gap-3 border-r border-white/10 bg-[#0C1226] p-4 lg:min-h-0 lg:overflow-hidden">
+                    <aside className="hidden xl:flex flex-col gap-2.5 border-r border-white/10 bg-[#0C1226] p-3.5 lg:min-h-0 lg:overflow-hidden">
                       <div>
                         <div className="font-mono-tech text-[9.5px] uppercase tracking-widest text-[#8A8AA0]">Course</div>
                         <div className="mt-1 font-display font-bold text-sm leading-snug">Shipping in One Hour</div>
@@ -734,8 +793,8 @@ export const PlatformShowcase: React.FC = () => {
                     </aside>
 
                     {/* Video stage */}
-                    <div className="p-3 sm:p-5 bg-[#070D1C] border-b lg:border-b-0 lg:border-r border-white/10 min-w-0 lg:min-h-0 lg:overflow-hidden">
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div className="p-3 sm:p-4 bg-[#070D1C] border-b lg:border-b-0 lg:border-r border-white/10 min-w-0 lg:min-h-0 lg:overflow-hidden">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                         <div className="flex flex-wrap gap-1.5">
                           {LESSON_SCENES.map((s) => (
                             <button
@@ -760,7 +819,7 @@ export const PlatformShowcase: React.FC = () => {
                         <span className="font-mono-tech text-[10px] text-blue-200/60">6-min episode</span>
                       </div>
 
-                      <div className="mb-2 flex items-baseline justify-between gap-3">
+                      <div className="mb-1.5 flex items-baseline justify-between gap-3">
                         <div>
                           <div className="font-display font-bold text-sm sm:text-base">Life of a Shipment</div>
                           <div className="text-[10.5px] text-[#8A8AA0]">1 container · Vietnam → Rotterdam (~1 mo)</div>
@@ -768,7 +827,7 @@ export const PlatformShowcase: React.FC = () => {
                       </div>
 
                       {/* Video canvas */}
-                      <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-[#10205A] via-[#13287A] to-[#081433] border border-white/10 aspect-[16/9.4] p-3 sm:p-4 flex flex-col">
+                      <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-[#10205A] via-[#13287A] to-[#081433] border border-white/10 aspect-[16/8.6] p-3 flex flex-col">
                         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5] rw-grain opacity-[0.12] mix-blend-overlay" />
                         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5] shadow-[inset_0_0_80px_rgba(0,0,0,0.55)]" />
                         <div className="relative z-10 -mx-3 -mt-3 sm:-mx-4 sm:-mt-4 mb-2 flex items-center justify-between bg-black/35 px-3 sm:px-4 py-1.5 font-mono-tech text-[9.5px] uppercase tracking-[0.14em]">
@@ -909,7 +968,7 @@ export const PlatformShowcase: React.FC = () => {
                       </div>
 
                       {/* Scrubber + controls */}
-                      <div className="mt-3 rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2.5">
+                      <div className="mt-2.5 rounded-2xl bg-white/5 border border-white/10 px-3 py-2">
                         <div className="relative h-5 flex items-center">
                           <div className="relative h-1.5 w-full rounded-full bg-white/15">
                             <div ref={barRef} className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#7C6CFF] to-[#B9B4FF]" style={{ width: "58%" }} />
@@ -940,7 +999,7 @@ export const PlatformShowcase: React.FC = () => {
                       </div>
 
                       {/* Chapter timeline */}
-                      <div className="mt-3 grid grid-cols-3 gap-2">
+                      <div className="mt-2 grid grid-cols-3 gap-2 pb-1">
                         {LESSON_SCENES.map((s) => {
                           const active = s.id === scene;
                           return (
@@ -964,9 +1023,9 @@ export const PlatformShowcase: React.FC = () => {
                     </div>
 
                     {/* Checkpoint + AI tutor */}
-                    <div className="p-3 sm:p-5 flex flex-col gap-3.5 bg-[#0C1226] min-w-0 lg:min-h-0 lg:overflow-hidden">
+                    <div className="p-3 sm:p-4 flex flex-col gap-2.5 bg-[#0C1226] min-w-0 lg:min-h-0 lg:overflow-hidden">
                       <div data-quiz className="lg:flex-none">
-                        <div data-qi className="flex items-center justify-between gap-2 mb-2.5">
+                        <div data-qi className="flex items-center justify-between gap-2 mb-2">
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED]/25 border border-[#A78BFA]/50 px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-[#C4B5FD]">
                             <Sparkles className="h-3 w-3" /> {phase === "play" ? "Next · Checkpoint at 03:28" : "Video Paused · Checkpoint"}
                           </span>
@@ -978,15 +1037,15 @@ export const PlatformShowcase: React.FC = () => {
                         </div>
 
                         <div data-qi className="flex items-start gap-2">
-                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#FFD84D] text-[#0A0F20]">
-                            <Flag className="h-3.5 w-3.5" />
+                          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-[#FFD84D] text-[#0A0F20]">
+                            <Flag className="h-3 w-3" />
                           </span>
-                          <h3 className="font-display font-bold text-[15px] sm:text-base text-white leading-snug">
+                          <h3 className="font-display font-bold text-[13.5px] sm:text-[14.5px] text-white leading-snug">
                             Who maintains the Planned Maintenance System (PMS) and runs the vessel day to day?
                           </h3>
                         </div>
 
-                        <div className={`mt-3 space-y-2 transition-opacity ${phase === "play" ? "opacity-40" : "opacity-100"}`}>
+                        <div className={`mt-2.5 space-y-1.5 transition-opacity ${phase === "play" ? "opacity-40" : "opacity-100"}`}>
                           {QUIZ_OPTIONS.map((opt, i) => {
                             const picked = selected === opt.id;
                             const dimmed = !!selected && !picked && chosen?.correct;
@@ -1003,7 +1062,7 @@ export const PlatformShowcase: React.FC = () => {
                                   if (e.isTrusted) stopDemo();
                                   choose(opt.id);
                                 }}
-                                className={`w-full text-left rounded-xl border p-2.5 sm:p-3 text-xs sm:text-[13px] transition-all flex items-start gap-2.5 ${cls} ${dimmed ? "opacity-40" : ""}`}
+                                className={`w-full text-left rounded-xl border p-2 sm:p-2.5 text-[11.5px] sm:text-xs transition-all flex items-start gap-2 ${cls} ${dimmed ? "opacity-40" : ""}`}
                               >
                                 <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono-tech text-[10px] font-bold ${picked ? (opt.correct ? "bg-emerald-400 text-[#0A0F20]" : "bg-[#FF7A6B] text-[#0A0F20]") : "bg-white/10 text-[#B9B4FF]"}`}>
                                   {String.fromCharCode(65 + i)}
@@ -1020,7 +1079,7 @@ export const PlatformShowcase: React.FC = () => {
                       </div>
 
                       {/* AI Tutor chat */}
-                      <div className="rounded-2xl border border-[#B9B4FF]/30 bg-[#070D1C] p-3 flex flex-col lg:flex-1 lg:min-h-0">
+                      <div className="rounded-2xl border border-[#B9B4FF]/30 bg-[#070D1C] p-2.5 flex flex-col lg:flex-1 lg:min-h-0">
                         <div className="flex items-center gap-2 pb-2 mb-2 border-b border-white/10">
                           <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-[#B9B4FF] text-[#0A0F20]">
                             <Bot className="h-3.5 w-3.5" />
@@ -1087,6 +1146,34 @@ export const PlatformShowcase: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Step title card: takes over the window for a beat on every step change */}
+                <div data-step-big className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center opacity-0" aria-hidden="true">
+                  <div data-sb-back className="absolute inset-0 bg-[#05060F]/80 backdrop-blur-[6px]" />
+                  <div data-sb-wipe className="absolute inset-y-0 left-0 w-full origin-left bg-[#FFD84D]" style={{ transform: "scaleX(0)" }} />
+                  <div className="relative flex items-center gap-6 sm:gap-10 px-6">
+                    <div data-sb-num className="font-display text-[110px] sm:text-[170px] font-extrabold leading-none text-transparent [-webkit-text-stroke:2px_#FFD84D]">
+                      0{step + 1}
+                    </div>
+                    <div className="max-w-[440px]">
+                      <div className="flex overflow-hidden font-mono-tech text-[13px] sm:text-[15px] font-bold uppercase tracking-[0.3em] text-[#FFD84D]">
+                        {LESSON_STEPS[step].k.split("").map((ch, i) => (
+                          <span key={`${step}-${i}`} data-sb-ch className="inline-block">
+                            {ch}
+                          </span>
+                        ))}
+                        <span className="ml-3 text-white/40 tracking-[0.2em]">· step {step + 1} / 4</span>
+                      </div>
+                      <div className="overflow-hidden">
+                        <div data-sb-title className="mt-2 font-display text-[30px] sm:text-[46px] font-extrabold leading-[1.02] text-white">
+                          {LESSON_STEPS[step].t}
+                        </div>
+                      </div>
+                      <div data-sb-line className="mt-3 h-[3px] w-24 origin-left bg-[#FFD84D]" />
+                      <p data-sb-desc className="mt-3 text-[14px] sm:text-[17px] leading-snug text-white/75">{LESSON_STEPS[step].d}</p>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Ghost cursor */}
                 <div ref={cursorRef} className="pointer-events-none absolute left-0 top-0 z-50 opacity-0" aria-hidden="true">
                   <span data-ripple className="absolute -left-4 -top-4 h-8 w-8 rounded-full bg-white/70 opacity-0" />
@@ -1098,8 +1185,8 @@ export const PlatformShowcase: React.FC = () => {
             </div>
 
             {/* Dock */}
-            <div data-dock className="absolute bottom-2.5 left-1/2 z-20 -translate-x-1/2">
-              <div className="relative flex items-end gap-1.5 sm:gap-2 rounded-[22px] border border-white/30 bg-white/20 px-2 sm:px-2.5 pb-1.5 pt-1.5 backdrop-blur-2xl shadow-[0_20px_50px_-10px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.35)]">
+            <div data-dock className="absolute bottom-2 left-1/2 z-20 -translate-x-1/2">
+              <div className="relative flex items-end gap-1.5 sm:gap-2 rounded-[20px] border border-white/30 bg-white/20 px-2 sm:px-2.5 pb-1 pt-1.5 backdrop-blur-2xl shadow-[0_20px_50px_-10px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.35)]">
                 {[
                   { k: "Finder", el: <FinderIcon />, run: true },
                   { k: "Safari", el: <SafariIcon /> },
@@ -1115,7 +1202,7 @@ export const PlatformShowcase: React.FC = () => {
                     <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/20 bg-[#2B2B30]/90 px-2 py-0.5 text-[11px] text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover:opacity-100">
                       {d.k}
                     </span>
-                    <span data-dock-icon className="block h-9 w-9 sm:h-11 sm:w-11 origin-bottom">
+                    <span data-dock-icon className="block h-8 w-8 sm:h-9 sm:w-9 origin-bottom">
                       {d.el}
                     </span>
                     <span className={`mt-[3px] h-[3px] w-[3px] rounded-full ${d.run ? "bg-white/90" : "bg-transparent"}`} />
@@ -1125,17 +1212,17 @@ export const PlatformShowcase: React.FC = () => {
                   <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/20 bg-[#2B2B30]/90 px-2 py-0.5 text-[11px] text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover:opacity-100">
                     ENTNT Learn
                   </span>
-                  <span data-dock-icon data-bounce className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-[11px] sm:rounded-[12px] bg-gradient-to-br from-[#3B31DE] to-[#14104F] shadow-[0_4px_6px_rgba(0,0,0,0.35)] ring-1 ring-white/25 origin-bottom">
-                    <img src="/entntlogo.svg" alt="" className="h-5 w-5 sm:h-6 sm:w-6 brightness-0 invert" />
+                  <span data-dock-icon data-bounce className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-[10px] sm:rounded-[11px] bg-gradient-to-br from-[#3B31DE] to-[#14104F] shadow-[0_4px_6px_rgba(0,0,0,0.35)] ring-1 ring-white/25 origin-bottom">
+                    <img src="/entntlogo.svg" alt="" className="h-4 w-4 sm:h-5 sm:w-5 brightness-0 invert" />
                   </span>
                   <span className="mt-[3px] h-[3px] w-[3px] rounded-full bg-white/90" />
                 </span>
-                <span className="mx-0.5 mb-2 h-9 w-px self-end bg-white/35" />
+                <span className="mx-0.5 mb-1.5 h-8 w-px self-end bg-white/35" />
                 <span className="group relative flex flex-col items-center">
                   <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/20 bg-[#2B2B30]/90 px-2 py-0.5 text-[11px] text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover:opacity-100">
                     Trash
                   </span>
-                  <span data-dock-icon className="block h-9 w-9 sm:h-11 sm:w-11 origin-bottom">
+                  <span data-dock-icon className="block h-8 w-8 sm:h-9 sm:w-9 origin-bottom">
                     <TrashIcon />
                   </span>
                   <span className="mt-[3px] h-[3px] w-[3px]" />

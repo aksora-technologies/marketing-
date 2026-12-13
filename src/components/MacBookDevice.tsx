@@ -78,7 +78,7 @@ export const MacBookDevice: React.FC<MacBookDeviceProps> = ({ children, virtualW
   }, []);
 
   return (
-    <div ref={wrapRef} className="relative mx-auto w-full max-w-[1240px]" style={{ perspective: "2400px" }}>
+    <div ref={wrapRef} className="relative mx-auto w-full max-w-[1050px]" style={{ perspective: "2400px" }}>
       {/* Lid */}
       <div ref={lidRef} className="relative will-change-transform" style={{ transformStyle: "preserve-3d" }}>
         {/* Aluminium shell */}

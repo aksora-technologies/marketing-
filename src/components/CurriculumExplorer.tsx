@@ -19,15 +19,31 @@ import {
   Search,
   ChevronRight,
   ChevronLeft,
-  Layers,
   X,
   FolderOpen,
-  ArrowRight,
-  Apple,
-  Wifi,
-  BatteryFull,
-  Rows2,
+  RotateCw,
+  Lock,
+  Star,
+  MoreVertical,
+  Plus,
 } from "lucide-react";
+import {
+  AppleGlyph,
+  BatteryGlyph,
+  CalendarIcon,
+  ChromeIcon,
+  ControlCenterGlyph,
+  FinderIcon,
+  MailIcon,
+  MessagesIcon,
+  MusicIcon,
+  NotesIcon,
+  SafariIcon,
+  SettingsIcon,
+  SpotlightGlyph,
+  TrashIcon,
+  WifiGlyph,
+} from "./platform/MacIcons";
 
 type CurriculumTab = "index" | "visuals" | "paths" | "practice";
 
@@ -119,6 +135,22 @@ export const CurriculumExplorer: React.FC = () => {
   const [isDesktop, setIsDesktop] = useState(
     typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true
   );
+  const [clock, setClock] = useState("");
+  const [today, setToday] = useState({ day: 13, dow: "Sun" });
+
+  useEffect(() => {
+    const tick = () => {
+      const d = new Date();
+      const dow = d.toLocaleDateString("en-US", { weekday: "short" });
+      const date = d.toLocaleDateString("en-US", { day: "numeric", month: "short" });
+      const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      setClock(`${dow} ${date}  ${time}`);
+      setToday({ day: d.getDate(), dow });
+    };
+    tick();
+    const iv = setInterval(tick, 15000);
+    return () => clearInterval(iv);
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
@@ -254,87 +286,199 @@ export const CurriculumExplorer: React.FC = () => {
     [searchResults]
   );
 
+  const activeUrl = normalizedQuery
+    ? `learn.entnt.com/curriculum/search?q=${encodeURIComponent(searchQuery.trim())}`
+    : activePart
+      ? `learn.entnt.com/curriculum/part-${activePart.partNumber}`
+      : activeTab === "index"
+        ? "learn.entnt.com/curriculum/index"
+        : activeTab === "visuals"
+          ? "learn.entnt.com/curriculum/knowledge-maps"
+          : activeTab === "paths"
+            ? "learn.entnt.com/curriculum/learning-paths"
+            : "learn.entnt.com/curriculum/capstone-practice";
+
   const windowUI = (
     <div
-      className={`flex flex-col bg-white text-navy-900 ${
-        isDesktop ? "h-full rounded-[12px] overflow-hidden shadow-[0_30px_70px_-20px_rgba(0,0,0,0.6)] ring-1 ring-black/20" : "rounded-[20px] border border-[#0B0B14]/10 overflow-hidden"
+      className={`flex flex-col ${
+        isDesktop
+          ? "h-full rounded-[12px] overflow-hidden bg-[#202124] ring-1 ring-white/25 border border-[#3C4043] shadow-[0_32px_80px_-18px_rgba(0,0,0,0.68)]"
+          : "rounded-[20px] border border-[#0B0B14]/15 overflow-hidden bg-white"
       }`}
     >
-      {/* App toolbar */}
-      <div className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#0B0B14]/10 bg-[#F4F3EE] px-4 py-2.5">
-        <div className="flex items-center gap-2" role="group" aria-label="Window controls">
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedSectionId(null);
-              setSelectedPartNum(null);
-              setSearchQuery("");
-            }}
-            title="Close deep view"
-            aria-label="Close deep view"
-            className="group h-3 w-3 rounded-full bg-[#FF5F56] flex items-center justify-center"
-          >
-            <span className="opacity-0 group-hover:opacity-100 text-[8px] font-bold text-[#4C0002] leading-none">×</span>
-          </button>
-          <span className="h-3 w-3 rounded-full bg-[#FFBD2E]" />
-          <span className="h-3 w-3 rounded-full bg-[#27C93F]" />
-        </div>
-
-        <div className="flex items-center gap-1.5 font-display font-bold text-[13px] text-[#0B0B14]">
-          <FolderOpen className="h-4 w-4 text-brand-blue" /> ENTNT Curriculum
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1 rounded-full bg-[#0B0B14]/[0.06] p-1">
-          {[
-            { id: "index", label: "Curriculum Index" },
-            { id: "visuals", label: "How Shipping Connects & Knowledge Maps" },
-            { id: "paths", label: "6 Learning Paths" },
-            { id: "practice", label: "Exercises, Case Studies & Capstone" },
-          ].map((tab) => {
-            const active = activeTab === tab.id;
-            return (
+      {/* Real Chrome Tab Strip on Desktop / Clean Mobile Header */}
+      {isDesktop ? (
+        <>
+          <div className="shrink-0 flex items-end gap-2 bg-[#202124] px-3 pt-2 select-none">
+            <div className="flex items-center gap-2 pb-2.5 pr-1.5 shrink-0" role="group" aria-label="Window controls">
               <button
-                key={tab.id}
                 type="button"
                 onClick={() => {
-                  setActiveTab(tab.id as CurriculumTab);
-                  if (tab.id === "index") {
+                  setSelectedSectionId(null);
+                  setSelectedPartNum(null);
+                  setSearchQuery("");
+                  setActiveTab("index");
+                }}
+                title="Close deep view"
+                aria-label="Close deep view"
+                className="group h-3 w-3 rounded-full bg-[#FF5F56] flex items-center justify-center"
+              >
+                <span className="opacity-0 group-hover:opacity-100 text-[8px] font-bold text-[#4C0002] leading-none">×</span>
+              </button>
+              <span className="h-3 w-3 rounded-full bg-[#FFBD2E]" />
+              <span className="h-3 w-3 rounded-full bg-[#27C93F]" />
+            </div>
+
+            {/* 4 Chrome Curriculum Browser Tabs */}
+            <div className="flex flex-1 items-end gap-1 min-w-0">
+              {[
+                { id: "index", label: "Curriculum Index", dot: "#7C6CFF" },
+                { id: "visuals", label: "Knowledge Maps", dot: "#20C5D5" },
+                { id: "paths", label: "6 Learning Paths", dot: "#FFD84D" },
+                { id: "practice", label: "Exercises & Capstone", dot: "#6EE787" },
+              ].map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab.id as CurriculumTab);
+                      if (tab.id === "index") {
+                        setSelectedSectionId(null);
+                        setSelectedPartNum(null);
+                      }
+                    }}
+                    className={`flex items-center justify-between gap-2 rounded-t-[10px] px-3 py-1.5 text-[11px] font-medium transition-colors min-w-0 ${
+                      active
+                        ? "bg-[#35363A] text-white border-t border-x border-white/10 max-w-[235px]"
+                        : "text-white/60 hover:bg-white/[0.06] hover:text-white/90 max-w-[200px]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: tab.dot }} />
+                      <span className="truncate">{tab.label}</span>
+                    </span>
+                    <X className="h-3 w-3 opacity-50 shrink-0" />
+                  </button>
+                );
+              })}
+              <span className="mb-1.5 ml-1 text-white/50" aria-hidden="true">
+                <Plus className="h-3.5 w-3.5" />
+              </span>
+            </div>
+          </div>
+
+          {/* Chrome Address Omnibox & Filter Bar */}
+          <div className="shrink-0 flex items-center gap-2.5 bg-[#35363A] border-b border-black/35 px-3 py-1.5 text-white/80">
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                disabled={!selectedPartNum && !normalizedQuery}
+                onClick={() => {
+                  if (normalizedQuery) setSearchQuery("");
+                  else {
                     setSelectedSectionId(null);
                     setSelectedPartNum(null);
                   }
                 }}
-                className={`rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold transition-all ${
-                  active ? "bg-white text-[#0B0B14] shadow-sm" : "text-[#0B0B14]/65 hover:text-[#0B0B14]"
-                }`}
+                aria-label="Back to index"
+                className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-white/10 disabled:opacity-35"
               >
-                {tab.label}
+                <ChevronLeft className="h-3.5 w-3.5" />
               </button>
-            );
-          })}
-        </div>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full opacity-40" aria-hidden="true">
+                <ChevronRight className="h-3.5 w-3.5" />
+              </span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full opacity-75" aria-hidden="true">
+                <RotateCw className="h-3 w-3" />
+              </span>
+            </div>
 
-        <div className="relative ml-auto">
-          <Search className="h-3.5 w-3.5 text-navy-900/45 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter topics (e.g., bunker, SFI, law)..."
-            aria-label="Search curriculum topics"
-            className="rounded-full border border-navy-900/15 bg-white pl-9 pr-8 py-1.5 text-xs text-navy-900 placeholder:text-navy-900/45 focus:outline-none focus:ring-2 focus:ring-brand-blue w-56 sm:w-64"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear topic filter"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-navy-900/45 hover:text-navy-900"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
+            {/* Pill URL Bar */}
+            <div className="flex-1 flex items-center justify-between gap-3 rounded-full bg-[#202124] border border-white/10 px-3 py-1 text-[11px] min-w-0">
+              <div className="flex items-center gap-2 truncate">
+                <Lock className="h-3 w-3 text-[#6EE787] shrink-0" />
+                <span className="font-mono-tech text-white/90 truncate">{activeUrl}</span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="font-mono-tech text-[10px] text-[#B9B4FF]">26 Parts · 291 Topics</span>
+                <Star className="h-3 w-3 text-white/45" />
+              </div>
+            </div>
+
+            {/* Search Filter Input */}
+            <div className="relative shrink-0">
+              <Search className="h-3.5 w-3.5 text-white/45 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter 291 topics (bunker, SFI)..."
+                aria-label="Search curriculum topics"
+                className="rounded-full border border-white/15 bg-[#202124] pl-8 pr-7 py-1 text-[11px] text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#B9B4FF]/60 w-56"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear topic filter"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/50 hover:text-white"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+
+            <MoreVertical className="h-3.5 w-3.5 text-white/60 shrink-0" aria-hidden="true" />
+          </div>
+        </>
+      ) : (
+        <div className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#0B0B14]/10 bg-[#F4F3EE] px-4 py-2.5 text-[#0B0B14]">
+          <div className="flex items-center gap-1.5 font-display font-bold text-[13px]">
+            <FolderOpen className="h-4 w-4 text-brand-blue" /> ENTNT Curriculum
+          </div>
+          <div className="flex flex-wrap items-center gap-1 rounded-full bg-[#0B0B14]/[0.06] p-1">
+            {[
+              { id: "index", label: "Curriculum Index" },
+              { id: "visuals", label: "Knowledge Maps" },
+              { id: "paths", label: "6 Learning Paths" },
+              { id: "practice", label: "Exercises & Capstone" },
+            ].map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab.id as CurriculumTab);
+                    if (tab.id === "index") {
+                      setSelectedSectionId(null);
+                      setSelectedPartNum(null);
+                    }
+                  }}
+                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
+                    active ? "bg-white text-[#0B0B14] shadow-sm" : "text-[#0B0B14]/65"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="relative ml-auto w-full sm:w-56">
+            <Search className="h-3.5 w-3.5 text-navy-900/45 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter topics (e.g., bunker, SFI)..."
+              aria-label="Search curriculum topics"
+              className="w-full rounded-full border border-navy-900/15 bg-white pl-9 pr-8 py-1.5 text-xs text-navy-900"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Scrollable content */}
       <div
@@ -342,9 +486,9 @@ export const CurriculumExplorer: React.FC = () => {
         data-lenis-prevent
         data-lenis-prevent-wheel
         data-lenis-prevent-touch
-        className={isDesktop ? "min-h-0 flex-1 overflow-y-auto curr-scroll" : ""}
+        className={isDesktop ? "min-h-0 flex-1 overflow-y-auto bg-white text-navy-900 curr-scroll" : "bg-white text-navy-900"}
       >
-        <div className="px-5 pb-2 pt-0">
+        <div className="px-4 pb-2 pt-2.5">
         {/* SEARCH RESULTS OVERRIDE */}
         {normalizedQuery ? (
           <div className="mt-5 space-y-4">
@@ -501,29 +645,87 @@ export const CurriculumExplorer: React.FC = () => {
         </div>
 
         {isDesktop ? (
-          <MacBookDevice virtualWidth={1180} aspect={1.58}>
-            <div className="relative h-full w-full overflow-hidden bg-[linear-gradient(135deg,#1E1880_0%,#3B31DE_55%,#7C6CFF_100%)]">
-              <div aria-hidden="true" className="absolute -top-20 -left-16 h-80 w-80 rounded-full bg-[#B9B4FF]/45 blur-[80px]" />
-              <div aria-hidden="true" className="absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-[#FFD84D]/25 blur-[90px]" />
-              {/* macOS menu bar */}
-              <div className="relative z-10 flex h-[26px] items-center justify-between bg-black/25 px-3.5 text-[12px] text-white/95 backdrop-blur-xl select-none">
-                <div className="flex items-center gap-5">
-                  <Apple className="h-3.5 w-3.5 fill-current" />
-                  <span className="font-semibold">ENTNT Curriculum</span>
-                  <span>File</span>
-                  <span>Edit</span>
-                  <span>View</span>
-                  <span>Window</span>
-                  <span>Help</span>
+          <MacBookDevice virtualWidth={1180} aspect={1.57}>
+            <div className="relative h-full w-full overflow-hidden bg-[linear-gradient(135deg,#1E1880_0%,#3B31DE_50%,#7C6CFF_100%)]">
+              <div aria-hidden="true" className="absolute -top-24 -left-20 h-96 w-96 rounded-full bg-[#B9B4FF]/45 blur-[90px]" />
+              <div aria-hidden="true" className="absolute -bottom-28 right-0 h-[400px] w-[400px] rounded-full bg-[#FFD84D]/30 blur-[100px]" />
+              <div aria-hidden="true" className="absolute top-1/3 left-1/2 h-72 w-72 rounded-full bg-[#5CE1FF]/25 blur-[90px]" />
+
+              {/* Authentic macOS Menu Bar matching PlatformShowcase */}
+              <div className="relative z-20 flex h-[26px] items-center justify-between gap-4 whitespace-nowrap bg-black/30 px-3.5 text-[12px] text-white backdrop-blur-2xl select-none [text-shadow:0_1px_1px_rgba(0,0,0,0.25)]">
+                <div className="flex items-center gap-[18px]">
+                  <AppleGlyph className="h-[14px] w-[14px] -mt-px" />
+                  <span className="font-bold tracking-[-0.01em]">Chrome</span>
+                  {["File", "Edit", "View", "History", "Bookmarks", "Profiles", "Tab", "Window", "Help"].map((m) => (
+                    <span key={m} className="font-medium">
+                      {m}
+                    </span>
+                  ))}
                 </div>
-                <div className="flex items-center gap-3.5">
-                  <BatteryFull className="h-3.5 w-3.5" />
-                  <Wifi className="h-3.5 w-3.5" />
-                  <Search className="h-3 w-3" />
-                  <span className="font-medium">Tue 10:30 AM</span>
+                <div className="flex items-center gap-[14px]">
+                  <span className="flex items-center gap-1 whitespace-nowrap rounded bg-white/15 px-1.5 py-px font-mono-tech text-[10px]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#6EE787]" /> 291 Topics
+                  </span>
+                  <span className="flex items-center gap-1 text-[11px] font-medium">
+                    86% <BatteryGlyph className="h-[11px] w-[24px]" />
+                  </span>
+                  <WifiGlyph className="h-[12px] w-[15px]" />
+                  <SpotlightGlyph className="h-[13px] w-[13px]" />
+                  <ControlCenterGlyph className="h-[14px] w-[14px]" />
+                  <span className="whitespace-nowrap font-medium tabular-nums">{clock}</span>
                 </div>
               </div>
-              <div className="relative h-[calc(100%-26px)] px-5 pb-4 pt-3.5">{windowUI}</div>
+
+              {/* Chrome App Window Inset */}
+              <div className="relative z-10 h-[calc(100%-26px)] px-4 pt-3 pb-[62px]">
+                {windowUI}
+              </div>
+
+              {/* Authentic Frosted macOS Dock at bottom of Curriculum MacBook Screen */}
+              <div className="absolute bottom-2 left-1/2 z-30 -translate-x-1/2">
+                <div className="relative flex items-end gap-2 rounded-[20px] border border-white/30 bg-white/20 px-2.5 pb-1 pt-1.5 backdrop-blur-2xl shadow-[0_20px_50px_-10px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.35)]">
+                  {[
+                    { k: "Finder", el: <FinderIcon />, run: true },
+                    { k: "Safari", el: <SafariIcon /> },
+                    { k: "Google Chrome", el: <ChromeIcon />, run: true },
+                    { k: "Mail", el: <MailIcon /> },
+                    { k: "Calendar", el: <CalendarIcon day={today.day} dow={today.dow} /> },
+                    { k: "Notes", el: <NotesIcon />, run: true },
+                    { k: "Messages", el: <MessagesIcon /> },
+                    { k: "Music", el: <MusicIcon /> },
+                    { k: "System Settings", el: <SettingsIcon /> },
+                  ].map((d) => (
+                    <span key={d.k} className="group relative flex flex-col items-center">
+                      <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/20 bg-[#2B2B30]/90 px-2 py-0.5 text-[11px] text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover:opacity-100">
+                        {d.k}
+                      </span>
+                      <span className="block h-9 w-9 origin-bottom transition-transform duration-200 group-hover:scale-115 group-hover:-translate-y-1">
+                        {d.el}
+                      </span>
+                      <span className={`mt-[2px] h-[3px] w-[3px] rounded-full ${d.run ? "bg-white/90" : "bg-transparent"}`} />
+                    </span>
+                  ))}
+                  <span className="group relative flex flex-col items-center">
+                    <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/20 bg-[#2B2B30]/90 px-2 py-0.5 text-[11px] text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover:opacity-100">
+                      ENTNT Curriculum
+                    </span>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-gradient-to-br from-[#3B31DE] to-[#14104F] shadow-[0_4px_6px_rgba(0,0,0,0.35)] ring-1 ring-white/25 transition-transform duration-200 group-hover:scale-115 group-hover:-translate-y-1">
+                      <img src="/entntlogo.svg" alt="" className="h-5 w-5 brightness-0 invert" />
+                    </span>
+                    <span className="mt-[2px] h-[3px] w-[3px] rounded-full bg-white/90" />
+                  </span>
+                  <span className="mx-0.5 mb-1.5 h-8 w-px self-end bg-white/35" />
+                  <span className="group relative flex flex-col items-center">
+                    <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/20 bg-[#2B2B30]/90 px-2 py-0.5 text-[11px] text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover:opacity-100">
+                      Trash
+                    </span>
+                    <span className="block h-9 w-9 origin-bottom transition-transform duration-200 group-hover:scale-115 group-hover:-translate-y-1">
+                      <TrashIcon />
+                    </span>
+                    <span className="mt-[2px] h-[3px] w-[3px]" />
+                  </span>
+                </div>
+              </div>
             </div>
           </MacBookDevice>
         ) : (
