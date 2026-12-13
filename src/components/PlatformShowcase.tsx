@@ -22,20 +22,29 @@ import {
   Users,
   MapPin,
   Wrench,
-  Apple,
-  Wifi,
-  BatteryFull,
-  Compass,
-  Mail,
-  Calendar,
-  Folder,
-  Music2,
-  MessageCircle,
   Lock,
   Check,
   Flag,
   Layers,
 } from "lucide-react";
+
+import {
+  AppleGlyph,
+  BatteryGlyph,
+  CalendarIcon,
+  ChromeIcon,
+  ControlCenterGlyph,
+  FinderIcon,
+  MailIcon,
+  MessagesIcon,
+  MusicIcon,
+  NotesIcon,
+  SafariIcon,
+  SettingsIcon,
+  SpotlightGlyph,
+  TrashIcon,
+  WifiGlyph,
+} from "./platform/MacIcons";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -83,13 +92,6 @@ const ROLES = [
   { name: "Ship manager", does: "runs it daily" },
 ];
 
-const PLATFORM_FEATURES = [
-  { title: "5–20 min narrated lessons", desc: "Short, focused episodes with captions and custom illustrations." },
-  { title: "Videos that pause", desc: "Key checkpoints stop the video to verify understanding before continuing." },
-  { title: "AI Tutor that re-explains", desc: "A wrong answer opens a guided explanation from a fresh angle." },
-  { title: "26 parts · 291 topics", desc: "Professional shipping-exam level tests, progress tracking & spaced review." },
-];
-
 const ACTORS = [
   { name: "Shipowner", desc: "Owns the ship", hi: false },
   { name: "Ship manager", desc: "Runs it day to day", hi: true },
@@ -103,13 +105,14 @@ const ACTORS = [
   { name: "Insurer", desc: "Covers risk", hi: false },
 ];
 
-const DOCK = [
-  { Icon: Compass, from: "#4FA3FF", to: "#2563EB", label: "Safari" },
-  { Icon: Mail, from: "#7DD3FC", to: "#0EA5E9", label: "Mail" },
-  { Icon: Calendar, from: "#FF8A80", to: "#EF4444", label: "Calendar" },
-  { Icon: Folder, from: "#93C5FD", to: "#3B82F6", label: "Files" },
-  { Icon: MessageCircle, from: "#86EFAC", to: "#22C55E", label: "Messages" },
-  { Icon: Music2, from: "#F9A8D4", to: "#EC4899", label: "Music" },
+const SCENE_RANGE: Record<SceneId, [number, number]> = { cast: [0, 33], voyage: [33, 75], maintenance: [75, 100] };
+
+// How a lesson actually runs, step by step (synced with the live demo below)
+const LESSON_STEPS = [
+  { k: "Watch", t: "A short narrated episode", d: "5–20 min, captioned, illustrated scene by scene." },
+  { k: "Pause", t: "The video stops itself", d: "At a checkpoint you must answer before it continues." },
+  { k: "Re-explain", t: "The AI tutor steps in", d: "A miss opens a fresh explanation, not the same line again." },
+  { k: "Continue", t: "Progress is saved", d: "The episode resumes; the topic counts toward 291." },
 ];
 
 const fmt = (p: number) => {
@@ -127,7 +130,10 @@ export const PlatformShowcase: React.FC = () => {
   const barRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
   const routeRef = useRef<SVGPathElement>(null);
-  const dotRef = useRef<SVGCircleElement>(null);
+  const dotRef = useRef<SVGGElement>(null);
+  const capRef = useRef<HTMLDivElement>(null);
+  const dayRef = useRef<SVGTextElement>(null);
+  const hoursRef = useRef<HTMLSpanElement>(null);
   const prog = useRef({ p: 58 });
   const vidTween = useRef<gsap.core.Tween | null>(null);
   const demoRef = useRef<gsap.core.Timeline | null>(null);
@@ -144,10 +150,26 @@ export const PlatformShowcase: React.FC = () => {
   const [thinking, setThinking] = useState(false);
   const [feat, setFeat] = useState(-1);
   const [nudge, setNudge] = useState(false);
+  const [clock, setClock] = useState("");
+  const [today, setToday] = useState({ day: 13, dow: "Tue" });
+  useEffect(() => {
+    const tick = () => {
+      const d = new Date();
+      const dow = d.toLocaleDateString("en-US", { weekday: "short" });
+      const date = d.toLocaleDateString("en-US", { day: "numeric", month: "short" });
+      const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      setClock(`${dow} ${date}  ${time}`);
+      setToday({ day: d.getDate(), dow });
+    };
+    tick();
+    const iv = setInterval(tick, 15000);
+    return () => clearInterval(iv);
+  }, []);
 
   const activeScene = LESSON_SCENES.find((s) => s.id === scene) || LESSON_SCENES[1];
   const chosen = QUIZ_OPTIONS.find((o) => o.id === selected);
   const playing = phase === "play" && !userPaused;
+  const step = phase === "done" || (phase === "play" && chosen?.correct) ? 3 : phase === "play" ? 0 : selected ? 2 : 1;
   const pct = phase === "done" || chosen?.correct ? 100 : phase === "play" ? Math.round(prog.current.p) : 58;
 
   // ---- progress render (DOM-direct for smoothness) ----
@@ -164,15 +186,30 @@ export const PlatformShowcase: React.FC = () => {
     const dot = dotRef.current;
     if (path && dot) {
       const f = Math.max(0, Math.min(1, (p - 33) / (58 - 33)));
-      const pt = path.getPointAtLength(f * path.getTotalLength());
-      dot.setAttribute("cx", String(pt.x));
-      dot.setAttribute("cy", String(pt.y));
+      const L = path.getTotalLength();
+      const pt = path.getPointAtLength(f * L);
+      const pb = path.getPointAtLength(Math.max(0, f * L - 2));
+      const ang = (Math.atan2(pt.y - pb.y, pt.x - pb.x) * 180) / Math.PI;
+      dot.setAttribute("transform", `translate(${pt.x} ${pt.y}) rotate(${f > 0 ? ang : 180})`);
+      if (dayRef.current) dayRef.current.textContent = `DAY ${String(Math.max(1, Math.round(f * 30))).padStart(2, "0")} / ~30`;
     }
+    // karaoke captions: words light up as the narrator reaches them
+    const [a0, a1] = SCENE_RANGE[sc];
+    const sf = Math.max(0, Math.min(1, (p - a0) / (a1 - a0)));
+    const words = capRef.current?.querySelectorAll<HTMLElement>("[data-cw]");
+    if (words) {
+      const n = Math.floor(sf * words.length * 1.15);
+      words.forEach((w, i) => {
+        w.style.color = i < n ? "#FFFFFF" : "rgba(255,255,255,0.38)";
+        w.style.textShadow = i === n - 1 ? "0 0 12px rgba(255,216,77,0.9)" : "none";
+      });
+    }
+    if (hoursRef.current) hoursRef.current.textContent = (14_760 + Math.round(sf * 120)).toLocaleString("en-US");
   }, []);
 
   useEffect(() => {
     render();
-  }, [scene, render]);
+  }, [scene, render, captionsOn]);
 
   const stopDemo = useCallback(() => {
     demoRef.current?.kill();
@@ -331,22 +368,6 @@ export const PlatformShowcase: React.FC = () => {
           { rotateX: 0, scale: 1, y: 0, ease: "none", scrollTrigger: { trigger: desk, start: "top 92%", end: "top 28%", scrub: 0.6 } }
         );
         gsap.from("[data-dock]", { y: 60, opacity: 0, duration: 0.9, ease: "back.out(1.4)", scrollTrigger: { trigger: desk, start: "top 55%", once: true } });
-
-        // Feature cards
-        gsap.fromTo(
-          "[data-feature]",
-          { y: 36, opacity: 0, scale: 0.96 },
-          {
-            y: 0,
-            opacity: 1,
-            scale: 1,
-            duration: 0.7,
-            stagger: 0.12,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: { trigger: "[data-features]", start: "top 88%", once: true },
-          }
-        );
 
         // ---- Ghost-cursor demo ----
         const cursor = cursorRef.current;
@@ -538,8 +559,54 @@ export const PlatformShowcase: React.FC = () => {
           </div>
         </div>
 
+        {/* ================= How one lesson runs (storyboard, synced with the demo) ================= */}
+        <div className="mt-10 lg:mt-12">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <span className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[#0B0B14]/55">How one lesson runs</span>
+            <span className="font-mono-tech text-[11px] text-[#0B0B14]/45">Watch the demo below · step {step + 1} of 4</span>
+          </div>
+          <div className="relative overflow-hidden rounded-2xl bg-[#0B0B14] px-3 py-3 sm:px-4">
+            {/* film sprockets */}
+            {["top-1", "bottom-1"].map((pos) => (
+              <div key={pos} aria-hidden="true" className={`pointer-events-none absolute inset-x-3 ${pos} flex justify-between`}>
+                {Array.from({ length: 34 }).map((_, i) => (
+                  <span key={i} className="h-1.5 w-2.5 rounded-[2px] bg-white/10" />
+                ))}
+              </div>
+            ))}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 py-2">
+              {LESSON_STEPS.map((st, i) => {
+                const on = i === step;
+                const done = i < step;
+                return (
+                  <div
+                    key={st.k}
+                    className={`relative rounded-xl border px-3.5 py-3 transition-[background-color,border-color] duration-500 ${
+                      on ? "border-[#FFD84D] bg-[#1A1640]" : done ? "border-white/15 bg-white/[0.04]" : "border-white/10 bg-transparent"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`flex h-5 w-5 items-center justify-center rounded-full font-mono-tech text-[10px] font-bold ${
+                          on ? "bg-[#FFD84D] text-[#0B0B14]" : done ? "bg-emerald-400 text-[#0B0B14]" : "bg-white/10 text-white/60"
+                        }`}
+                      >
+                        {done ? <Check className="h-3 w-3" /> : i + 1}
+                      </span>
+                      <span className={`font-mono-tech text-[10px] uppercase tracking-[0.16em] ${on ? "text-[#FFD84D]" : "text-white/50"}`}>{st.k}</span>
+                    </div>
+                    <div className={`mt-2 font-display text-[14px] font-bold leading-snug ${on ? "text-white" : "text-white/75"}`}>{st.t}</div>
+                    <div className="mt-0.5 text-[11.5px] leading-snug text-white/50">{st.d}</div>
+                    <span className={`absolute inset-x-3 bottom-0 h-[2px] origin-left bg-[#FFD84D] transition-transform duration-700 ${on ? "scale-x-100" : "scale-x-0"}`} />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
         {/* ================= macOS desktop ================= */}
-        <div ref={deskRef} className="relative mt-10 lg:mt-12" style={{ perspective: "1600px" }}>
+        <div ref={deskRef} className="relative mt-5" style={{ perspective: "1600px" }}>
           <div className="relative overflow-hidden rounded-[26px] sm:rounded-[32px] border border-[#0B0B14]/10 shadow-[0_50px_120px_-40px_rgba(30,24,128,0.75)]">
             {/* Wallpaper */}
             <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(135deg,#1E1880_0%,#3B31DE_50%,#7C6CFF_100%)]" />
@@ -548,22 +615,27 @@ export const PlatformShowcase: React.FC = () => {
             <div data-blob aria-hidden="true" className="absolute top-1/3 left-1/2 h-72 w-72 rounded-full bg-[#5CE1FF]/25 blur-[90px]" />
 
             {/* macOS menu bar */}
-            <div className="relative z-10 flex h-7 items-center justify-between bg-black/25 px-3 text-[11px] text-white/95 backdrop-blur-xl select-none">
-              <div className="flex items-center gap-4">
-                <Apple className="h-3.5 w-3.5 fill-current" />
-                <span className="font-semibold">Safari</span>
-                <span className="hidden sm:inline">File</span>
-                <span className="hidden sm:inline">Edit</span>
-                <span className="hidden md:inline">View</span>
-                <span className="hidden md:inline">History</span>
-                <span className="hidden md:inline">Window</span>
-                <span className="hidden md:inline">Help</span>
+            <div className="relative z-10 flex h-[26px] items-center justify-between gap-4 whitespace-nowrap bg-black/30 px-3.5 text-[12px] text-white backdrop-blur-2xl select-none [text-shadow:0_1px_1px_rgba(0,0,0,0.25)]">
+              <div className="flex items-center gap-[18px]">
+                <AppleGlyph className="h-[14px] w-[14px] -mt-px" />
+                <span className="font-bold tracking-[-0.01em]">Chrome</span>
+                {["File", "Edit", "View", "History", "Bookmarks", "Profiles", "Tab", "Window", "Help"].map((m, i) => (
+                  <span key={m} className={`font-medium ${i < 2 ? "hidden sm:inline" : i < 4 ? "hidden md:inline" : i < 7 ? "hidden xl:inline" : "hidden lg:inline"}`}>
+                    {m}
+                  </span>
+                ))}
               </div>
-              <div className="flex items-center gap-3">
-                <BatteryFull className="h-3.5 w-3.5" />
-                <Wifi className="h-3.5 w-3.5" />
-                <Search className="h-3 w-3 hidden sm:block" />
-                <span className="font-medium">Tue 10:30 AM</span>
+              <div className="flex items-center gap-[14px]">
+                <span className="hidden lg:flex items-center gap-1 whitespace-nowrap rounded bg-white/15 px-1.5 py-px font-mono-tech text-[10px]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#FF5F56]" /> REC lesson
+                </span>
+                <span className="hidden sm:flex items-center gap-1 text-[11px] font-medium">
+                  86% <BatteryGlyph className="h-[11px] w-[24px]" />
+                </span>
+                <WifiGlyph className="h-[12px] w-[15px]" />
+                <SpotlightGlyph className="hidden sm:block h-[13px] w-[13px]" />
+                <ControlCenterGlyph className="hidden sm:block h-[14px] w-[14px]" />
+                <span className="whitespace-nowrap font-medium tabular-nums">{clock}</span>
               </div>
             </div>
 
@@ -697,6 +769,21 @@ export const PlatformShowcase: React.FC = () => {
 
                       {/* Video canvas */}
                       <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-[#10205A] via-[#13287A] to-[#081433] border border-white/10 aspect-[16/9.4] p-3 sm:p-4 flex flex-col">
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5] rw-grain opacity-[0.12] mix-blend-overlay" />
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5] shadow-[inset_0_0_80px_rgba(0,0,0,0.55)]" />
+                        <div className="relative z-10 -mx-3 -mt-3 sm:-mx-4 sm:-mt-4 mb-2 flex items-center justify-between bg-black/35 px-3 sm:px-4 py-1.5 font-mono-tech text-[9.5px] uppercase tracking-[0.14em]">
+                          <span className="text-white/80">
+                            Ep {String(LESSON_SCENES.findIndex((x) => x.id === scene) + 1).padStart(2, "0")} · {activeScene.label.slice(5)}
+                          </span>
+                          <span className="flex items-center gap-2 text-white/70">
+                            <span className={`flex h-3 items-end gap-[2px] ${playing ? "ps-wave" : ""}`}>
+                              {[5, 9, 6, 11, 7, 4, 8].map((h, i) => (
+                                <span key={i} className="w-[2px] rounded-sm bg-[#B9B4FF]" style={{ height: playing ? h : 2, animationDelay: `${i * 0.09}s` }} />
+                              ))}
+                            </span>
+                            {playing ? "Narrating" : phase === "done" ? "Complete" : "Paused"}
+                          </span>
+                        </div>
                         {scene === "cast" && (
                           <div className="flex-1 flex flex-col">
                             <div className="flex items-center justify-between gap-2">
@@ -708,6 +795,14 @@ export const PlatformShowcase: React.FC = () => {
                             <div className="mt-2 grid grid-cols-5 gap-1.5 flex-1 content-center">
                               {ACTORS.map((a) => (
                                 <div key={a.name} data-actor className={`rounded-lg p-1.5 border text-center ${a.hi ? "bg-[#3B31DE] border-[#B9B4FF] shadow-md" : "bg-white/10 border-white/10"}`}>
+                                  <div className={`mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full font-display text-[9px] font-extrabold ${a.hi ? "bg-[#FFD84D] text-[#0B0B14]" : "bg-white/15 text-white/85"}`}>
+                                    {a.name
+                                      .split(" ")
+                                      .map((w) => w[0])
+                                      .join("")
+                                      .slice(0, 2)
+                                      .toUpperCase()}
+                                  </div>
                                   <div className="font-display font-bold text-[9.5px] text-white truncate">{a.name}</div>
                                   <div className="text-[8.5px] text-blue-100/75 truncate">{a.desc}</div>
                                 </div>
@@ -725,10 +820,24 @@ export const PlatformShowcase: React.FC = () => {
                               <span className="hidden sm:inline rounded-full bg-white/10 px-2.5 py-0.5 font-mono-tech text-[10px] text-white">1 container · Vietnam → Rotterdam (~1 mo)</span>
                             </div>
                             <svg viewBox="0 0 640 200" className="w-full h-auto my-auto" aria-label="Container route from Vietnam to Rotterdam">
+                              {[40, 80, 120, 160].map((y) => (
+                                <line key={y} x1="0" x2="640" y1={y} y2={y} stroke="#fff" strokeOpacity="0.06" />
+                              ))}
+                              {[80, 160, 240, 320, 400, 480, 560].map((x) => (
+                                <line key={x} y1="0" y2="200" x1={x} x2={x} stroke="#fff" strokeOpacity="0.06" />
+                              ))}
+                              <text ref={dayRef} x="626" y="192" textAnchor="end" fill="#FFD84D" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">DAY 01 / ~30</text>
                               <path d="M 30 60 Q 120 35 200 85 T 335 105 L 335 190 L 30 190 Z" fill="#2A57B8" opacity="0.45" />
                               <path d="M 380 35 Q 480 25 590 65 L 590 190 L 380 190 Z" fill="#2A57B8" opacity="0.45" />
                               <path ref={routeRef} d={ROUTE} fill="none" stroke="#FFD84D" strokeWidth="3.5" strokeDasharray="7 6" className={playing ? "animate-route-flow" : ""} />
-                              <circle ref={dotRef} cx="545" cy="128" r="6" fill="#fff" style={{ filter: "drop-shadow(0 0 8px #fff)" }} />
+                              <g ref={dotRef} transform="translate(545 128) rotate(180)" style={{ filter: "drop-shadow(0 0 6px rgba(255,255,255,0.9))" }}>
+                                <path d="M-13 -4 H8 L14 0 L8 4 H-13 Z" fill="#fff" />
+                                <rect x="-11" y="-8" width="5" height="4" fill="#FFD84D" />
+                                <rect x="-5" y="-8" width="5" height="4" fill="#FF8A80" />
+                                <rect x="1" y="-8" width="5" height="4" fill="#5CE1FF" />
+                                <rect x="-14" y="-11" width="3.5" height="7" fill="#fff" />
+                                <path d="M-14 0 H-24" stroke="#fff" strokeOpacity="0.5" strokeWidth="1.5" strokeDasharray="2 2" />
+                              </g>
                               <g data-city><circle cx="545" cy="128" r="5.5" fill="#FFD84D" /><text x="468" y="150" fill="#fff" fontSize="11" fontFamily="JetBrains Mono, monospace">Ho Chi Minh</text></g>
                               <g data-city><circle cx="426" cy="147" r="4.5" fill="#B9B4FF" /><text x="400" y="166" fill="#EAF3FF" fontSize="10" fontFamily="JetBrains Mono, monospace">Singapore</text></g>
                               <g data-city><circle cx="320" cy="86" r="5.5" fill="#B9B4FF" /><text x="285" y="73" fill="#fff" fontSize="11" fontFamily="JetBrains Mono, monospace">Suez Canal</text></g>
@@ -746,7 +855,12 @@ export const PlatformShowcase: React.FC = () => {
                               <span className="hidden sm:inline font-mono-tech text-[10px] text-blue-100/75">Main Engine · Generators · Pumps · Purifiers</span>
                             </div>
                             <div className="rounded-xl bg-[#081433]/80 border border-white/15 p-3 space-y-2 my-auto">
-                              <div className="font-display font-bold text-xs text-white">Planned Maintenance Schedule</div>
+                              <div className="flex items-center justify-between">
+                                <div className="font-display font-bold text-xs text-white">Planned Maintenance Schedule</div>
+                                <div className="font-mono-tech text-[10px] text-[#8A8AA0]">
+                                  ME running hours <span ref={hoursRef} className="ml-1 font-bold text-white tabular-nums">14,760</span>
+                                </div>
+                              </div>
                               {[
                                 { job: "Main engine overhaul", interval: "Every 16,000 h", pct: "84%", color: "bg-[#B9B4FF]" },
                                 { job: "Generator 2 check", interval: "Every month", pct: "62%", color: "bg-[#FFD84D]" },
@@ -767,8 +881,13 @@ export const PlatformShowcase: React.FC = () => {
                         )}
 
                         {captionsOn && (
-                          <div className="mx-auto mt-1.5 max-w-md rounded-lg bg-black/70 backdrop-blur-md px-3 py-1 text-center text-[10.5px] text-white/95 border border-white/10">
-                            {activeScene.caption}
+                          <div ref={capRef} key={scene} className="relative z-10 mx-auto mt-1.5 max-w-md rounded-md bg-black/75 px-3 py-1 text-center text-[10.5px] leading-snug">
+                            <span className="mr-1.5 font-mono-tech text-[9px] font-bold text-[#FFD84D]">NARRATOR</span>
+                            {activeScene.caption.split(" ").map((w, i) => (
+                              <span key={i} data-cw style={{ color: "rgba(255,255,255,0.38)", transition: "color .15s" }}>
+                                {w}{" "}
+                              </span>
+                            ))}
                           </div>
                         )}
 
@@ -979,63 +1098,51 @@ export const PlatformShowcase: React.FC = () => {
             </div>
 
             {/* Dock */}
-            <div data-dock className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2">
-              <div className="flex items-end gap-2 rounded-[20px] border border-white/25 bg-white/15 px-2.5 py-2 backdrop-blur-2xl shadow-[0_20px_50px_-10px_rgba(0,0,0,0.5)]">
-                {DOCK.map(({ Icon, from, to, label }) => (
-                  <span
-                    key={label}
-                    data-dock-icon
-                    title={label}
-                    className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-[11px] shadow-lg origin-bottom"
-                    style={{ background: `linear-gradient(145deg, ${from}, ${to})` }}
-                  >
-                    <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+            <div data-dock className="absolute bottom-2.5 left-1/2 z-20 -translate-x-1/2">
+              <div className="relative flex items-end gap-1.5 sm:gap-2 rounded-[22px] border border-white/30 bg-white/20 px-2 sm:px-2.5 pb-1.5 pt-1.5 backdrop-blur-2xl shadow-[0_20px_50px_-10px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.35)]">
+                {[
+                  { k: "Finder", el: <FinderIcon />, run: true },
+                  { k: "Safari", el: <SafariIcon /> },
+                  { k: "Google Chrome", el: <ChromeIcon />, run: true },
+                  { k: "Mail", el: <MailIcon />, cls: "hidden sm:block" },
+                  { k: "Calendar", el: <CalendarIcon day={today.day} dow={today.dow} /> },
+                  { k: "Notes", el: <NotesIcon />, run: true, cls: "hidden sm:block" },
+                  { k: "Messages", el: <MessagesIcon />, cls: "hidden md:block" },
+                  { k: "Music", el: <MusicIcon />, cls: "hidden md:block" },
+                  { k: "System Settings", el: <SettingsIcon />, cls: "hidden md:block" },
+                ].map((d) => (
+                  <span key={d.k} className={`group relative flex flex-col items-center ${d.cls ?? ""}`}>
+                    <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/20 bg-[#2B2B30]/90 px-2 py-0.5 text-[11px] text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover:opacity-100">
+                      {d.k}
+                    </span>
+                    <span data-dock-icon className="block h-9 w-9 sm:h-11 sm:w-11 origin-bottom">
+                      {d.el}
+                    </span>
+                    <span className={`mt-[3px] h-[3px] w-[3px] rounded-full ${d.run ? "bg-white/90" : "bg-transparent"}`} />
                   </span>
                 ))}
-                <span className="mx-0.5 h-8 w-px self-center bg-white/30" />
-                <span className="relative flex flex-col items-center">
-                  <span
-                    data-dock-icon
-                    data-bounce
-                    title="ENTNT Learn"
-                    className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-[11px] bg-[#0B0B14] shadow-lg ring-1 ring-white/30 origin-bottom"
-                  >
+                <span className="group relative flex flex-col items-center">
+                  <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/20 bg-[#2B2B30]/90 px-2 py-0.5 text-[11px] text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover:opacity-100">
+                    ENTNT Learn
+                  </span>
+                  <span data-dock-icon data-bounce className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-[11px] sm:rounded-[12px] bg-gradient-to-br from-[#3B31DE] to-[#14104F] shadow-[0_4px_6px_rgba(0,0,0,0.35)] ring-1 ring-white/25 origin-bottom">
                     <img src="/entntlogo.svg" alt="" className="h-5 w-5 sm:h-6 sm:w-6 brightness-0 invert" />
                   </span>
-                  <span className="absolute -bottom-1.5 h-1 w-1 rounded-full bg-white" />
+                  <span className="mt-[3px] h-[3px] w-[3px] rounded-full bg-white/90" />
+                </span>
+                <span className="mx-0.5 mb-2 h-9 w-px self-end bg-white/35" />
+                <span className="group relative flex flex-col items-center">
+                  <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/20 bg-[#2B2B30]/90 px-2 py-0.5 text-[11px] text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover:opacity-100">
+                    Trash
+                  </span>
+                  <span data-dock-icon className="block h-9 w-9 sm:h-11 sm:w-11 origin-bottom">
+                    <TrashIcon />
+                  </span>
+                  <span className="mt-[3px] h-[3px] w-[3px]" />
                 </span>
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Feature cards — highlighted in sync with the live demo */}
-        <div data-features className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {PLATFORM_FEATURES.map((f, i) => {
-            const on = feat === i;
-            const Icon = [Play, Pause, Bot, Layers][i];
-            return (
-              <div
-                key={f.title}
-                data-feature
-                className={`relative overflow-hidden rounded-[20px] border p-5 pt-5 transition-[background-color,border-color,box-shadow] duration-500 ${
-                  on
-                    ? "border-[#3B31DE] bg-gradient-to-br from-[#3B31DE] to-[#1E1880] text-white shadow-[0_24px_50px_-18px_rgba(59,49,222,0.85)]"
-                    : "border-[#0B0B14]/12 bg-white text-[#0B0B14] shadow-[0_10px_30px_-20px_rgba(11,11,20,0.35)]"
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${on ? "bg-[#FFD84D] text-[#0B0B14]" : "bg-[#3B31DE]/10 text-[#3B31DE]"}`}>
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className={`font-display text-[34px] font-extrabold leading-none ${on ? "text-white/25" : "text-[#0B0B14]/10"}`}>0{i + 1}</span>
-                </div>
-                <h3 className="mt-4 font-display text-[17px] font-extrabold leading-snug">{f.title}</h3>
-                <p className={`mt-1.5 text-[13px] leading-relaxed ${on ? "text-white/85" : "text-[#0B0B14]/70"}`}>{f.desc}</p>
-                <span className={`absolute inset-x-0 bottom-0 h-1 origin-left bg-[#FFD84D] transition-transform duration-[2500ms] ${on ? "scale-x-100" : "scale-x-0"}`} />
-              </div>
-            );
-          })}
         </div>
       </div>
     </section>

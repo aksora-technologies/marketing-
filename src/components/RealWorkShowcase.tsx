@@ -11,7 +11,6 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-const BLADES = Array.from({ length: 6 }, (_, i) => i);
 
 const PMS_JOBS = [
   { name: "Main engine overhaul", every: "Every 16,000 h", w: 62 },
@@ -40,7 +39,7 @@ const STAIRS = [
 ];
 
 const SceneWindow: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <div className="absolute left-1/2 top-1/2 w-[76%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-white/15 bg-[#0B0B14]/90 shadow-2xl backdrop-blur-md">
+  <div className="absolute left-1/2 top-[53%] w-[82%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-[#B9B4FF]/30 bg-[#070814]/85 shadow-[0_0_40px_-8px_rgba(124,108,255,0.7)] backdrop-blur-md">
     <div className="flex items-center gap-1.5 border-b border-white/10 bg-white/[0.04] px-2.5 py-1.5">
       <span className="h-1.5 w-1.5 rounded-full bg-[#FF5F56]" />
       <span className="h-1.5 w-1.5 rounded-full bg-[#FFBD2E]" />
@@ -61,28 +60,17 @@ export const RealWorkShowcase: React.FC = () => {
   const hoverRef = useRef(false);
   const visibleRef = useRef(false);
   const timerRef = useRef<gsap.core.Tween | null>(null);
-  const spinRef = useRef(0);
   const switchRef = useRef<(n: number) => void>(() => {});
   const DESK_SECONDS = 5;
 
-  // Aperture: blades slide out/in, ring spins, flash on the closed beat
-  const setAperture = useCallback((open: number, flash: number, spin: number) => {
-    const root = rootRef.current;
-    if (!root) return;
-    const d = open * 345;
-    root.querySelectorAll<SVGGElement>("[data-blade]").forEach((b) => gsap.set(b, { y: -d }));
-    const grp = root.querySelector<SVGGElement>("[data-blades]");
-    if (grp) gsap.set(grp, { rotation: (1 - open) * -38, svgOrigin: "270 270" });
-    const fl = root.querySelector<HTMLElement>("[data-flash]");
-    if (fl) fl.style.opacity = String(flash);
-    const ring = root.querySelector<HTMLElement>("[data-lens-ring]");
-    if (ring) gsap.set(ring, { rotation: spin });
-  }, []);
-
-  // initial: aperture open (static / mobile / reduced motion)
+  // Live UTC clock for the console HUD
+  const [clock, setClock] = useState("");
   useEffect(() => {
-    setAperture(1, 0, 0);
-  }, [setAperture]);
+    const tick = () => setClock(new Date().toISOString().slice(11, 19));
+    tick();
+    const iv = setInterval(tick, 1000);
+    return () => clearInterval(iv);
+  }, []);
 
   // Autoplay: every desk plays for a few seconds, the aperture "clicks" shut and opens on the next one
   const startTimer = useCallback(() => {
@@ -113,24 +101,43 @@ export const RealWorkShowcase: React.FC = () => {
       }
       animRef.current = true;
       timerRef.current?.kill();
-      const o = { v: 1 };
-      const spin0 = spinRef.current;
+      const root = rootRef.current;
+      const screen = root?.querySelector<HTMLElement>("[data-screen]") ?? null;
+      const bar = root?.querySelector<HTMLElement>("[data-scanbar]") ?? null;
+      const noise = root?.querySelector<HTMLElement>("[data-noise]") ?? null;
+      if (!screen || !bar || !noise) {
+        idxRef.current = next;
+        setIdx(next);
+        animRef.current = false;
+        startTimer();
+        return;
+      }
+      const rgb = "drop-shadow(3px 0 rgba(255,0,170,0.75)) drop-shadow(-3px 0 rgba(0,229,255,0.75)) brightness(1.25)";
       gsap
         .timeline({
           onComplete: () => {
             animRef.current = false;
-            spinRef.current = spin0 + 120;
             startTimer();
           },
         })
-        .to(o, { v: 0, duration: 0.34, ease: "power2.in", onUpdate: () => setAperture(o.v, Math.pow(1 - o.v, 8) * 0.5, spin0 + (1 - o.v) * 60) })
+        // signal tears: RGB split + horizontal jitter + static
+        .set(screen, { filter: rgb })
+        .to(noise, { opacity: 0.6, duration: 0.08 }, 0)
+        .to(screen, { x: -7, skewX: 5, duration: 0.05, repeat: 5, yoyo: true, ease: "none" }, 0)
+        .fromTo(bar, { top: "-20%", opacity: 1 }, { top: "110%", duration: 0.45, ease: "power1.in" }, 0.05)
         .add(() => {
           idxRef.current = next;
           setIdx(next);
-        })
-        .to(o, { v: 1, duration: 0.62, ease: "power2.out", onUpdate: () => setAperture(o.v, Math.pow(1 - o.v, 8) * 0.5, spin0 + 60 + (1 - o.v) * -60 + 60 * o.v) });
+        }, 0.24)
+        .to(screen, { x: 0, skewX: 0, duration: 0.12, ease: "power2.out" }, 0.32)
+        .set(screen, { filter: "none" }, 0.44)
+        .to(noise, { opacity: 0, duration: 0.3 }, 0.36)
+        .add(() => {
+          const live = root?.querySelector<HTMLElement>(`[data-scene="${next}"]`);
+          if (live) gsap.fromTo(live, { scale: 0.96, filter: "brightness(1.8)" }, { scale: 1, filter: "brightness(1)", duration: 0.45, ease: "power3.out", clearProps: "transform,filter" });
+        }, 0.3);
     },
-    [setAperture, startTimer]
+    [startTimer]
   );
   switchRef.current = switchTo;
 
@@ -186,6 +193,32 @@ export const RealWorkShowcase: React.FC = () => {
           scrollTrigger: { trigger: "[data-chips]", start: "top 90%", once: true },
         });
 
+        // Hologram console: idle float, spinning neon border, floating tags, signal bars
+        gsap.to("[data-holo-border]", { rotation: 360, duration: 6, ease: "none", repeat: -1 });
+        gsap.to("[data-holo-float]", { y: -8, duration: 2.6, ease: "sine.inOut", repeat: -1, yoyo: true });
+        gsap.utils.toArray<HTMLElement>("[data-tag]").forEach((t, i) => {
+          gsap.to(t, { y: i % 2 ? 7 : -7, duration: 2 + i * 0.4, ease: "sine.inOut", repeat: -1, yoyo: true });
+        });
+        gsap.to("[data-sig] span", { scaleY: 0.35, duration: 0.45, ease: "sine.inOut", repeat: -1, yoyo: true, stagger: 0.12, transformOrigin: "bottom" });
+        const holo = root.querySelector<HTMLElement>("[data-holo]");
+        const wrap = root.querySelector<HTMLElement>("[data-holo-wrap]");
+        if (holo && wrap && window.matchMedia("(hover: hover)").matches) {
+          gsap.set(holo, { rotationY: -14, rotationX: 7, transformPerspective: 1400 });
+          const ry = gsap.quickTo(holo, "rotationY", { duration: 0.6, ease: "power3" });
+          const rx = gsap.quickTo(holo, "rotationX", { duration: 0.6, ease: "power3" });
+          wrap.addEventListener("pointermove", (e) => {
+            const r = wrap.getBoundingClientRect();
+            const nx = (e.clientX - r.left) / r.width - 0.5;
+            const ny = (e.clientY - r.top) / r.height - 0.5;
+            ry(-14 + nx * 22);
+            rx(7 - ny * 14);
+          });
+          wrap.addEventListener("pointerleave", () => {
+            ry(-14);
+            rx(7);
+          });
+        }
+
         // Staircase: blocks rise, climber hops up as you scroll
         const stairs = root.querySelector<HTMLElement>("[data-stairs]");
         if (stairs) {
@@ -214,7 +247,7 @@ export const RealWorkShowcase: React.FC = () => {
     });
 
     return () => mm.revert();
-  }, [setAperture]);
+  }, []);
 
   useEffect(() => {
     const strip = rootRef.current?.querySelector("[data-odo-strip]");
@@ -440,169 +473,185 @@ export const RealWorkShowcase: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right: lens + iris */}
+              {/* Right: holographic desk console */}
               <div className="lg:col-span-6 flex flex-col items-center">
-                <div className="relative w-full max-w-[470px] aspect-square">
-                  {/* Lens barrel */}
-                  <svg data-lens-ring viewBox="0 0 540 540" className="absolute inset-0 h-full w-full" aria-hidden="true">
-                    <defs>
-                      <path id="rwRing" d="M270,270 m-258,0 a258,258 0 1,1 516,0 a258,258 0 1,1 -516,0" />
-                    </defs>
-                    <circle cx="270" cy="270" r="266" fill="none" stroke="#B9B4FF" strokeOpacity="0.35" strokeWidth="1.5" />
-                    <circle cx="270" cy="270" r="246" fill="none" stroke="#3B31DE" strokeOpacity="0.55" strokeWidth="10" strokeDasharray="2 7" />
-                    <text fill="#B9B4FF" fontSize="12" fontWeight="700" fontFamily="JetBrains Mono, monospace" letterSpacing="4">
-                      <textPath href="#rwRing" textLength="1600" lengthAdjust="spacing">
-                        LIVE DESK ✦ PMS ✦ PERFORMANCE ✦ ERP DATA ✦ SOFTWARE QA ✦ LIVE DESK ✦ SHIP MANAGEMENT ✦
-                      </textPath>
-                    </text>
-                  </svg>
-
-                  {/* Aperture window */}
-                  <div className="absolute inset-[9%] overflow-hidden rounded-full bg-[#0B0B14] shadow-[0_0_80px_-10px_rgba(59,49,222,0.7)] border-2 border-[#B9B4FF]/30">
+                <div data-holo-wrap className="relative w-full max-w-[520px] py-4" style={{ perspective: "1400px" }}>
+                  <div data-holo-float className="relative">
+                    <div data-holo className="relative" style={{ transformStyle: "preserve-3d", transform: "rotateY(-14deg) rotateX(7deg)" }}>
+                      {/* neon border */}
+                      <div className="relative overflow-hidden rounded-[22px] p-[2px] shadow-[0_40px_90px_-30px_rgba(59,49,222,0.9)]">
+                        <div data-holo-border aria-hidden="true" className="absolute -inset-[60%] bg-[conic-gradient(from_0deg,#3B31DE,#B9B4FF,#FFD84D,#5CE1FF,#3B31DE)]" />
+                        <div data-screen className="relative aspect-[4/3.1] overflow-hidden rounded-[20px] bg-[#070814]">
                     {REAL_WORK_TRACKS.map((t, i) => (
-                      <div
-                        key={t.index}
-                        data-scene={i}
-                        className={`absolute inset-0 transition-opacity duration-300 ${i === idx ? "opacity-100" : "opacity-0 pointer-events-none"}`}
-                      >
-                        <img src={t.image} alt={t.title} className="absolute inset-0 h-full w-full object-cover" />
-                        <div className="absolute inset-0 bg-[#0B0B14]/70" />
-                        <div className="absolute inset-0 bg-gradient-to-tr from-[#3B31DE]/30 via-transparent to-transparent" />
+                              <div
+                                key={t.index}
+                                data-scene={i}
+                                        className={`absolute inset-0 ${i === idx ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+                              >
+                                <img src={t.image} alt={t.title} className="absolute inset-0 h-full w-full object-cover opacity-45 mix-blend-luminosity" />
+                                <div className="absolute inset-0 bg-gradient-to-b from-[#1E1880]/70 via-[#070814]/75 to-[#070814]/95" />
 
-                        {i === 0 && (
-                          <SceneWindow title="Planned Maintenance System">
-                            <div className="flex items-center justify-between">
-                              <span className="font-mono-tech text-[8.5px] uppercase tracking-wider text-[#8A8AA0]">Running hours</span>
-                              <span data-rh className="font-mono-tech text-sm font-bold text-white tabular-nums">14,800</span>
+                                {i === 0 && (
+                                  <SceneWindow title="Planned Maintenance System">
+                                    <div className="flex items-center justify-between">
+                                      <span className="font-mono-tech text-[8.5px] uppercase tracking-wider text-[#8A8AA0]">Running hours</span>
+                                      <span data-rh className="font-mono-tech text-sm font-bold text-white tabular-nums">14,800</span>
+                                    </div>
+                                    <div className="mt-2 space-y-2">
+                                      {PMS_JOBS.map((j, k) => (
+                                        <div key={j.name}>
+                                          <div className="flex items-center justify-between gap-2">
+                                            <span className="truncate text-[10px] font-semibold text-white">{j.name}</span>
+                                            <span className="shrink-0 rounded bg-white/10 px-1.5 py-px font-mono-tech text-[8px] text-[#B9B4FF]">{j.every}</span>
+                                            <span data-jstat className="shrink-0 rounded px-1.5 py-px font-mono-tech text-[8px] font-bold" style={{ background: "rgba(39,201,63,0.18)", color: "#6EE787" }}>OK</span>
+                                          </div>
+                                          <div className="mt-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                                            <div data-jbar className="h-full rounded-full bg-gradient-to-r from-[#3B31DE] to-[#B9B4FF]" style={{ width: `${PMS_JOBS[k].w}%` }} />
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </SceneWindow>
+                                )}
+
+                                {i === 1 && (
+                                  <SceneWindow title="Voyage & Emissions Analytics">
+                                    <svg viewBox="0 0 300 150" className="h-auto w-full">
+                                      {[30, 60, 90, 120].map((y) => (
+                                        <line key={y} x1="20" x2="290" y1={y} y2={y} stroke="rgba(255,255,255,0.07)" />
+                                      ))}
+                                      <line x1="20" y1="10" x2="20" y2="130" stroke="rgba(255,255,255,0.3)" />
+                                      <line x1="20" y1="130" x2="290" y2="130" stroke="rgba(255,255,255,0.3)" />
+                                      <path d="M20 124 C80 122 130 104 180 78 S250 36 288 24" fill="none" stroke="#8A8AA0" strokeWidth="1.6" strokeDasharray="4 4" />
+                                      <path
+                                        data-curve
+                                        pathLength={1}
+                                        strokeDasharray="1"
+                                        strokeDashoffset="1"
+                                        d="M20 124 C70 123 110 112 150 94 S186 70 204 54 L214 74 C236 58 262 46 288 38"
+                                        fill="none"
+                                        stroke="#B9B4FF"
+                                        strokeWidth="2.4"
+                                        strokeLinecap="round"
+                                      />
+                                      <circle data-ring-pulse cx="204" cy="54" r="8" fill="none" stroke="#FFD84D" strokeWidth="1.5" />
+                                      <circle data-anom cx="204" cy="54" r="4.5" fill="#FFD84D" />
+                                      <g data-anom-label opacity="0">
+                                        <rect x="212" y="26" width="62" height="14" rx="4" fill="#FFD84D" />
+                                        <text x="243" y="36" textAnchor="middle" fontSize="8" fontWeight="800" fill="#0B0B14" fontFamily="JetBrains Mono, monospace">ANOMALY</text>
+                                      </g>
+                                      <text x="22" y="143" fontSize="8" fill="#8A8AA0" fontFamily="JetBrains Mono, monospace">Knots vs. RPM</text>
+                                      <text x="288" y="143" textAnchor="end" fontSize="8" fill="#8A8AA0" fontFamily="JetBrains Mono, monospace">fuel MT/day</text>
+                                    </svg>
+                                    <div className="mt-1 flex gap-3 font-mono-tech text-[8px] text-[#8A8AA0]">
+                                      <span><i className="mr-1 inline-block h-[2px] w-3 align-middle border-t border-dashed border-[#8A8AA0]" />Sea-trial baseline</span>
+                                      <span><i className="mr-1 inline-block h-[2px] w-3 align-middle bg-[#B9B4FF]" />Real voyage logs</span>
+                                    </div>
+                                  </SceneWindow>
+                                )}
+
+                                {i === 2 && (
+                                  <SceneWindow title="ENTNT Shipping ERP Sync">
+                                    <div className="relative">
+                                      <div className="grid grid-cols-4 gap-1 pb-1 font-mono-tech text-[8px] uppercase tracking-wider text-[#B9B4FF]">
+                                        {["Machine", "Part", "Rule", "Person"].map((h) => (
+                                          <span key={h}>{h}</span>
+                                        ))}
+                                      </div>
+                                      <div className="space-y-1">
+                                        {ERP_ROWS.map((r, ri) => (
+                                          <div key={ri} data-erow className="grid grid-cols-4 gap-1">
+                                            {r.dirty.map((c, ci) => (
+                                              <span
+                                                key={ci}
+                                                data-cell
+                                                className="truncate rounded px-1.5 py-1 font-mono-tech text-[9px]"
+                                                style={{ background: "rgba(255,95,86,0.16)", color: "#FF9A92" }}
+                                              >
+                                                {c}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        ))}
+                                      </div>
+                                      <span data-scan aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-transparent via-[#B9B4FF]/35 to-transparent" />
+                                    </div>
+                                    <div className="mt-2 flex items-center gap-1.5 font-mono-tech text-[8.5px] text-[#B9B4FF]">
+                                      <Building2 className="h-3 w-3" /> Office ↔ Ship · <span data-sync className="text-white">Cleaning…</span>
+                                    </div>
+                                  </SceneWindow>
+                                )}
+
+                                {i === 3 && (
+                                  <SceneWindow title="Domain-driven software QA">
+                                    <div className="space-y-1.5 font-mono-tech text-[9.5px]">
+                                      {QA_LINES.map((l) => (
+                                        <div key={l.t} data-tline className="flex items-center justify-between gap-2 rounded px-1.5 py-1">
+                                          <span className="truncate text-white/85">▸ {l.t}</span>
+                                          <span
+                                            className="shrink-0 rounded px-1.5 py-px text-[8px] font-bold"
+                                            style={l.ok ? { background: "rgba(39,201,63,0.18)", color: "#6EE787" } : { background: "rgba(255,95,86,0.22)", color: "#FF8A82" }}
+                                          >
+                                            {l.ok ? "PASS" : "FAIL"}
+                                          </span>
+                                        </div>
+                                      ))}
+                                      <div data-tfinal className="flex items-center gap-1.5 pt-1 text-[#B9B4FF]">
+                                        <Wrench className="h-3 w-3" /> Edge case logged → sent to developers ✓
+                                      </div>
+                                    </div>
+                                  </SceneWindow>
+                                )}
+                              </div>
+                            ))}
+
+
+                          {/* holo grid + scanlines + static */}
+                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30" style={{ backgroundImage: "linear-gradient(rgba(185,180,255,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(185,180,255,0.12) 1px, transparent 1px)", backgroundSize: "26px 26px" }} />
+                          <div aria-hidden="true" className="pointer-events-none absolute inset-0 rw-scanlines" />
+                          <div data-noise aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 mix-blend-screen rw-noise" />
+                          <div data-scanbar aria-hidden="true" className="pointer-events-none absolute inset-x-0 h-[14%] opacity-0 bg-gradient-to-b from-transparent via-white/60 to-transparent" style={{ top: "-20%" }} />
+
+                          {/* HUD */}
+                          <div className="pointer-events-none absolute inset-0">
+                            {["left-3 top-3 border-l-2 border-t-2", "right-3 top-3 border-r-2 border-t-2", "left-3 bottom-3 border-l-2 border-b-2", "right-3 bottom-3 border-r-2 border-b-2"].map((c) => (
+                              <span key={c} className={`absolute h-5 w-5 border-[#B9B4FF] ${c}`} />
+                            ))}
+                            <div className="absolute inset-x-5 top-3.5 flex items-center justify-between gap-3 font-mono-tech text-[9px] uppercase tracking-[0.14em]">
+                              <span className="min-w-0 truncate text-[#B9B4FF]">Desk {track.index} · {track.diagramLabel}</span>
+                              <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-white/80">
+                                <span data-sig className="flex h-2.5 items-end gap-[2px]">
+                                  {[4, 7, 10].map((h) => (
+                                    <span key={h} className="w-[3px] rounded-sm bg-[#6EE787]" style={{ height: h }} />
+                                  ))}
+                                </span>
+                                <span className="flex items-center gap-1"><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#FF5F56]" /> Live</span>
+                                <span className="tabular-nums text-white/60">{clock} UTC</span>
+                              </span>
                             </div>
-                            <div className="mt-2 space-y-2">
-                              {PMS_JOBS.map((j, k) => (
-                                <div key={j.name}>
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="truncate text-[10px] font-semibold text-white">{j.name}</span>
-                                    <span className="shrink-0 rounded bg-white/10 px-1.5 py-px font-mono-tech text-[8px] text-[#B9B4FF]">{j.every}</span>
-                                    <span data-jstat className="shrink-0 rounded px-1.5 py-px font-mono-tech text-[8px] font-bold" style={{ background: "rgba(39,201,63,0.18)", color: "#6EE787" }}>OK</span>
-                                  </div>
-                                  <div className="mt-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                                    <div data-jbar className="h-full rounded-full bg-gradient-to-r from-[#3B31DE] to-[#B9B4FF]" style={{ width: `${PMS_JOBS[k].w}%` }} />
-                                  </div>
+                            <div className="absolute inset-x-5 bottom-3.5 grid grid-cols-3 gap-2 font-mono-tech text-[8.5px]">
+                              {track.metrics.map((m) => (
+                                <div key={m.label} className="truncate">
+                                  <span className="block uppercase tracking-wider text-white/40">{m.label}</span>
+                                  <span className="block truncate text-[#FFD84D]">{m.value}</span>
                                 </div>
                               ))}
                             </div>
-                          </SceneWindow>
-                        )}
-
-                        {i === 1 && (
-                          <SceneWindow title="Voyage & Emissions Analytics">
-                            <svg viewBox="0 0 300 150" className="h-auto w-full">
-                              {[30, 60, 90, 120].map((y) => (
-                                <line key={y} x1="20" x2="290" y1={y} y2={y} stroke="rgba(255,255,255,0.07)" />
-                              ))}
-                              <line x1="20" y1="10" x2="20" y2="130" stroke="rgba(255,255,255,0.3)" />
-                              <line x1="20" y1="130" x2="290" y2="130" stroke="rgba(255,255,255,0.3)" />
-                              <path d="M20 124 C80 122 130 104 180 78 S250 36 288 24" fill="none" stroke="#8A8AA0" strokeWidth="1.6" strokeDasharray="4 4" />
-                              <path
-                                data-curve
-                                pathLength={1}
-                                strokeDasharray="1"
-                                strokeDashoffset="1"
-                                d="M20 124 C70 123 110 112 150 94 S186 70 204 54 L214 74 C236 58 262 46 288 38"
-                                fill="none"
-                                stroke="#B9B4FF"
-                                strokeWidth="2.4"
-                                strokeLinecap="round"
-                              />
-                              <circle data-ring-pulse cx="204" cy="54" r="8" fill="none" stroke="#FFD84D" strokeWidth="1.5" />
-                              <circle data-anom cx="204" cy="54" r="4.5" fill="#FFD84D" />
-                              <g data-anom-label opacity="0">
-                                <rect x="212" y="26" width="62" height="14" rx="4" fill="#FFD84D" />
-                                <text x="243" y="36" textAnchor="middle" fontSize="8" fontWeight="800" fill="#0B0B14" fontFamily="JetBrains Mono, monospace">ANOMALY</text>
-                              </g>
-                              <text x="22" y="143" fontSize="8" fill="#8A8AA0" fontFamily="JetBrains Mono, monospace">Knots vs. RPM</text>
-                              <text x="288" y="143" textAnchor="end" fontSize="8" fill="#8A8AA0" fontFamily="JetBrains Mono, monospace">fuel MT/day</text>
-                            </svg>
-                            <div className="mt-1 flex gap-3 font-mono-tech text-[8px] text-[#8A8AA0]">
-                              <span><i className="mr-1 inline-block h-[2px] w-3 align-middle border-t border-dashed border-[#8A8AA0]" />Sea-trial baseline</span>
-                              <span><i className="mr-1 inline-block h-[2px] w-3 align-middle bg-[#B9B4FF]" />Real voyage logs</span>
-                            </div>
-                          </SceneWindow>
-                        )}
-
-                        {i === 2 && (
-                          <SceneWindow title="ENTNT Shipping ERP Sync">
-                            <div className="relative">
-                              <div className="grid grid-cols-4 gap-1 pb-1 font-mono-tech text-[8px] uppercase tracking-wider text-[#B9B4FF]">
-                                {["Machine", "Part", "Rule", "Person"].map((h) => (
-                                  <span key={h}>{h}</span>
-                                ))}
-                              </div>
-                              <div className="space-y-1">
-                                {ERP_ROWS.map((r, ri) => (
-                                  <div key={ri} data-erow className="grid grid-cols-4 gap-1">
-                                    {r.dirty.map((c, ci) => (
-                                      <span
-                                        key={ci}
-                                        data-cell
-                                        className="truncate rounded px-1.5 py-1 font-mono-tech text-[9px]"
-                                        style={{ background: "rgba(255,95,86,0.16)", color: "#FF9A92" }}
-                                      >
-                                        {c}
-                                      </span>
-                                    ))}
-                                  </div>
-                                ))}
-                              </div>
-                              <span data-scan aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-transparent via-[#B9B4FF]/35 to-transparent" />
-                            </div>
-                            <div className="mt-2 flex items-center gap-1.5 font-mono-tech text-[8.5px] text-[#B9B4FF]">
-                              <Building2 className="h-3 w-3" /> Office ↔ Ship · <span data-sync className="text-white">Cleaning…</span>
-                            </div>
-                          </SceneWindow>
-                        )}
-
-                        {i === 3 && (
-                          <SceneWindow title="Domain-driven software QA">
-                            <div className="space-y-1.5 font-mono-tech text-[9.5px]">
-                              {QA_LINES.map((l) => (
-                                <div key={l.t} data-tline className="flex items-center justify-between gap-2 rounded px-1.5 py-1">
-                                  <span className="truncate text-white/85">▸ {l.t}</span>
-                                  <span
-                                    className="shrink-0 rounded px-1.5 py-px text-[8px] font-bold"
-                                    style={l.ok ? { background: "rgba(39,201,63,0.18)", color: "#6EE787" } : { background: "rgba(255,95,86,0.22)", color: "#FF8A82" }}
-                                  >
-                                    {l.ok ? "PASS" : "FAIL"}
-                                  </span>
-                                </div>
-                              ))}
-                              <div data-tfinal className="flex items-center gap-1.5 pt-1 text-[#B9B4FF]">
-                                <Wrench className="h-3 w-3" /> Edge case logged → sent to developers ✓
-                              </div>
-                            </div>
-                          </SceneWindow>
-                        )}
+                          </div>
+                        </div>
                       </div>
-                    ))}
 
-                    {/* Aperture blades */}
-                    <svg viewBox="0 0 540 540" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
-                      <defs>
-                        <linearGradient id="rwBlade" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor="#2A2C48" />
-                          <stop offset="100%" stopColor="#0D0E1A" />
-                        </linearGradient>
-                      </defs>
-                      <g data-blades>
-                        {BLADES.map((b) => (
-                          <g key={b} transform={`rotate(${b * 60} 270 270)`}>
-                            <g data-blade>
-                              <polygon points="270,270 147,-68 538,29" fill="url(#rwBlade)" stroke="#B9B4FF" strokeOpacity="0.45" strokeWidth="1.2" />
-                              <line x1="270" y1="270" x2="147" y2="-68" stroke="#fff" strokeOpacity="0.12" />
-                            </g>
-                          </g>
-                        ))}
-                      </g>
-                    </svg>
-                    <div data-flash className="pointer-events-none absolute inset-0 bg-white" style={{ opacity: 0 }} />
+                      {/* floating holographic tags in depth */}
+                      <div data-tag className="absolute -left-6 top-[14%] hidden sm:block rounded-lg border border-[#5CE1FF]/50 bg-[#070814]/85 px-2.5 py-1.5 font-mono-tech text-[9.5px] text-[#5CE1FF] shadow-[0_0_24px_-4px_rgba(92,225,255,0.7)] backdrop-blur" style={{ transform: "translateZ(70px)" }}>
+                        {track.tagline.split(" · ")[0]}
+                      </div>
+                      <div data-tag className="absolute -right-5 top-[44%] hidden sm:block rounded-lg border border-[#FFD84D]/50 bg-[#070814]/85 px-2.5 py-1.5 font-mono-tech text-[9.5px] text-[#FFD84D] shadow-[0_0_24px_-4px_rgba(255,216,77,0.7)] backdrop-blur" style={{ transform: "translateZ(110px)" }}>
+                        {track.tagline.split(" · ")[1] ?? track.title}
+                      </div>
+                      <div data-tag className="absolute -left-4 bottom-[10%] hidden sm:block rounded-lg border border-[#B9B4FF]/50 bg-[#070814]/85 px-2.5 py-1.5 font-mono-tech text-[9.5px] text-[#B9B4FF] shadow-[0_0_24px_-4px_rgba(185,180,255,0.7)] backdrop-blur" style={{ transform: "translateZ(50px)" }}>
+                        [{track.index}] {track.title}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
