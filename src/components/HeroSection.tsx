@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, CheckCircle2, Sparkles, Play, Lock, BookOpen, LayoutDashboard, Bot, Ship, Award } from "lucide-react";
+import { ArrowRight, CheckCircle2, Play } from "lucide-react";
+import { HeroMacbookScreen } from "./HeroMacbookScreen";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -28,7 +29,6 @@ const HIGHLIGHTS = [
 ];
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenVideoModal }) => {
-  const [activeTab, setActiveTab] = useState<"route" | "curriculum">("route");
   const sectionRef = useRef<HTMLElement>(null);
   const laptopAssemblyRef = useRef<HTMLDivElement>(null);
   const lidRef = useRef<HTMLDivElement>(null);
@@ -326,7 +326,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenVideoModal }) =>
               {/* 3D Assembly Pivot */}
               <div
                 ref={laptopAssemblyRef}
-                className="relative w-full aspect-[4/3] sm:aspect-[16/10.5] will-change-transform"
+                className="relative w-full will-change-transform"
                 style={{ transformStyle: "preserve-3d" }}
               >
                 {/* ================= LOWER ALUMINUM KEYBOARD DECK (Fixed at Hinge, +75deg toward viewer) ================= */}
@@ -434,9 +434,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenVideoModal }) =>
                     </div>
                   </div>
 
-                  {/* ---------- FRONT RETINA DISPLAY + MACOS BROWSER WINDOW ---------- */}
+                  {/* ---------- FRONT RETINA DISPLAY + REAL MACOS SCREEN ---------- */}
                   <div
-                    className="absolute inset-0 rounded-[18px] sm:rounded-[22px] p-[6px] sm:p-[9px] bg-gradient-to-b from-[#3B3D54] via-[#1B1C2B] to-[#0E0F18] border border-white/15 shadow-2xl shadow-black/80"
+                    className="relative w-full rounded-[18px] sm:rounded-[22px] pt-[14px] sm:pt-[18px] px-[7px] sm:px-[9px] pb-[7px] sm:pb-[9px] bg-gradient-to-b from-[#3B3D54] via-[#1B1C2B] to-[#0E0F18] border border-white/15 shadow-2xl shadow-black/80"
                     style={{
                       backfaceVisibility: "hidden",
                       WebkitBackfaceVisibility: "hidden",
@@ -446,276 +446,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenVideoModal }) =>
                     {/* MacBook Top Notch + Camera Lens */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute top-[6px] sm:top-[9px] left-1/2 -translate-x-1/2 z-30 h-[11px] sm:h-[13px] w-[54px] sm:w-[68px] rounded-b-lg bg-[#05050A] flex items-center justify-center border-x border-b border-white/10"
+                      className="pointer-events-none absolute top-[2px] sm:top-[3px] left-1/2 -translate-x-1/2 z-30 h-[12px] sm:h-[15px] w-[62px] sm:w-[76px] rounded-b-lg bg-[#05050A] flex items-center justify-center gap-1.5 border-x border-b border-white/10"
                     >
                       <span className="h-1.5 w-1.5 rounded-full bg-[#1C2A44] ring-1 ring-[#3B31DE]/50" />
+                      <span className="h-1 w-1 rounded-full bg-[#27C93F]/75" />
                     </div>
 
-                    {/* Inner OLED Screen Canvas */}
-                    <div className="relative h-full w-full rounded-[11px] sm:rounded-[13px] overflow-hidden bg-[#0B0B14] border border-white/10 flex flex-col">
-                      {/* Slim Compact macOS Browser Tab Bar */}
-                      <div className="relative z-20 flex items-center justify-between gap-2 bg-[#141524] border-b border-[#2A2A40] px-2.5 sm:px-3.5 h-8 sm:h-9 shrink-0">
-                        {/* macOS Traffic Lights */}
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F56]" />
-                          <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]" />
-                          <span className="h-2.5 w-2.5 rounded-full bg-[#27C93F]" />
-                        </div>
-
-                        {/* Interactive Browser Tabs */}
-                        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 max-w-[330px] pl-1">
-                          <button
-                            type="button"
-                            onClick={() => setActiveTab("route")}
-                            className={`group flex items-center gap-1.5 rounded-md px-2 sm:px-2.5 py-1 text-[10px] sm:text-[11px] font-medium truncate transition-colors ${
-                              activeTab === "route"
-                                ? "bg-[#23253E] text-white border border-[#B9B4FF]/25 shadow-sm"
-                                : "text-[#8A8AA0] hover:text-white hover:bg-white/5"
-                            }`}
-                          >
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#27C93F] shrink-0" />
-                            <span className="truncate">Dashboard · Cadet View</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setActiveTab("curriculum")}
-                            className={`hidden sm:flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium truncate transition-colors ${
-                              activeTab === "curriculum"
-                                ? "bg-[#23253E] text-white border border-[#B9B4FF]/25 shadow-sm"
-                                : "text-[#8A8AA0] hover:text-white hover:bg-white/5"
-                            }`}
-                          >
-                            <BookOpen className="h-3 w-3 text-[#B9B4FF] shrink-0" />
-                            <span className="truncate">26 Parts · Syllabus</span>
-                          </button>
-                        </div>
-
-                        {/* Compact Address Pill */}
-                        <div className="hidden md:flex items-center gap-1 rounded-md bg-[#0B0B14]/80 border border-[#2A2A40] px-2 py-0.5 text-[10px] font-mono-tech text-[#8A8AA0] shrink-0">
-                          <Lock className="h-2.5 w-2.5 text-[#B9B4FF]" />
-                          <span>entnt.in/fleet</span>
-                        </div>
-                      </div>
-
-                      {/* Browser Viewport Area */}
-                      <div className="relative flex-1 w-full overflow-hidden">
-                        {activeTab === "route" ? (
-                          <div className="flex h-full w-full bg-[#0B0B14]">
-                            {/* Sidebar */}
-                            <aside className="hidden sm:flex w-[104px] shrink-0 flex-col gap-0.5 border-r border-[#1E1F33] bg-[#0F1020] p-2">
-                              <div className="flex items-center gap-1.5 px-1.5 py-1 mb-1">
-                                <img src="/entntlogo.svg" alt="" className="h-3.5 w-3.5 brightness-0 invert" />
-                                <span className="font-display font-bold text-[10px] tracking-[0.16em] text-white">ENTNT</span>
-                              </div>
-                              {[
-                                { i: LayoutDashboard, l: "Dashboard", on: true },
-                                { i: BookOpen, l: "Curriculum" },
-                                { i: Bot, l: "AI Tutor" },
-                                { i: Ship, l: "Fleet" },
-                                { i: Award, l: "Certificate" },
-                              ].map(({ i: Icon, l, on }) => (
-                                <div
-                                  key={l}
-                                  className={`flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[9.5px] font-medium ${
-                                    on ? "bg-[#3B31DE]/25 text-white" : "text-[#8A8AA0]"
-                                  }`}
-                                >
-                                  <Icon className={`h-3 w-3 ${on ? "text-[#B9B4FF]" : ""}`} />
-                                  {l}
-                                </div>
-                              ))}
-                              <div className="mt-auto rounded-lg border border-[#2A2A40] bg-[#15162A] p-1.5">
-                                <div className="text-[8.5px] text-[#8A8AA0]">Stipend track</div>
-                                <div className="font-display font-bold text-[10px] text-white">Top 10%</div>
-                                <div className="mt-1 h-1 rounded-full bg-[#23253E]">
-                                  <div className="h-1 w-[78%] rounded-full bg-gradient-to-r from-[#3B31DE] to-[#B9B4FF]" />
-                                </div>
-                              </div>
-                            </aside>
-
-                            {/* Main */}
-                            <div className="flex min-w-0 flex-1 flex-col gap-2 p-2.5 sm:p-3">
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="min-w-0">
-                                  <div className="font-display font-bold text-[11px] sm:text-[13px] text-white truncate">
-                                    Welcome back, Cadet
-                                  </div>
-                                  <div className="text-[8.5px] sm:text-[9.5px] text-[#8A8AA0] truncate">
-                                    Part 9 · Chartering &amp; Voyage Basics
-                                  </div>
-                                </div>
-                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#27C93F]/30 bg-[#27C93F]/10 px-1.5 py-0.5 text-[8.5px] font-medium text-[#6EE787]">
-                                  <span className="h-1 w-1 rounded-full bg-[#27C93F] animate-pulse" />
-                                  AI Tutor online
-                                </span>
-                              </div>
-
-                              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                                {[
-                                  { l: "Course progress", v: "68%", d: "+12% this week", bar: 68 },
-                                  { l: "Topics done", v: "198", d: "of 291 topics", bar: 68 },
-                                  { l: "Learning streak", v: "21d", d: "Personal best", bar: 85 },
-                                ].map((c) => (
-                                  <div key={c.l} className="rounded-lg border border-[#23253E] bg-[#12132A] p-1.5 sm:p-2">
-                                    <div className="text-[8px] sm:text-[9px] text-[#8A8AA0] truncate">{c.l}</div>
-                                    <div className="font-display font-extrabold text-[13px] sm:text-[17px] leading-tight text-white">
-                                      {c.v}
-                                    </div>
-                                    <div className="text-[8px] sm:text-[8.5px] text-[#6EE787] truncate">{c.d}</div>
-                                    <div className="mt-1 h-[3px] rounded-full bg-[#23253E]">
-                                      <div
-                                        className="h-[3px] rounded-full bg-gradient-to-r from-[#3B31DE] to-[#B9B4FF]"
-                                        style={{ width: `${c.bar}%` }}
-                                      />
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-
-                              <div className="grid min-h-0 flex-1 grid-cols-5 gap-1.5 sm:gap-2">
-                                {/* Weekly activity chart */}
-                                <div className="col-span-3 flex min-h-0 flex-col rounded-lg border border-[#23253E] bg-[#12132A] p-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[9px] sm:text-[10px] font-semibold text-white">Weekly learning</span>
-                                    <span className="font-mono-tech text-[8px] text-[#B9B4FF]">12.4 hrs</span>
-                                  </div>
-                                  <svg viewBox="0 0 240 80" preserveAspectRatio="none" className="mt-1 min-h-0 w-full flex-1">
-                                    <defs>
-                                      <linearGradient id="heroAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#6C63FF" stopOpacity="0.55" />
-                                        <stop offset="100%" stopColor="#3B31DE" stopOpacity="0" />
-                                      </linearGradient>
-                                    </defs>
-                                    {[20, 40, 60].map((y) => (
-                                      <line key={y} x1="0" x2="240" y1={y} y2={y} stroke="#23253E" strokeDasharray="3 4" />
-                                    ))}
-                                    <path
-                                      d="M0 62 C20 56, 32 48, 48 50 C68 52, 78 34, 96 32 C116 30, 126 44, 144 38 C164 32, 176 14, 196 16 C214 18, 226 8, 240 6 L240 80 L0 80 Z"
-                                      fill="url(#heroAreaGrad)"
-                                    />
-                                    <path
-                                      d="M0 62 C20 56, 32 48, 48 50 C68 52, 78 34, 96 32 C116 30, 126 44, 144 38 C164 32, 176 14, 196 16 C214 18, 226 8, 240 6"
-                                      fill="none"
-                                      stroke="#B9B4FF"
-                                      strokeWidth="1.8"
-                                      strokeLinecap="round"
-                                      vectorEffect="non-scaling-stroke"
-                                    />
-                                  </svg>
-                                  <div className="mt-0.5 flex justify-between font-mono-tech text-[7.5px] text-[#6B6B85]">
-                                    {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-                                      <span key={i}>{d}</span>
-                                    ))}
-                                  </div>
-                                </div>
-
-                                {/* Live route card */}
-                                <div className="relative col-span-2 min-h-0 overflow-hidden rounded-lg border border-[#23253E]">
-                                  <img
-                                    src="/images/hero-vessel.jpg"
-                                    alt="Container vessel cruising across deep ocean"
-                                    className="absolute inset-0 h-full w-full object-cover"
-                                  />
-                                  <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B14] via-[#0B0B14]/40 to-[#0B0B14]/20" />
-                                  <svg viewBox="0 0 120 80" className="absolute inset-0 h-full w-full" aria-hidden="true">
-                                    <path
-                                      id="heroMiniRoute"
-                                      d="M12 58 C30 30, 54 44, 72 28 C86 16, 100 20, 110 12"
-                                      fill="none"
-                                      stroke="#B9B4FF"
-                                      strokeWidth="1.6"
-                                      strokeLinecap="round"
-                                      strokeDasharray="3 3"
-                                      className="animate-route-flow"
-                                    />
-                                    <circle r="2.8" fill="#fff">
-                                      <animateMotion dur="6s" repeatCount="indefinite" path="M12 58 C30 30, 54 44, 72 28 C86 16, 100 20, 110 12" />
-                                    </circle>
-                                    <circle cx="12" cy="58" r="2" fill="#B9B4FF" />
-                                    <circle cx="110" cy="12" r="2.4" fill="#3B31DE" stroke="#fff" strokeWidth="0.8" />
-                                  </svg>
-                                  <div className="absolute bottom-1.5 left-2 right-2">
-                                    <div className="font-display font-bold text-[10px] sm:text-[11px] text-white">Vietnam → Rotterdam</div>
-                                    <div className="text-[8px] text-[#B9B4FF]/80">via Suez Canal · 18 days</div>
-                                  </div>
-                                </div>
-                              </div>
-
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="h-full w-full bg-[#0B0B14] p-3 sm:p-4 flex flex-col gap-2.5">
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <span className="font-mono-tech text-[8.5px] uppercase tracking-[0.14em] text-[#B9B4FF]">
-                                  Curriculum Architecture
-                                </span>
-                                <h3 className="mt-0.5 font-display font-bold text-sm sm:text-lg text-white">
-                                  5 Sections · 26 Parts · 291 Topics
-                                </h3>
-                                <p className="text-[9px] sm:text-[10.5px] text-[#8A8AA0]">
-                                  From vessel anatomy to technical ship management.
-                                </p>
-                              </div>
-                              <a
-                                href="#curriculum"
-                                className="shrink-0 rounded-md bg-[#3B31DE] px-2 py-1 text-[9px] sm:text-[10px] font-semibold text-white"
-                              >
-                                Open index →
-                              </a>
-                            </div>
-
-                            <div className="flex-1 min-h-0 flex flex-col justify-between gap-1">
-                              {[
-                                { n: "01", title: "Start Here", count: "2 Parts · 15 Topics", w: 8 },
-                                { n: "02", title: "The Ship", count: "5 Parts · 80 Topics", w: 36 },
-                                { n: "03", title: "The Industry", count: "6 Parts · 86 Topics", w: 66 },
-                                { n: "04", title: "Ship Management", count: "11 Parts · 97 Topics", w: 100 },
-                                { n: "05", title: "Paths & Practice", count: "2 Parts · 13 Topics", w: 22 },
-                              ].map((s) => (
-                                <a
-                                  key={s.n}
-                                  href="#curriculum"
-                                  className="flex items-center gap-2 rounded-lg border border-[#23253E] bg-[#12132A] px-2 py-1.5 hover:border-[#B9B4FF]/50 transition-colors"
-                                >
-                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#3B31DE]/25 font-mono-tech text-[9px] text-[#B9B4FF]">
-                                    {s.n}
-                                  </span>
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex items-baseline justify-between gap-2">
-                                      <span className="truncate font-display font-semibold text-[10px] sm:text-[11px] text-white">
-                                        {s.title}
-                                      </span>
-                                      <span className="shrink-0 text-[8.5px] text-[#8A8AA0]">{s.count}</span>
-                                    </div>
-                                    <div className="mt-1 h-[3px] rounded-full bg-[#23253E]">
-                                      <div
-                                        className="h-[3px] rounded-full bg-gradient-to-r from-[#3B31DE] to-[#B9B4FF]"
-                                        style={{ width: `${s.w}%` }}
-                                      />
-                                    </div>
-                                  </div>
-                                </a>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Subtle Display Anti-Glare Diagonal Highlight */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.03] to-white/[0.06]"
-                        />
-
-                        {/* Auto-Sleep Screen Dim Overlay during Lid Closure */}
-                        <div
-                          ref={screenDimRef}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 bg-[#05050A] opacity-0"
-                        />
-                      </div>
-                    </div>
+                    {/* Inner Real macOS Retina Screen (Tabs, Windows, Dock & Automated Cursor Demo) */}
+                    <HeroMacbookScreen screenDimRef={screenDimRef} />
                   </div>
                 </div>
               </div>
