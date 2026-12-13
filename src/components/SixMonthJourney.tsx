@@ -44,10 +44,10 @@ const EARN = [
   { v: 1200, t: "PPO $1,200/mo" },
 ];
 
-const WHEEL_STEP = 60;
-const WHEEL_MAX = WHEEL_STEP * 5;
-
-const HANDLES = Array.from({ length: 6 }).map((_, i) => ({ i, a: (i * 60 * Math.PI) / 180 }));
+// A real 8-spoke wooden helm: six handles are the months, the last two are spare spokes.
+// Handles sit counter-clockwise from the pointer so the wheel turns clockwise (left -> right across the top).
+const WHEEL_STEP = 45;
+const HANDLES = Array.from({ length: 8 }).map((_, i) => ({ i, a: (-i * WHEEL_STEP * Math.PI) / 180 }));
 const pol = (r: number, a: number) => ({ x: 300 + r * Math.cos(a), y: 300 + r * Math.sin(a) });
 
 export const SixMonthJourney: React.FC = () => {
@@ -73,17 +73,17 @@ export const SixMonthJourney: React.FC = () => {
     if (wheel) gsap.set(wheel, { rotation: a, svgOrigin: "300 300" });
     root.querySelectorAll<SVGTextElement>("[data-lbl]").forEach((el) => {
       const i = Number(el.dataset.lbl);
-      const p = pol(278, (i * 60 * Math.PI) / 180);
+      const p = pol(262, (-i * WHEEL_STEP * Math.PI) / 180);
       gsap.set(el, { rotation: -a, svgOrigin: `${p.x} ${p.y}` });
-      const d = Math.abs(a + i * WHEEL_STEP);
-      const k = Math.max(0, 1 - d / WHEEL_STEP);
-      el.style.opacity = String(0.35 + 0.65 * k);
-      el.style.fill = k > 0.6 ? YELLOW : "#B9B4FF";
+      const k = Math.max(0, 1 - Math.abs(a - i * WHEEL_STEP) / WHEEL_STEP);
+      el.style.opacity = String((i > 5 ? 0.25 : 0.45) + 0.55 * k);
+      el.style.fill = k > 0.6 && i < 6 ? YELLOW : "#B9B4FF";
     });
     root.querySelectorAll<SVGGElement>("[data-handle]").forEach((el) => {
       const i = Number(el.dataset.handle);
-      const k = Math.max(0, 1 - Math.abs(a + i * WHEEL_STEP) / WHEEL_STEP);
-      el.style.opacity = String(0.55 + 0.45 * k);
+      const k = Math.max(0, 1 - Math.abs(a - i * WHEEL_STEP) / WHEEL_STEP);
+      const knob = el.querySelector<SVGElement>("[data-knob]");
+      if (knob) knob.style.fill = k > 0.7 && i < 6 ? "#FFD84D" : "";
     });
   }, []);
 
@@ -91,7 +91,7 @@ export const SixMonthJourney: React.FC = () => {
   const posRef = useRef({ p: 0 });
   const syncPos = useCallback(() => {
     const p = posRef.current.p;
-    rotRef.current.a = -p * WHEEL_STEP;
+    rotRef.current.a = p * WHEEL_STEP;
     applyRot();
     const idx = Math.max(0, Math.min(5, Math.round(p)));
     setActiveIndex((c) => (c === idx ? c : idx));
@@ -107,7 +107,13 @@ export const SixMonthJourney: React.FC = () => {
     [syncPos]
   );
 
-  const goTo = useCallback((i: number) => driveTo(Math.round(i), 0.75, "back.out(1.2)"), [driveTo]);
+  const goTo = useCallback(
+    (i: number) => {
+      setTouched(true);
+      driveTo(Math.round(i), 0.75, "back.out(1.2)");
+    },
+    [driveTo]
+  );
 
   // Coin burst (when Month 3 "Paid Starts" lands)
   const burst = useCallback(() => {
@@ -210,6 +216,19 @@ export const SixMonthJourney: React.FC = () => {
     return () => mm.revert();
   }, [applyRot]);
 
+  // The helm turns itself, left -> right (clockwise), until someone takes the wheel
+  const hoverRef = useRef(false);
+  useEffect(() => {
+    if (touched || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const iv = setInterval(() => {
+      if (hoverRef.current) return;
+      const cur = Math.round(posRef.current.p);
+      if (cur >= 5) driveTo(0, 1.4, "power2.inOut");
+      else driveTo(cur + 1, 1, "power2.inOut");
+    }, 4200);
+    return () => clearInterval(iv);
+  }, [touched, driveTo]);
+
   // Turn the helm with horizontal scroll (trackpad / shift+wheel), drag / swipe, or arrow keys.
   // Plain vertical scrolling is left alone, so the page always scrolls normally.
   useEffect(() => {
@@ -219,6 +238,10 @@ export const SixMonthJourney: React.FC = () => {
     let target: number | null = null;
     let snapTimer: ReturnType<typeof setTimeout> | undefined;
     const touch = () => setTouched(true);
+    const enter = () => (hoverRef.current = true);
+    const leave = () => (hoverRef.current = false);
+    stage.addEventListener("pointerenter", enter);
+    stage.addEventListener("pointerleave", leave);
 
     const onWheel = (e: WheelEvent) => {
       const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
@@ -252,7 +275,7 @@ export const SixMonthJourney: React.FC = () => {
     };
     const move = (e: PointerEvent) => {
       if (!dragging) return;
-      posRef.current.p = Math.max(-0.25, Math.min(5.25, startP - (e.clientX - startX) / 150));
+      posRef.current.p = Math.max(-0.25, Math.min(5.25, startP + (e.clientX - startX) / 150));
       syncPos();
     };
     const up = () => {
@@ -281,6 +304,8 @@ export const SixMonthJourney: React.FC = () => {
 
     return () => {
       clearTimeout(snapTimer);
+      stage.removeEventListener("pointerenter", enter);
+      stage.removeEventListener("pointerleave", leave);
       stage.removeEventListener("wheel", onWheel);
       stage.removeEventListener("keydown", key);
       area?.removeEventListener("pointerdown", down);
@@ -410,79 +435,128 @@ export const SixMonthJourney: React.FC = () => {
             <div className="relative flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center min-h-0">
               {/* Helm wheel */}
               <div className="lg:col-span-5 relative flex justify-center">
-                <div data-wheel-area className="relative w-full max-w-[520px] cursor-grab select-none" style={{ touchAction: "pan-y" }}>
-                  <div aria-hidden="true" className="pointer-events-none absolute inset-[8%] rounded-full bg-[#FFD84D]/10 blur-3xl" />
-                  <svg viewBox="14 14 636 574" className="relative w-full h-auto overflow-visible" aria-label="Ship's helm month selector">
+                <div data-wheel-area className="relative w-full max-w-[490px] cursor-grab select-none" style={{ touchAction: "pan-y" }}>
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-[12%] rounded-full bg-[#FFD84D]/10 blur-3xl" />
+                  <svg viewBox="12 14 636 572" className="relative w-full h-auto overflow-visible drop-shadow-[0_18px_26px_rgba(0,0,0,0.55)]" aria-label="Ship's helm month selector">
                     <defs>
-                      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#FFF1A8" />
-                        <stop offset="45%" stopColor="#FFD84D" />
-                        <stop offset="100%" stopColor="#B8860B" />
+                      <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#C98F57" />
+                        <stop offset="45%" stopColor="#8B5428" />
+                        <stop offset="100%" stopColor="#4A2812" />
                       </linearGradient>
-                      <radialGradient id="brassHub" cx="35%" cy="30%" r="80%">
-                        <stop offset="0%" stopColor="#FFF4B8" />
-                        <stop offset="55%" stopColor="#FFD84D" />
-                        <stop offset="100%" stopColor="#9A7000" />
+                      <linearGradient id="woodLight" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#D9A066" />
+                        <stop offset="55%" stopColor="#9A6032" />
+                        <stop offset="100%" stopColor="#5A3216" />
+                      </linearGradient>
+                      <radialGradient id="woodHub" cx="38%" cy="32%" r="80%">
+                        <stop offset="0%" stopColor="#B97B45" />
+                        <stop offset="60%" stopColor="#744020" />
+                        <stop offset="100%" stopColor="#3C2010" />
+                      </radialGradient>
+                      <radialGradient id="brassStud" cx="35%" cy="30%" r="75%">
+                        <stop offset="0%" stopColor="#FFF1A8" />
+                        <stop offset="60%" stopColor="#E0A800" />
+                        <stop offset="100%" stopColor="#8A6A00" />
                       </radialGradient>
                     </defs>
 
-                    {/* Fixed pointer */}
-                    <g>
-                      <polygon points="640,300 604,282 604,318" fill="#FFD84D" />
-                      <circle cx="604" cy="300" r="0" />
-                    </g>
+                    {/* Fixed pointer cleanly outside active M0x label */}
+                    <polygon points="598,300 628,285 628,315" fill="#FFD84D" />
 
                     <g data-wheel>
-                      <circle cx="300" cy="300" r="190" fill="rgba(11,11,20,0.55)" stroke="url(#brass)" strokeWidth="18" />
-                      <circle cx="300" cy="300" r="160" fill="none" stroke="#FFD84D" strokeOpacity="0.35" strokeWidth="3" />
-                      <circle cx="300" cy="300" r="120" fill="none" stroke="#FFD84D" strokeOpacity="0.15" strokeWidth="1.5" strokeDasharray="3 8" />
-                      {HANDLES.map(({ i, a }) => {
-                        const s = pol(46, a);
-                        const r1 = pol(190, a);
-                        const r2 = pol(244, a);
-                        const cap = pol(248, a);
+                      {/* Scaled wooden helm so spoke handles stay cleanly inside M01-M06 orbit */}
+                      <g transform="translate(300 300) scale(0.74) translate(-300 -300)">
+                      {/* shadow disc visible through the open wheel */}
+                      <circle cx="300" cy="300" r="176" fill="rgba(8,6,12,0.45)" />
+
+                      {/* rim: outer + inner felloe rings */}
+                      <circle cx="300" cy="300" r="196" fill="none" stroke="url(#wood)" strokeWidth="24" />
+                      <circle cx="300" cy="300" r="207" fill="none" stroke="#E2B078" strokeOpacity="0.35" strokeWidth="1.5" />
+                      <circle cx="300" cy="300" r="185" fill="none" stroke="#2E170A" strokeOpacity="0.8" strokeWidth="2" />
+                      <circle cx="300" cy="300" r="170" fill="none" stroke="url(#woodLight)" strokeWidth="13" />
+                      <circle cx="300" cy="300" r="163" fill="none" stroke="#2E170A" strokeOpacity="0.7" strokeWidth="1.5" />
+                      {/* wood grain on the rim */}
+                      {[190, 200].map((r) => (
+                        <circle key={r} cx="300" cy="300" r={r} fill="none" stroke="#2E170A" strokeOpacity="0.28" strokeWidth="0.8" strokeDasharray="38 14 9 22" />
+                      ))}
+
+                      {/* carved plates + brass studs between the spokes */}
+                      {Array.from({ length: 8 }).map((_, k) => {
+                        const mid = -(k * WHEEL_STEP + WHEEL_STEP / 2);
                         return (
-                          <g key={i} data-handle={i}>
-                            <line x1={s.x} y1={s.y} x2={r1.x} y2={r1.y} stroke="url(#brass)" strokeWidth="12" strokeLinecap="round" />
-                            <line x1={r1.x} y1={r1.y} x2={r2.x} y2={r2.y} stroke="url(#brass)" strokeWidth="17" strokeLinecap="round" />
-                            <line x1={r1.x} y1={r1.y} x2={r2.x} y2={r2.y} stroke="#8A6A00" strokeOpacity="0.55" strokeWidth="5" strokeLinecap="round" strokeDasharray="3 7" />
-                            <circle cx={cap.x} cy={cap.y} r="11" fill="url(#brassHub)" />
+                          <g key={`dec${k}`} transform={`rotate(${mid} 300 300)`}>
+                            <rect x="486" y="294" width="22" height="12" rx="5" fill="#2E170A" stroke="#B07A45" strokeOpacity="0.8" strokeWidth="1" />
+                            <path d="M490 300 H504 M493 297 L497 303 M497 297 L501 303" stroke="#B07A45" strokeOpacity="0.7" strokeWidth="0.9" fill="none" />
+                            <circle cx="497" cy="283" r="3.2" fill="url(#brassStud)" stroke="#5A3A00" strokeWidth="0.6" />
+                            <circle cx="497" cy="317" r="3.2" fill="url(#brassStud)" stroke="#5A3A00" strokeWidth="0.6" />
                           </g>
                         );
                       })}
-                      <circle cx="300" cy="300" r="54" fill="url(#brassHub)" stroke="#fff" strokeOpacity="0.35" />
-                      <circle cx="300" cy="300" r="34" fill="#0B0B14" />
-                      <image href="/entntlogo.svg" x="282" y="282" width="36" height="36" style={{ filter: "brightness(0) invert(1)" }} />
-                    {/* Labels ride the wheel but stay upright */}
-                    {HANDLES.map(({ i, a }) => {
-                      const p = pol(278, a);
-                      return (
-                        <text
-                          key={i}
-                          data-lbl={i}
-                          x={p.x}
-                          y={p.y}
-                          textAnchor="middle"
-                          dominantBaseline="middle"
-                          fontSize="15"
-                          fontWeight="800"
-                          fontFamily="JetBrains Mono, monospace"
-                          fill="#B9B4FF"
-                          style={{ cursor: "pointer" }}
-                          onClick={() => goTo(i)}
-                        >
-                          M0{i + 1}
-                        </text>
-                      );
-                    })}
-                    </g>
 
+                      {/* eight turned spokes with squared rim blocks and lathe-turned handles */}
+                      {HANDLES.map(({ i }) => (
+                        <g key={i} data-handle={i} transform={`rotate(${-i * WHEEL_STEP} 300 300)`}>
+                          {/* spoke core */}
+                          <rect x="352" y="294" width="124" height="12" fill="url(#woodLight)" />
+                          {/* bobbin beads */}
+                          {[378, 404, 430, 456].map((x, k) => (
+                            <ellipse key={x} cx={x} cy="300" rx={k % 2 ? 6 : 8} ry={k % 2 ? 9.5 : 12} fill="url(#wood)" stroke="#2E170A" strokeOpacity="0.55" strokeWidth="0.8" />
+                          ))}
+                          {/* squared block through the rim */}
+                          <rect x="472" y="287" width="36" height="26" rx="2" fill="url(#woodLight)" stroke="#2E170A" strokeOpacity="0.6" strokeWidth="1" />
+                          <circle cx="480" cy="293" r="2.2" fill="url(#brassStud)" />
+                          <circle cx="480" cy="307" r="2.2" fill="url(#brassStud)" />
+                          {/* handle: neck, ring, grip, knob */}
+                          <path d="M508 295 L528 297 C536 298 538 292 546 291 C558 290 566 292 574 296 C584 299 590 301 590 304 C590 308 584 310 574 311 C566 314 558 316 546 315 C538 314 536 308 528 309 L508 311 Z" transform="translate(0 -4)" fill="url(#wood)" stroke="#2E170A" strokeOpacity="0.7" strokeWidth="1" />
+                          <path d="M538 290 V318 M556 288 V320" stroke="#2E170A" strokeOpacity="0.55" strokeWidth="1.1" />
+                          <ellipse data-knob cx="584" cy="300" rx="11" ry="11.5" fill="url(#wood)" stroke="#2E170A" strokeOpacity="0.7" strokeWidth="1" style={{ transition: "fill .25s" }} />
+                          <ellipse cx="581" cy="296" rx="4" ry="3" fill="#F2C48F" fillOpacity="0.55" />
+                        </g>
+                      ))}
+
+                      {/* carved hub */}
+                      <circle cx="300" cy="300" r="68" fill="url(#woodHub)" stroke="#2E170A" strokeWidth="2" />
+                      <circle cx="300" cy="300" r="58" fill="none" stroke="#C99560" strokeOpacity="0.5" strokeWidth="1.5" />
+                      <circle cx="300" cy="300" r="50" fill="#5A3216" stroke="#2E170A" strokeWidth="1.5" />
+                      {Array.from({ length: 12 }).map((_, k) => (
+                        <ellipse key={k} cx="300" cy="272" rx="7" ry="13" fill="none" stroke="#D3A06B" strokeOpacity="0.75" strokeWidth="1.2" transform={`rotate(${k * 30} 300 300)`} />
+                      ))}
+                      <circle cx="300" cy="300" r="34" fill="none" stroke="#D3A06B" strokeOpacity="0.5" strokeWidth="1" strokeDasharray="2 4" />
+                      <circle cx="300" cy="300" r="22" fill="url(#brassStud)" stroke="#5A3A00" strokeWidth="1.2" />
+                      <circle cx="300" cy="300" r="14" fill="#0B0B14" stroke="#5A3A00" strokeWidth="1" />
+                      <image href="/entntlogo.svg" x="291" y="291" width="18" height="18" style={{ filter: "brightness(0) invert(1)", opacity: 0.9 }} />
+                      </g>
+
+                      {/* Labels orbit cleanly outside the helm spokes and stay upright */}
+                      {HANDLES.map(({ i, a }) => {
+                        const p = pol(262, a);
+                        return (
+                          <text
+                            key={i}
+                            data-lbl={i}
+                            x={p.x}
+                            y={p.y}
+                            textAnchor="middle"
+                            dominantBaseline="middle"
+                            fontSize={i < 6 ? 21 : 18}
+                            fontWeight="800"
+                            fontFamily="JetBrains Mono, monospace"
+                            fill="#B9B4FF"
+                            style={{ cursor: i < 6 ? "pointer" : "default" }}
+                            onClick={() => i < 6 && goTo(i)}
+                          >
+                            {i < 6 ? `M0${i + 1}` : "·"}
+                          </text>
+                        );
+                      })}
+                    </g>
                   </svg>
                   <div
                     aria-hidden="true"
                     className={`pointer-events-none absolute -bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#FFD84D]/40 bg-[#0B0B14]/85 px-3.5 py-1.5 font-mono-tech text-[10.5px] text-[#FFD84D] backdrop-blur transition-opacity duration-500 ${touched ? "opacity-0" : "opacity-100"}`}
                   >
-                    <ChevronLeft data-hint-l className="h-3.5 w-3.5" /> drag · swipe · scroll sideways <ChevronRight data-hint-r className="h-3.5 w-3.5" />
+                    <ChevronLeft data-hint-l className="h-3.5 w-3.5" /> drag the helm → · swipe · scroll sideways <ChevronRight data-hint-r className="h-3.5 w-3.5" />
                   </div>
                 </div>
               </div>
