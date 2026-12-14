@@ -58,28 +58,7 @@ const wavePath = (() => {
 })();
 const STATION_X = [1 / 6, 1 / 2, 5 / 6];
 
-const TAPE_A = ["Ch. 1 · Shipbuilding", "Ch. 2 · Ship Management", "25+ years of runway", "Shore-based · Fleet Ops"];
 const TAPE_ROT = [-1.6, 1.1, -0.8];
-
-const Tape: React.FC<{ items: string[]; tone: "indigo" | "ink"; rowKey: string }> = ({ items, tone, rowKey }) => (
-  <div
-    className={`flex w-max items-center ${tone === "indigo" ? "bg-[#3B31DE] text-white" : "bg-[#0B0B14] text-[#B9B4FF]"}`}
-    data-tape={rowKey}
-  >
-    {[0, 1].map((d) => (
-      <div key={d} className="flex shrink-0 items-center" aria-hidden={d === 1}>
-        {items.map((t) => (
-          <React.Fragment key={t + d}>
-            <span className="px-5 py-2 font-mono-tech text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] whitespace-nowrap">
-              {t}
-            </span>
-            <Anchor className="h-3.5 w-3.5 opacity-70" />
-          </React.Fragment>
-        ))}
-      </div>
-    ))}
-  </div>
-);
 
 const Num: React.FC<{ to: number; dec?: number; sep?: boolean }> = ({ to, dec = 0, sep }) => (
   <span data-num={to} data-dec={dec} data-sep={sep ? "1" : "0"}>
@@ -106,7 +85,7 @@ export const WhyShippingSection: React.FC = () => {
             rotation: -25,
             duration: 1.3,
             ease: "expo.out",
-            scrollTrigger: { trigger: portWrap, start: "top 88%", once: true },
+            scrollTrigger: { trigger: portWrap, start: "top 88%", toggleActions: "play none none none" },
           });
           gsap.fromTo(
             "[data-port-img]",
@@ -144,7 +123,7 @@ export const WhyShippingSection: React.FC = () => {
             rotation: -200,
             duration: 1,
             ease: "back.out(1.8)",
-            scrollTrigger: { trigger: portWrap, start: "top 70%", once: true },
+            scrollTrigger: { trigger: portWrap, start: "top 70%", toggleActions: "play none none none" },
           });
           gsap.from("[data-chip]", {
             scale: 0.4,
@@ -153,7 +132,7 @@ export const WhyShippingSection: React.FC = () => {
             duration: 0.7,
             stagger: 0.14,
             ease: "back.out(2)",
-            scrollTrigger: { trigger: portWrap, start: "top 70%", once: true },
+            scrollTrigger: { trigger: portWrap, start: "top 70%", toggleActions: "play none none none" },
           });
           gsap.utils.toArray<HTMLElement>("[data-bob]").forEach((el, i) => {
             gsap.to(el, { y: i % 2 ? 8 : -8, x: i === 1 ? 5 : -3, duration: 2.4 + i * 0.4, ease: "sine.inOut", repeat: -1, yoyo: true });
@@ -163,56 +142,18 @@ export const WhyShippingSection: React.FC = () => {
         // ---------- Chapter ribbon ----------
         const ribbon = root.querySelector<HTMLElement>("[data-chapters]");
         if (ribbon) {
-          const tl = gsap.timeline({ scrollTrigger: { trigger: ribbon, start: "top 90%", once: true } });
+          const tl = gsap.timeline({ scrollTrigger: { trigger: ribbon, start: "top 90%", toggleActions: "play none none none" } });
           tl.from("[data-chap-1]", { x: -20, opacity: 0, duration: 0.6, ease: "power3.out" })
             .from("[data-chap-line]", { scaleX: 0, transformOrigin: "left center", duration: 0.8, ease: "power2.inOut" }, "-=0.1")
             .from("[data-chap-2]", { x: 20, opacity: 0, duration: 0.6, ease: "power3.out" }, "-=0.2")
             .from("[data-chap-2-fill]", { scaleX: 0, transformOrigin: "left center", duration: 0.7, ease: "power2.out" }, "-=0.1");
         }
 
-        // ---------- Crossed caution tapes with scroll-velocity speed ----------
-        const tA = root.querySelector<HTMLElement>('[data-tape="a"]');
-        const tB = root.querySelector<HTMLElement>('[data-tape="b"]');
-        if (tA && tB) {
-          const a = gsap.fromTo(tA, { xPercent: 0 }, { xPercent: -50, duration: 36, ease: "none", repeat: -1 });
-          const b = gsap.fromTo(tB, { xPercent: -50 }, { xPercent: 0, duration: 42, ease: "none", repeat: -1 });
-          const pr = { s: 1 };
-          const ap = () => {
-            a.timeScale(pr.s);
-            b.timeScale(pr.s);
-          };
-          ScrollTrigger.create({
-            trigger: "[data-tapes]",
-            start: "top bottom",
-            end: "bottom top",
-            onUpdate: (self) => {
-              const boost = 1 + Math.min(7, Math.abs(self.getVelocity()) / 300);
-              gsap.to(pr, {
-                s: boost,
-                duration: 0.25,
-                overwrite: true,
-                onUpdate: ap,
-                onComplete: () => {
-                  gsap.to(pr, { s: 1, duration: 1.4, ease: "power2.out", onUpdate: ap });
-                },
-              });
-            },
-          });
-          gsap.from("[data-tape-wrap]", {
-            scaleX: 0.7,
-            opacity: 0,
-            rotation: 0,
-            duration: 1,
-            ease: "expo.out",
-            scrollTrigger: { trigger: "[data-tapes]", start: "top 88%", once: true },
-          });
-        }
-
         // ---------- Pinned-document stat cards: drop, bounce, stamp ----------
         gsap.utils.toArray<HTMLElement>("[data-stat]").forEach((card, idx) => {
           const rot = TAPE_ROT[idx] ?? 0;
           gsap.set(card, { rotation: rot });
-          const tl = gsap.timeline({ scrollTrigger: { trigger: card, start: "top 86%", once: true } });
+          const tl = gsap.timeline({ scrollTrigger: { trigger: card, start: "top 86%", toggleActions: "play none none none" } });
           tl.from(card, { y: -160, opacity: 0, rotation: rot - 12, duration: 1.15, ease: "bounce.out" });
           tl.from(card.querySelector("[data-tape-strip]"), { scaleX: 0, duration: 0.4, ease: "power3.out" }, 0.15);
 
@@ -279,7 +220,7 @@ export const WhyShippingSection: React.FC = () => {
             duration: 0.8,
             stagger: 0.1,
             ease: "power3.out",
-            scrollTrigger: { trigger: track, start: "top 80%", once: true },
+            scrollTrigger: { trigger: track, start: "top 80%", toggleActions: "play none none none" },
           });
 
           const map = root.querySelector<HTMLElement>("[data-map]");
@@ -481,15 +422,7 @@ export const WhyShippingSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Crossed caution tapes */}
-      <div data-tapes className="relative my-9 h-[96px] overflow-hidden">
-        <div data-tape-wrap className="absolute inset-x-[-5%] top-[8px] origin-center -rotate-[2deg] shadow-lg">
-          <Tape items={TAPE_A} tone="indigo" rowKey="a" />
-        </div>
-        <div data-tape-wrap className="absolute inset-x-[-5%] top-[44px] origin-center rotate-[1.6deg] shadow-lg">
-          <Tape items={[...TAPE_A].reverse()} tone="ink" rowKey="b" />
-        </div>
-      </div>
+      <div className="h-8 md:h-10" />
 
       <div className="relative mx-auto max-w-[1440px] px-5 md:px-10">
         {/* Stat "pinned documents" */}

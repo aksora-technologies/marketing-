@@ -247,7 +247,6 @@ export const CurriculumExplorer: React.FC = () => {
     const root = sectionRef.current;
     if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = gsap.context(() => {
-      gsap.from("[data-ctag]", { y: 14, opacity: 0, duration: 0.6, stagger: 0.1, ease: "power3.out", scrollTrigger: { trigger: "[data-ctag]", start: "top 92%", once: true } });
     }, root);
     return () => ctx.revert();
   }, []);
@@ -439,7 +438,6 @@ export const CurriculumExplorer: React.FC = () => {
                 >
                   {screenUnlocked ? "● Inner Scroll Unlocked" : "Click screen to scroll inside"}
                 </span>
-                <span className="font-mono-tech text-[10px] text-[#B9B4FF]">26 Parts · 291 Topics</span>
                 <Star className="h-3 w-3 text-white/45" />
               </div>
             </div>
@@ -668,24 +666,14 @@ export const CurriculumExplorer: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-4 pb-6 blueprint-dashed-b">
           <div className="flex items-center gap-3">
             <span className="font-mono-tech text-xs font-semibold text-brand-blue tracking-widest uppercase">[06] · What Will You Learn?</span>
-            <span data-rule className="h-px w-8 bg-brand-blue/40" />
-            <span className="font-mono-tech text-xs uppercase tracking-widest text-navy-900/60">Curriculum Index</span>
           </div>
         </div>
 
         <div className="mt-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
           <div>
-            <span className="font-mono-tech text-xs font-bold uppercase tracking-[0.14em] text-brand-blue">Curriculum Index</span>
-            <h2 data-gsap-words className="mt-1.5 font-display font-extrabold text-3xl sm:text-5xl leading-[1.06] tracking-tight text-navy-900">
+            <h2 data-gsap-words className="font-display font-extrabold text-3xl sm:text-5xl leading-[1.06] tracking-tight text-navy-900">
               One course, from zero to <span className="text-brand-blue">ship management.</span>
             </h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 max-w-md">
-            {["How Shipping Connects & Knowledge Maps", "6 Learning Paths", "Exercises, Case Studies & Capstone"].map((c) => (
-              <span key={c} data-ctag className="rounded-full border border-[#0B0B14]/12 bg-[#F4F3EE] px-3 py-1 font-mono-tech text-[10.5px] font-semibold text-[#0B0B14]/70">
-                {c}
-              </span>
-            ))}
           </div>
         </div>
 
@@ -708,9 +696,6 @@ export const CurriculumExplorer: React.FC = () => {
                   ))}
                 </div>
                 <div className="flex items-center gap-[14px]">
-                  <span className="flex items-center gap-1 whitespace-nowrap rounded bg-white/15 px-1.5 py-px font-mono-tech text-[10px]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#6EE787]" /> 291 Topics
-                  </span>
                   <span className="flex items-center gap-1 text-[11px] font-medium">
                     86% <BatteryGlyph className="h-[11px] w-[24px]" />
                   </span>

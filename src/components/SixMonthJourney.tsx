@@ -181,37 +181,9 @@ export const SixMonthJourney: React.FC = () => {
           { backgroundSize: "100% 100%", duration: 1.1, ease: "power3.inOut", delay: 0.5, scrollTrigger: { trigger: "[data-yl]", start: "top 88%", once: true } }
         );
 
-        // Stipend coin tickets drop in with a bounce + counters
-        gsap.utils.toArray<HTMLElement>("[data-ticket]").forEach((t, i) => {
-          const rot = [-3, 2.5, -2][i] ?? 0;
-          gsap.set(t, { rotation: rot });
-          const tl = gsap.timeline({ scrollTrigger: { trigger: "[data-tickets]", start: "top 85%", once: true } });
-          tl.from(t, { y: -180, opacity: 0, rotation: rot - 14, duration: 1.1, ease: "bounce.out" }, i * 0.18);
-          const num = t.querySelector<HTMLElement>("[data-count]");
-          if (num) {
-            const target = Number(num.dataset.count);
-            const o = { v: 0 };
-            tl.to(o, { v: target, duration: 1.4, ease: "power2.out", onUpdate: () => (num.textContent = Math.round(o.v).toLocaleString("en-US")) }, i * 0.18 + 0.3);
-          }
-          t.addEventListener("pointerenter", () => gsap.to(t, { rotation: 0, y: -8, scale: 1.03, duration: 0.4, ease: "power3.out", overwrite: "auto" }));
-          t.addEventListener("pointerleave", () => gsap.to(t, { rotation: rot, y: 0, scale: 1, duration: 0.7, ease: "elastic.out(1,0.55)", overwrite: "auto" }));
-        });
         gsap.to("[data-hint-l]", { x: -4, duration: 0.7, repeat: -1, yoyo: true, ease: "sine.inOut" });
         gsap.to("[data-hint-r]", { x: 4, duration: 0.7, repeat: -1, yoyo: true, ease: "sine.inOut" });
-        gsap.to("[data-coin-spin]", { rotationY: 360, duration: 3, ease: "none", repeat: -1, transformPerspective: 400, stagger: 0.4 });
 
-        // Earnings bars grow when the stage enters (visible by default if this never fires)
-        ScrollTrigger.create({
-          trigger: ".sm-stage",
-          start: "top 80%",
-          once: true,
-          onEnter: () =>
-            gsap.fromTo(
-              "[data-bar]",
-              { scaleY: 0 },
-              { scaleY: 1, transformOrigin: "bottom center", duration: 0.9, stagger: 0.1, ease: "back.out(1.5)" }
-            ),
-        });
       }, root);
       return () => ctx.revert();
     });
@@ -330,7 +302,7 @@ export const SixMonthJourney: React.FC = () => {
       />
 
       <div className="relative mx-auto max-w-[1440px] px-5 md:px-10">
-        {/* Eyebrow + legend */}
+        {/* Eyebrow */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-5 blueprint-dashed-b">
           <div className="flex items-center gap-3">
             <span className="font-mono-tech text-xs font-semibold text-[#3B31DE] tracking-widest uppercase">(03)</span>
@@ -338,23 +310,9 @@ export const SixMonthJourney: React.FC = () => {
             <span className="font-mono-tech text-xs uppercase tracking-widest text-[#0B0B14]/65">Six-Month Transformation</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-[#0B0B14]/80">
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full bg-[#3B31DE]" /> Training
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full bg-[#7C3AED]" /> Eval Gate
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full bg-[#FFD84D] ring-1 ring-[#B8860B]/40" /> Paid ($600 + $300/mo)
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full bg-[#B9B4FF]" /> Cert &amp; $1,200 PPO
-            </span>
-          </div>
         </div>
 
-        {/* Header + stipend tickets */}
+        {/* Header */}
         <div className="mt-7 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4">
             <h2
@@ -376,57 +334,20 @@ export const SixMonthJourney: React.FC = () => {
             </p>
           </div>
 
-          <div data-tickets className="lg:col-span-5 grid grid-cols-3 gap-2.5 pt-2">
-            {[
-              { n: 600, pre: "$", suf: "", sub: "one-time · Month 2 evaluation", cls: "bg-[#FFD84D] text-[#0B0B14] border-[#B8860B]/30" },
-              { n: 300, pre: "$", suf: "/mo", sub: "Months 3–6 stipend", cls: "bg-[#0B0B14] text-white border-[#2A2A40]" },
-              { n: 1200, pre: "$", suf: "/mo", sub: "PPO · top performers", cls: "bg-[#B9B4FF] text-[#0B0B14] border-[#3B31DE]/20" },
-            ].map((t) => (
-              <div
-                key={t.sub}
-                data-ticket
-                className={`relative rounded-2xl border p-3 shadow-[0_18px_40px_-18px_rgba(11,11,20,0.5)] ${t.cls}`}
-              >
-                <span data-coin-spin className="mb-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#FFF1A8] to-[#C99A06] text-[#0B0B14] shadow">
-                  <Coins className="h-3.5 w-3.5" />
-                </span>
-                <div className="font-display font-extrabold text-xl xl:text-[26px] leading-none tabular-nums whitespace-nowrap">
-                  {t.pre}
-                  <span data-count={t.n}>{t.n.toLocaleString("en-US")}</span>
-                  <span className="text-[11px]">{t.suf}</span>
-                </div>
-                <div className="mt-1.5 text-[10px] leading-snug opacity-75">{t.sub}</div>
-              </div>
-            ))}
-          </div>
         </div>
+
 
         {/* Helm stage */}
         <div data-stage ref={stageRef} tabIndex={0} aria-label="Six-month helm. Use left and right arrow keys, drag, or scroll sideways to change month." className="sm-stage relative mt-8 outline-none">
-          <div className="relative overflow-hidden rounded-[30px] bg-[#0B0B14] text-white border border-[#2A2A40] shadow-2xl p-4 sm:p-6 lg:p-7 flex flex-col lg:h-[664px]">
+          <div className="relative overflow-hidden rounded-[30px] bg-[#0B0B14] text-white border border-[#2A2A40] shadow-2xl p-4 sm:p-6 lg:p-7 flex flex-col lg:h-[590px]">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_70%_at_20%_40%,rgba(255,216,77,0.14),transparent_70%),radial-gradient(60%_80%_at_90%_0%,rgba(59,49,222,0.4),transparent_70%)]"
             />
             <div ref={burstRef} aria-hidden="true" className="pointer-events-none absolute left-[22%] top-[42%] h-0 w-0 z-30" />
 
-            {/* Top bar: stepper + progress */}
+            {/* Top bar: progress */}
             <div className="relative flex flex-wrap items-center gap-2 mb-3">
-              {SIX_MONTH_JOURNEY.map((m, i) => (
-                <button
-                  key={m.code}
-                  type="button"
-                  onClick={() => goTo(i)}
-                  className={`rounded-full px-3 py-1 font-mono-tech text-[11px] font-semibold border transition-colors ${
-                    i === activeIndex
-                      ? "border-transparent text-[#0B0B14]"
-                      : "bg-white/5 text-white/70 border-white/10 hover:border-white/40"
-                  }`}
-                  style={i === activeIndex ? { backgroundColor: MONTH_COLORS[i], color: DARK_TEXT_ON[i] ? "#0B0B14" : "#fff" } : undefined}
-                >
-                  {m.code} · {m.title.split(" ")[0]}
-                </button>
-              ))}
               <div className="relative ml-auto h-px w-28 sm:w-40 bg-white/10 overflow-hidden">
                 <div data-sm-bar className="absolute inset-0 origin-left bg-[#FFD84D]" style={{ transform: "scaleX(0)" }} />
               </div>
@@ -723,11 +644,6 @@ export const SixMonthJourney: React.FC = () => {
                   {activeMonth.summary}
                 </p>
 
-                <div data-pi className="relative mt-3 rounded-xl bg-white/[0.05] border border-[#FFD84D]/25 px-3 py-2 flex items-start gap-2 max-w-2xl">
-                  <Clock className="h-3.5 w-3.5 text-[#FFD84D] shrink-0 mt-0.5" />
-                  <p className="text-xs text-white/85 leading-snug">{activeMonth.scheduleNote}</p>
-                </div>
-
                 <div className="relative mt-3">
                   <div data-pi className="font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#FFD84D] mb-2">
                     Key Focus in {activeMonth.code}
@@ -744,39 +660,9 @@ export const SixMonthJourney: React.FC = () => {
               </div>
             </div>
 
-            {/* Earnings strip + merit note + nav */}
-            <div className="relative mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-              <div className="lg:col-span-5">
-                <div className="flex items-end gap-1.5 h-[78px]">
-                  {EARN.map((e, i) => {
-                    const h = e.v === 0 ? 8 : 12 + (e.v / 1200) * 46;
-                    const on = i === activeIndex;
-                    return (
-                      <button key={i} type="button" onClick={() => goTo(i)} className="group flex-1 flex flex-col items-center justify-end gap-1 h-full">
-                        <span className={`font-mono-tech text-[8.5px] leading-none text-center ${on ? "text-white" : "text-white/45"}`}>{e.t}</span>
-                        <span
-                          data-bar
-                          className="w-full rounded-t-md transition-all duration-300"
-                          style={{
-                            height: h,
-                            background:
-                              e.v === 0
-                                ? "repeating-linear-gradient(45deg, rgba(255,255,255,0.12) 0 4px, transparent 4px 8px)"
-                                : i === 5
-                                  ? "linear-gradient(to top, #7C73FF, #B9B4FF)"
-                                  : "linear-gradient(to top, #C99A06, #FFD84D)",
-                            outline: on ? "2px solid #fff" : "none",
-                            outlineOffset: 2,
-                            opacity: on ? 1 : 0.7,
-                          }}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="lg:col-span-7 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            {/* Merit note + nav */}
+            <div className="relative mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+              <div className="lg:col-span-12 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="flex items-start gap-2 text-[11.5px] text-[#8A8AA0] max-w-xl">
                   <ShieldAlert className="h-4 w-4 text-[#FFD84D] shrink-0 mt-0.5" />
                   <span>

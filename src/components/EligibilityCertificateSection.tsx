@@ -257,13 +257,13 @@ export const EligibilityCertificateSection: React.FC = () => {
                 <div data-note className="sm:col-span-3 relative overflow-hidden rounded-2xl border border-[#FFD84D]/50 bg-gradient-to-br from-[#3B31DE] to-[#1E1880] p-4 shadow-[0_20px_50px_-20px_rgba(255,216,77,0.35)]">
                   <span aria-hidden="true" className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#FFD84D]/30 blur-2xl" />
                   <div className="relative flex items-center gap-2 font-display font-bold text-sm text-white">
-                    <Sparkles data-spark className="h-4 w-4 text-[#FFD84D] shrink-0" /> $1,200/month Pre-Placement Offers
+                    <Sparkles data-spark className="h-4 w-4 text-[#FFD84D] shrink-0" /> Pre-Placement Offers
                   </div>
                   <div className="relative mt-2 font-display font-extrabold text-4xl text-[#FFD84D] tabular-nums leading-none">
                     $<span data-ppo>1,200</span>
                     <span className="ml-1 text-base text-white/70">/month</span>
                   </div>
-                  <p className="relative mt-2 text-[12.5px] text-[#B9B4FF] leading-relaxed">Standout performers at Month 6 may receive full-time PPOs at $1,200/month.</p>
+                  <p className="relative mt-2 text-[12.5px] text-[#B9B4FF] leading-relaxed">Standout performers at Month 6 may receive full-time PPOs.</p>
                 </div>
 
                 <div data-note className="sm:col-span-2 rounded-2xl border border-dashed border-[#B9B4FF]/40 bg-white/[0.04] p-4">

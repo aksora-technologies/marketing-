@@ -450,14 +450,13 @@ export const MeetEntntSection: React.FC<MeetEntntSectionProps> = ({ onOpenVideoM
 
             {/* Passport stamps */}
             <div data-stamps className="mt-7 flex flex-wrap items-center gap-x-2 gap-y-4">
-              <Stamp id="stp1" tilt={-10} ring="ENTNT ✦ PEOPLE ✦ ENTNT ✦ PEOPLE ✦" center="~70" sub="People" />
-              <Stamp id="stp2" tilt={7} ring="GREECE & GERMANY ✦ GREECE & GERMANY ✦" center="GR · DE" sub="Greece & Germany" />
+              <Stamp id="stp1" tilt={-10} ring="ENTNT ✦ PEOPLE ✦ ENTNT ✦ PEOPLE ✦" center="~70" />
+              <Stamp id="stp2" tilt={7} ring="GREECE & GERMANY ✦ GREECE & GERMANY ✦" center="GR · DE" />
               <Stamp
                 id="stp3"
                 tilt={-4}
                 ring="MEMBER OF MARTECMA ✦ MEMBER OF MARTECMA ✦"
                 center={<Award className="mx-auto h-6 w-6 text-[#B9B4FF]" />}
-                sub="MARTECMA"
               />
             </div>
           </div>

@@ -750,48 +750,7 @@ export const PlatformShowcase: React.FC = () => {
 
                 {/* Platform viewport */}
                 <div className="relative bg-[#0A0F20] text-white">
-                  <div className="grid grid-cols-1 xl:grid-cols-[184px_minmax(0,1fr)_312px] lg:grid-cols-[minmax(0,1fr)_312px] lg:h-[536px] lg:overflow-hidden">
-                    {/* Sidebar (xl) */}
-                    <aside className="hidden xl:flex flex-col gap-2.5 border-r border-white/10 bg-[#0C1226] p-3.5 lg:min-h-0 lg:overflow-hidden">
-                      <div>
-                        <div className="font-mono-tech text-[9.5px] uppercase tracking-widest text-[#8A8AA0]">Course</div>
-                        <div className="mt-1 font-display font-bold text-sm leading-snug">Shipping in One Hour</div>
-                      </div>
-                      <div className="space-y-1.5">
-                        {LESSON_SCENES.map((s) => {
-                          const idx = LESSON_SCENES.findIndex((x) => x.id === scene);
-                          const myIdx = LESSON_SCENES.findIndex((x) => x.id === s.id);
-                          const done = myIdx < idx || phase === "done";
-                          const active = s.id === scene && phase !== "done";
-                          return (
-                            <div
-                              key={s.id}
-                              className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-[11px] transition-colors ${
-                                active ? "border-[#B9B4FF]/60 bg-[#3B31DE]/25 text-white" : "border-white/10 bg-white/[0.03] text-white/65"
-                              }`}
-                            >
-                              <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${done ? "bg-emerald-400 text-[#0A0F20]" : active ? "bg-[#B9B4FF] text-[#0A0F20]" : "bg-white/10"}`}>
-                                {done ? <Check className="h-2.5 w-2.5" /> : active ? <Play className="h-2 w-2 fill-current" /> : <Lock className="h-2 w-2" />}
-                              </span>
-                              <span className="truncate">{s.label}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <div className="mt-auto grid grid-cols-3 gap-1.5 text-center">
-                        {[
-                          ["05", "Sections"],
-                          ["26", "Parts"],
-                          ["291", "Topics"],
-                        ].map(([n, l], i) => (
-                          <div key={l} className="rounded-lg border border-white/10 bg-white/[0.04] px-1 py-2">
-                            <div className={`font-display font-extrabold text-base leading-none ${feat === 3 ? "text-[#FFD84D]" : "text-white"} ${i === 2 ? "text-[#B9B4FF]" : ""}`}>{n}</div>
-                            <div className="mt-1 text-[8.5px] text-[#8A8AA0]">{l}</div>
-                          </div>
-                        ))}
-                      </div>
-                    </aside>
-
+                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_312px] xl:grid-cols-[minmax(0,1fr)_340px] lg:h-[536px] lg:overflow-hidden">
                     {/* Video stage */}
                     <div className="p-3 sm:p-4 bg-[#070D1C] border-b lg:border-b-0 lg:border-r border-white/10 min-w-0 lg:min-h-0 lg:overflow-hidden">
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -817,13 +776,6 @@ export const PlatformShowcase: React.FC = () => {
                           ))}
                         </div>
                         <span className="font-mono-tech text-[10px] text-blue-200/60">6-min episode</span>
-                      </div>
-
-                      <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                        <div>
-                          <div className="font-display font-bold text-sm sm:text-base">Life of a Shipment</div>
-                          <div className="text-[10.5px] text-[#8A8AA0]">1 container · Vietnam → Rotterdam (~1 mo)</div>
-                        </div>
                       </div>
 
                       {/* Video canvas */}
@@ -873,9 +825,7 @@ export const PlatformShowcase: React.FC = () => {
                         {scene === "voyage" && (
                           <div className="flex-1 flex flex-col">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD84D] px-2.5 py-0.5 font-mono-tech text-[10px] font-bold text-[#0A0F20]">
-                                <MapPin className="h-3 w-3" /> Life of a Shipment
-                              </span>
+                              <span />
                               <span className="hidden sm:inline rounded-full bg-white/10 px-2.5 py-0.5 font-mono-tech text-[10px] text-white">1 container · Vietnam → Rotterdam (~1 mo)</span>
                             </div>
                             <svg viewBox="0 0 640 200" className="w-full h-auto my-auto" aria-label="Container route from Vietnam to Rotterdam">

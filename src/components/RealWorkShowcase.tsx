@@ -618,7 +618,7 @@ export const RealWorkShowcase: React.FC = () => {
                               <span key={c} className={`absolute h-5 w-5 border-[#B9B4FF] ${c}`} />
                             ))}
                             <div className="absolute inset-x-5 top-3.5 flex items-center justify-between gap-3 font-mono-tech text-[9px] uppercase tracking-[0.14em]">
-                              <span className="min-w-0 truncate text-[#B9B4FF]">Desk {track.index} · {track.diagramLabel}</span>
+                              <span />
                               <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-white/80">
                                 <span data-sig className="flex h-2.5 items-end gap-[2px]">
                                   {[4, 7, 10].map((h) => (
@@ -629,73 +629,16 @@ export const RealWorkShowcase: React.FC = () => {
                                 <span className="tabular-nums text-white/60">{clock} UTC</span>
                               </span>
                             </div>
-                            <div className="absolute inset-x-5 bottom-3.5 grid grid-cols-3 gap-2 font-mono-tech text-[8.5px]">
-                              {track.metrics.map((m) => (
-                                <div key={m.label} className="truncate">
-                                  <span className="block uppercase tracking-wider text-white/40">{m.label}</span>
-                                  <span className="block truncate text-[#FFD84D]">{m.value}</span>
-                                </div>
-                              ))}
-                            </div>
                           </div>
                         </div>
                       </div>
 
-                      {/* floating holographic tags in depth */}
-                      <div data-tag className="absolute -left-6 top-[14%] hidden sm:block rounded-lg border border-[#5CE1FF]/50 bg-[#070814]/85 px-2.5 py-1.5 font-mono-tech text-[9.5px] text-[#5CE1FF] shadow-[0_0_24px_-4px_rgba(92,225,255,0.7)] backdrop-blur" style={{ transform: "translateZ(70px)" }}>
-                        {track.tagline.split(" · ")[0]}
-                      </div>
-                      <div data-tag className="absolute -right-5 top-[44%] hidden sm:block rounded-lg border border-[#FFD84D]/50 bg-[#070814]/85 px-2.5 py-1.5 font-mono-tech text-[9.5px] text-[#FFD84D] shadow-[0_0_24px_-4px_rgba(255,216,77,0.7)] backdrop-blur" style={{ transform: "translateZ(110px)" }}>
-                        {track.tagline.split(" · ")[1] ?? track.title}
-                      </div>
-                      <div data-tag className="absolute -left-4 bottom-[10%] hidden sm:block rounded-lg border border-[#B9B4FF]/50 bg-[#070814]/85 px-2.5 py-1.5 font-mono-tech text-[9.5px] text-[#B9B4FF] shadow-[0_0_24px_-4px_rgba(185,180,255,0.7)] backdrop-blur" style={{ transform: "translateZ(50px)" }}>
-                        [{track.index}] {track.title}
-                      </div>
                     </div>
                   </div>
                 </div>
 
-                <p className="mt-2 text-center font-mono-tech text-[11px] text-[#8A8AA0]">
-                  Active: [{track.index}] {track.title} · Auto-playing · tap a desk to jump
-                </p>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Career staircase */}
-        <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-          <div className="lg:col-span-5 space-y-2 pb-2">
-            <span className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#B9B4FF]">
-              Career Path · Shore-Based Technical Track
-            </span>
-            <h3 className="font-display font-extrabold text-2xl sm:text-3xl text-white leading-tight">
-              How practical shipping skills lead to technical departments
-            </h3>
-            <p className="text-sm text-[#8A8AA0]">
-              PMS administration is the usual entry point into a Greek ship manager&apos;s technical team.
-            </p>
-          </div>
-
-          <div data-stairs className="relative lg:col-span-7 flex items-end gap-0 h-[240px] sm:h-[270px]">
-            <div data-climber aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#3B31DE] shadow-[0_0_20px_4px_rgba(185,180,255,0.7)] opacity-0">
-              <Anchor className="h-3.5 w-3.5" />
-            </div>
-            {STAIRS.map((s, i) => (
-              <div key={s.role} className="relative flex-1 flex items-end">
-                <div
-                  data-stair
-                  className={`relative w-full rounded-t-2xl p-3 sm:p-4 flex flex-col justify-between shadow-2xl ${s.tone}`}
-                  style={{ height: s.h + (typeof window !== "undefined" && window.innerWidth >= 640 ? 28 : 0) }}
-                >
-                  {i === 2 && (
-                    <span data-glow-top aria-hidden="true" className="pointer-events-none absolute -top-5 left-1/2 h-10 w-24 -translate-x-1/2 rounded-full bg-[#B9B4FF]/60 blur-xl opacity-50" />
-                  )}
-                  <span className="font-mono-tech text-[10px] font-bold opacity-70">STEP 0{i + 1}</span>
-                  <span className="font-display font-bold text-sm sm:text-base leading-tight">{s.role}</span>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       </div>

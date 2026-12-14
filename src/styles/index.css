@@ -369,3 +369,9 @@ h4,
   from { transform: scaleY(0.35); }
   to { transform: scaleY(1); }
 }
+
+/* Stipend calculator slider */
+.stipend-range { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; outline: none; }
+.stipend-range::-webkit-slider-thumb { -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFF1A8, #FFD84D 55%, #B8860B); border: 2px solid #0B0B14; box-shadow: 0 0 0 4px rgba(255,216,77,0.25), 0 4px 10px rgba(0,0,0,0.5); cursor: grab; }
+.stipend-range::-moz-range-thumb { height: 18px; width: 18px; border-radius: 50%; background: #FFD84D; border: 2px solid #0B0B14; box-shadow: 0 0 0 4px rgba(255,216,77,0.25); cursor: grab; }
+.stipend-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 5px rgba(255,216,77,0.5); }
