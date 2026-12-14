@@ -12,11 +12,11 @@ export default {
         brand: {
           blue: "#3B31DE",
           entnt: "#3B31DE",
-          electric: "#5249F5",
+          electric: "#2D24B8",
           light: "#F4F3EE",
           cyan: "#B9B4FF",
           violet: "#B9B4FF",
-          yellow: "#B9B4FF",
+          yellow: "#3B31DE",
           coral: "#3B31DE",
         },
         entnt: {
@@ -31,13 +31,13 @@ export default {
         },
       },
       fontFamily: {
-        display: ['"Plus Jakarta Sans"', "system-ui", "sans-serif"],
-        sans: ['"Inter"', "system-ui", "sans-serif"],
+        display: ['"Newsreader"', "Georgia", "serif"],
+        sans: ['"Instrument Sans"', "system-ui", "sans-serif"],
         mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
       },
       borderRadius: {
-        card: "22px",
-        "card-lg": "28px",
+        card: "12px",
+        "card-lg": "12px",
       },
     },
   },

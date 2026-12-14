@@ -62,11 +62,11 @@ export const PlatformShowcase: React.FC<{ tint?: string }> = ({ tint }) => {
       const tl = gsap.timeline({
         scrollTrigger: { trigger: "[data-lw-example]", start: "top 72%", toggleActions: "play none none none" },
       });
-      tl.from("[data-lw-example]", { y: 30, opacity: 0, duration: 0.7, ease: "power3.out", clearProps: "transform,opacity" })
-        .from("[data-lw-mark='wrong']", { scale: 0, duration: 0.3, ease: "back.out(2)" }, 0.9)
-        .from("[data-lw-tutor]", { height: 0, opacity: 0, duration: 0.6, ease: "power2.out", clearProps: "height,opacity" }, 1.3)
-        .from("[data-lw-mark='right']", { scale: 0, duration: 0.3, ease: "back.out(2)" }, 2.4)
-        .from("[data-lw-resume]", { opacity: 0, y: 6, duration: 0.4 }, 2.7);
+      tl.from("[data-lw-example]", { y: 20, opacity: 0, duration: 0.6, ease: "power3.out", clearProps: "transform,opacity" })
+        .from("[data-lw-mark='wrong']", { scale: 0.6, opacity: 0, duration: 0.25, ease: "power2.out" }, 0.7)
+        .from("[data-lw-tutor]", { height: 0, opacity: 0, duration: 0.5, ease: "power2.out", clearProps: "height,opacity" }, 1.0)
+        .from("[data-lw-mark='right']", { scale: 0.6, opacity: 0, duration: 0.25, ease: "power2.out" }, 1.9)
+        .from("[data-lw-resume]", { opacity: 0, y: 6, duration: 0.35 }, 2.2);
     });
 
     return () => mm.revert();
@@ -77,7 +77,7 @@ export const PlatformShowcase: React.FC<{ tint?: string }> = ({ tint }) => {
       id="learning-platform"
       ref={rootRef}
       aria-labelledby="lw-title"
-      className="relative -mt-px bg-[#F4F3EE] py-20 text-[#0B0B14] md:py-24"
+      className="relative -mt-px bg-white py-20 text-[#0B0B14] md:py-24"
       style={tint ? { background: tint } : undefined}
     >
       <div className="mx-auto max-w-[1200px] px-5 md:px-10">
@@ -85,7 +85,7 @@ export const PlatformShowcase: React.FC<{ tint?: string }> = ({ tint }) => {
         <div data-lw-head className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#3B31DE]">
-              (03) · How learning works
+              How learning works
             </div>
             <h2
               id="lw-title"
@@ -100,7 +100,7 @@ export const PlatformShowcase: React.FC<{ tint?: string }> = ({ tint }) => {
                 <dt className="sr-only">{s.l}</dt>
                 <dd>
                   <div className="font-display text-3xl font-extrabold leading-none">{s.n}</div>
-                  <div className="mt-1 text-xs text-[#0B0B14]/55">{s.l}</div>
+                  <div className="mt-1 text-xs text-[#5D5D6E]">{s.l}</div>
                 </dd>
               </div>
             ))}
@@ -110,23 +110,20 @@ export const PlatformShowcase: React.FC<{ tint?: string }> = ({ tint }) => {
         <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left: the four steps */}
           <div className="lg:col-span-5">
-            <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#0B0B14]/45">
+            <div className="font-mono-tech text-[11.5px] uppercase tracking-[0.14em] text-[#5D5D6E]">
               How one lesson runs
             </div>
             <ol data-lw-steps className="mt-4 space-y-3">
               {STEPS.map((s, i) => {
                 const Icon = s.icon;
                 return (
-                  <li key={s.k} data-lw-step className="flex gap-4 rounded-2xl bg-white p-4">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#3B31DE]/10 text-[#3B31DE]">
+                  <li key={s.k} data-lw-step className="flex gap-4 rounded-xl border border-[#0B0B14]/10 bg-[#F4F3EE] p-4">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#0B0B14]/10 bg-white text-[#3B31DE]">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-mono-tech text-[10px] text-[#0B0B14]/40">0{i + 1}</span>
-                        <span className="font-semibold">{s.t}</span>
-                      </div>
-                      <p className="mt-0.5 text-sm leading-snug text-[#0B0B14]/60">{s.d}</p>
+                      <div className="font-semibold">{s.t}</div>
+                      <p className="mt-0.5 text-sm leading-snug text-[#5D5D6E]">{s.d}</p>
                     </div>
                   </li>
                 );
@@ -136,16 +133,16 @@ export const PlatformShowcase: React.FC<{ tint?: string }> = ({ tint }) => {
 
           {/* Right: one real checkpoint, played out */}
           <div className="lg:col-span-7">
-            <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#0B0B14]/45">
+            <div className="font-mono-tech text-[11.5px] uppercase tracking-[0.14em] text-[#5D5D6E]">
               Example checkpoint · Shipping in One Hour
             </div>
-            <div data-lw-example className="mt-4 overflow-hidden rounded-[24px] bg-[#0B0B14] p-6 text-white sm:p-7">
+            <div data-lw-example className="mt-4 overflow-hidden rounded-xl border border-[#2A2A40] bg-[#0B0B14] p-6 text-white sm:p-7">
               <div className="flex items-center gap-3">
                 <PauseCircle className="h-5 w-5 text-[#B9B4FF]" aria-hidden="true" />
-                <span className="font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#B9B4FF]">
+                <span className="font-mono-tech text-[11.5px] uppercase tracking-[0.14em] text-[#B9B4FF]">
                   Video paused · Checkpoint
                 </span>
-                <div className="ml-auto h-1 w-24 overflow-hidden rounded-full bg-white/10 sm:w-40">
+                <div className="ml-auto h-1 w-24 overflow-hidden rounded-full bg-[#2A2A40] sm:w-40">
                   <div className="h-full w-[58%] rounded-full bg-[#B9B4FF]" />
                 </div>
               </div>
@@ -158,21 +155,21 @@ export const PlatformShowcase: React.FC<{ tint?: string }> = ({ tint }) => {
                     key={o.id}
                     className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${
                       o.state === "right"
-                        ? "border-[#B9B4FF]/60 bg-[#3B31DE]/30"
+                        ? "border-[#3B31DE] bg-[#15152A] text-white"
                         : o.state === "wrong"
-                          ? "border-white/15 bg-white/[0.04] text-white/60"
-                          : "border-white/10 bg-white/[0.02] text-white/60"
+                          ? "border-[#2A2A40] bg-[#15152A] text-[#8A8AA0]"
+                          : "border-[#2A2A40] bg-[#0B0B14] text-[#8A8AA0]"
                     }`}
                   >
-                    <span className="font-mono-tech text-xs text-white/45">{o.id}</span>
+                    <span className="font-mono-tech text-xs text-[#8A8AA0]">{o.id}</span>
                     <span className="flex-1">{o.label}</span>
                     {o.state === "right" && (
-                      <span data-lw-mark="right" className="grid h-6 w-6 place-items-center rounded-full bg-[#B9B4FF] text-[#0B0B14]">
+                      <span data-lw-mark="right" className="grid h-6 w-6 place-items-center rounded-full bg-[#3B31DE] text-white">
                         <Check className="h-4 w-4" aria-label="Correct" />
                       </span>
                     )}
                     {o.state === "wrong" && (
-                      <span data-lw-mark="wrong" className="grid h-6 w-6 place-items-center rounded-full bg-white/15">
+                      <span data-lw-mark="wrong" className="grid h-6 w-6 place-items-center rounded-full bg-[#2A2A40] text-white">
                         <X className="h-4 w-4" aria-label="First try, missed" />
                       </span>
                     )}
@@ -187,12 +184,12 @@ export const PlatformShowcase: React.FC<{ tint?: string }> = ({ tint }) => {
                   </span>
                   <div>
                     <div className="text-xs font-semibold text-[#3B31DE]">ENTNT AI Tutor</div>
-                    <p className="mt-1 text-sm leading-relaxed text-[#0B0B14]/80">{TUTOR_REPLY}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-[#2C2C38]">{TUTOR_REPLY}</p>
                   </div>
                 </div>
               </div>
 
-              <div data-lw-resume className="mt-4 flex items-center gap-2 text-xs text-white/55">
+              <div data-lw-resume className="mt-4 flex items-center gap-2 text-xs text-[#8A8AA0]">
                 <PlayCircle className="h-4 w-4 text-[#B9B4FF]" aria-hidden="true" />
                 Correct on the second try → the video resumes.
               </div>
@@ -201,11 +198,11 @@ export const PlatformShowcase: React.FC<{ tint?: string }> = ({ tint }) => {
         </div>
 
         {/* Shipping English */}
-        <div className="mt-8 flex items-start gap-3 rounded-2xl border border-[#0B0B14]/10 bg-white p-5">
+        <div className="mt-8 flex items-start gap-3 rounded-xl border border-[#0B0B14]/12 bg-[#F4F3EE] p-5">
           <Languages className="mt-0.5 h-5 w-5 shrink-0 text-[#3B31DE]" aria-hidden="true" />
-          <p className="text-sm leading-relaxed text-[#0B0B14]/75">
+          <p className="text-sm leading-relaxed text-[#2C2C38]">
             <strong className="text-[#0B0B14]">Shipping English</strong> (calls, emails, reports, and meetings) is
-            taught the exact same way—through short narrated episodes, interactive pauses, and an AI tutor.
+            taught the same way: narrated episodes that pause for checkpoints, with the AI tutor stepping in.
           </p>
         </div>
       </div>

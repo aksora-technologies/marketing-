@@ -56,7 +56,7 @@ export const WhyShippingSection: React.FC = () => {
       steps.forEach((s, i) => {
         tl.from(s, { x: 18, opacity: 0, duration: 0.5, ease: "power3.out", clearProps: "transform,opacity" }, 0.2 + i * 0.35);
       });
-      tl.from("[data-ws-pay]", { y: 10, opacity: 0, scale: 0.96, duration: 0.5, ease: "back.out(2)", clearProps: "transform,opacity" }, 1.3);
+      tl.from("[data-ws-pay]", { y: 10, opacity: 0, duration: 0.45, ease: "power3.out", clearProps: "transform,opacity" }, 1.1);
 
       reveal("[data-ws-context]", "[data-ws-context]");
     });
@@ -75,7 +75,7 @@ export const WhyShippingSection: React.FC = () => {
         {/* 1. The one idea */}
         <div data-ws-head className="max-w-[760px]">
           <div className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#3B31DE]">
-            (01) · Why shipping?
+            Why shipping?
           </div>
           <h2
             id="ws-title"
@@ -84,16 +84,16 @@ export const WhyShippingSection: React.FC = () => {
             Shipbuilding is chapter one.{" "}
             <span className="text-[#3B31DE]">Ship management runs the next 25 years.</span>
           </h2>
-          <p className="mt-5 max-w-[620px] text-base leading-relaxed text-[#0B0B14]/65 sm:text-lg">
-            Shore-based technical teams keep global vessels running, compliant, and efficient—opening
-            high-impact engineering careers beyond sailing.
+          <p className="mt-5 max-w-[620px] text-base leading-relaxed text-[#5D5D6E] sm:text-lg">
+            Shore-based technical teams keep the world's ships running and compliant. It's a real engineering
+            career, and it doesn't require going to sea.
           </p>
         </div>
 
         {/* 2. A ship's life in one bar */}
         <div data-ws-life className="mt-10" aria-label="A ship's life: chapter 1 shipbuilding, chapter 2 ship management for the next 25 years">
-          <div className="flex h-14 overflow-hidden rounded-2xl text-sm font-semibold">
-            <div className="flex w-[16%] min-w-[92px] items-center justify-center bg-[#0B0B14]/10 px-2 text-center text-[#0B0B14]/70">
+          <div className="flex h-12 overflow-hidden rounded-lg text-sm font-semibold">
+            <div className="flex w-[16%] min-w-[92px] items-center justify-center bg-[#E4E3DD] px-2 text-center text-[#2C2C38]">
               Ch. 1 · Build
             </div>
             <div
@@ -101,7 +101,7 @@ export const WhyShippingSection: React.FC = () => {
               className="flex flex-1 origin-left items-center justify-between bg-[#3B31DE] px-4 text-white"
             >
               <span>Ch. 2 · Ship management<span className="sm:hidden"> · 25 yrs</span></span>
-              <span className="hidden font-mono-tech text-xs text-white/80 sm:inline">next 25 years →</span>
+              <span className="hidden font-mono-tech text-xs text-white/85 sm:inline">next 25 years →</span>
             </div>
           </div>
         </div>
@@ -109,14 +109,14 @@ export const WhyShippingSection: React.FC = () => {
         {/* 3. Two paths for a naval architecture graduate */}
         <div data-ws-paths className="mt-12 grid gap-5 lg:grid-cols-2">
           {/* The path everyone knows */}
-          <div data-ws-col className="rounded-[24px] border border-[#0B0B14]/10 bg-white p-6 sm:p-8">
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#0B0B14]/50">
+          <div data-ws-col className="rounded-xl border border-[#0B0B14]/12 bg-white p-6 sm:p-8">
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#5D5D6E]">
               The path everyone knows
             </div>
             <h3 className="mt-2 font-display text-2xl font-bold">Shipbuilding</h3>
             <div className="mt-6 font-display text-5xl font-extrabold tracking-tight">{NA_SALARY.value}</div>
-            <p className="mt-2 text-sm text-[#0B0B14]/70">{NA_SALARY.label}</p>
-            <p className="mt-5 border-t border-[#0B0B14]/10 pt-4 text-sm leading-relaxed text-[#0B0B14]/60">
+            <p className="mt-2 text-sm text-[#2C2C38]">{NA_SALARY.label}</p>
+            <p className="mt-5 border-t border-[#0B0B14]/12 pt-4 text-sm leading-relaxed text-[#5D5D6E]">
               {NA_SALARY.detail}
             </p>
           </div>
@@ -124,9 +124,9 @@ export const WhyShippingSection: React.FC = () => {
           {/* The path few know */}
           <div
             data-ws-col
-            className="rounded-[24px] bg-[#0B0B14] p-6 text-white sm:p-8"
+            className="rounded-xl border border-[#2A2A40] bg-[#0B0B14] p-6 text-white sm:p-8"
           >
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#FFD84D]">
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#B9B4FF]">
               The path few students know
             </div>
             <h3 className="mt-2 font-display text-2xl font-bold">Shore-based ship management</h3>
@@ -135,58 +135,55 @@ export const WhyShippingSection: React.FC = () => {
               <span
                 data-ws-rail
                 aria-hidden="true"
-                className="absolute bottom-3 left-[9px] top-3 w-[2px] origin-top rounded-full bg-gradient-to-b from-[#B9B4FF] to-[#FFD84D]"
+                className="absolute bottom-3 left-[9px] top-3 w-[2px] origin-top rounded-full bg-[#3B31DE]"
               />
               {LADDER.map((s, i) => (
                 <li key={s.step} data-ws-step className="relative">
                   <span
                     aria-hidden="true"
-                    className={`absolute -left-7 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border-2 ${
-                      i === LADDER.length - 1 ? "border-[#FFD84D] bg-[#FFD84D]" : "border-[#B9B4FF] bg-[#0B0B14]"
+                    className={`absolute -left-7 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-2 ${
+                      i === LADDER.length - 1 ? "border-[#B9B4FF] bg-[#B9B4FF]" : "border-[#3B31DE] bg-[#0B0B14]"
                     }`}
                   />
-                  <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.06] px-4 py-3">
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[#2A2A40] bg-[#15152A] px-4 py-3">
                     <div>
                       <div className="font-semibold leading-tight">{s.role}</div>
-                      <div className="mt-0.5 text-xs text-white/55">{s.detail}</div>
+                      <div className="mt-0.5 text-xs text-[#8A8AA0]">{s.detail}</div>
                     </div>
-                    <span className="font-mono-tech text-[10px] text-white/40">STEP {s.step}</span>
+                    <span className="font-mono-tech text-[11px] text-[#8A8AA0]">STEP {s.step}</span>
                   </div>
                 </li>
               ))}
             </ol>
 
-            <div data-ws-pay className="mt-5 rounded-xl border border-[#FFD84D]/30 bg-[#FFD84D]/10 px-4 py-3">
+            <div data-ws-pay className="mt-5 rounded-lg border border-[#2A2A40] bg-[#15152A] px-4 py-3">
               <div className="flex items-baseline gap-2">
-                <span className="font-display text-3xl font-extrabold text-[#FFD84D]">{SUPT_PAY.value}</span>
-                <ArrowRight className="h-4 w-4 -rotate-45 text-[#FFD84D]" aria-hidden="true" />
+                <span className="font-display text-3xl font-extrabold text-[#B9B4FF]">{SUPT_PAY.value}</span>
+                <ArrowRight className="h-4 w-4 -rotate-45 text-[#B9B4FF]" aria-hidden="true" />
               </div>
-              <p className="mt-1 text-sm text-white/75">{SUPT_PAY.label}</p>
+              <p className="mt-1 text-sm text-white/80">{SUPT_PAY.label}</p>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-white/55">{SUPT_PAY.detail}</p>
+            <p className="mt-4 text-sm leading-relaxed text-[#8A8AA0]">{SUPT_PAY.detail}</p>
           </div>
         </div>
 
         {/* 4. Context: India's place in shipping */}
         <div
           data-ws-context
-          className="mt-5 flex flex-col gap-4 rounded-[24px] border border-[#0B0B14]/10 bg-white p-6 sm:flex-row sm:items-center sm:p-8"
+          className="mt-5 flex flex-col gap-4 rounded-xl border border-[#0B0B14]/12 bg-white p-6 sm:flex-row sm:items-center sm:p-8"
         >
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#3B31DE]/10 text-[#3B31DE]">
-            <Users className="h-6 w-6" />
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-[#0B0B14]/10 bg-[#F4F3EE] text-[#3B31DE]">
+            <Users className="h-5 w-5" />
           </span>
           <div className="sm:flex-1">
             <div className="flex flex-wrap items-baseline gap-x-3">
               <span className="font-display text-3xl font-extrabold tracking-tight">{SEAFARERS.value}</span>
               <span className="text-sm font-semibold">{SEAFARERS.label}</span>
             </div>
-            <p className="mt-1 text-sm leading-relaxed text-[#0B0B14]/60">{SEAFARERS.detail}</p>
+            <p className="mt-1 text-sm leading-relaxed text-[#5D5D6E]">{SEAFARERS.detail}</p>
           </div>
         </div>
 
-        <p className="mt-5 font-mono-tech text-[10px] leading-relaxed text-[#0B0B14]/45">
-          Sources: {SEAFARERS.source} · {NA_SALARY.source} · {SUPT_PAY.source}
-        </p>
       </div>
     </section>
   );

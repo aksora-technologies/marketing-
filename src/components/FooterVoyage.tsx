@@ -13,9 +13,18 @@ const wave = (x: number, t: number, a: number, k: number, w: number, phase = 0) 
   SEA + a * Math.sin(k * x + w * t + phase) + a * 0.45 * Math.sin(k * 2.3 * x - w * 1.4 * t + phase * 1.7);
 
 const LAYERS = [
-  { a: 5, k: 0.012, w: 0.9, phase: 0, dy: -10, fill: "rgba(185,180,255,0.10)" },
-  { a: 6, k: 0.016, w: 1.2, phase: 1.3, dy: 0, fill: "rgba(59,49,222,0.45)" },
-  { a: 4, k: 0.022, w: 1.6, phase: 2.6, dy: 16, fill: "#1E1880" },
+  { a: 5, k: 0.012, w: 0.9, phase: 0, dy: -10, fill: "#15152A" },
+  { a: 6, k: 0.016, w: 1.2, phase: 1.3, dy: 0, fill: "#1E1880" },
+  { a: 4, k: 0.022, w: 1.6, phase: 2.6, dy: 16, fill: "#0B0B14" },
+];
+
+/* 5 parallel ocean-wave surface lines (solid ENTNT indigo/blue strokes, restrained opacities, phased motion) */
+const WAVE_LINES = [
+  { a: 3.4, k: 0.013, w: 0.95, phase: 0.2, dy: -12, stroke: "#B9B4FF", opacity: 0.28, sw: 1.1 },
+  { a: 4.2, k: 0.015, w: 1.15, phase: 1.1, dy: -4, stroke: "#B9B4FF", opacity: 0.44, sw: 1.3 },
+  { a: 4.8, k: 0.016, w: 1.25, phase: 1.9, dy: 3, stroke: "#3B31DE", opacity: 0.62, sw: 1.5 },
+  { a: 3.8, k: 0.019, w: 1.45, phase: 2.8, dy: 11, stroke: "#B9B4FF", opacity: 0.36, sw: 1.2 },
+  { a: 3.0, k: 0.022, w: 1.65, phase: 3.7, dy: 20, stroke: "#3B31DE", opacity: 0.26, sw: 1.0 },
 ];
 
 const SHIP_SCALE = 1.3;
@@ -34,6 +43,7 @@ export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => 
     const svg = svgRef.current;
     if (!svg) return;
     const layers = Array.from(svg.querySelectorAll<SVGPathElement>("[data-fv-wave]"));
+    const waveLines = Array.from(svg.querySelectorAll<SVGPathElement>("[data-fv-line]"));
     const ship = svg.querySelector<SVGGElement>("[data-fv-ship]");
     const beam = svg.querySelector<SVGPolygonElement>("[data-fv-beam]");
     const smokeLayer = svg.querySelector<SVGGElement>("[data-fv-smoke]");
@@ -77,12 +87,22 @@ export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => 
     const render = (dt: number) => {
       t += dt;
 
-      // swell
+      // swell fill bands
       layers.forEach((p, i) => {
         const L = LAYERS[i];
         let d = `M0 ${H}`;
-        for (let x = 0; x <= W; x += 24) d += ` L${x} ${(wave(x, t, L.a, L.k, L.w, L.phase) + L.dy).toFixed(1)}`;
+        for (let x = 0; x <= W; x += 30) d += ` L${x} ${(wave(x, t, L.a, L.k, L.w, L.phase) + L.dy).toFixed(1)}`;
         d += ` L${W} ${H} Z`;
+        p.setAttribute("d", d);
+      });
+
+      // 5 parallel animated ocean wave lines
+      waveLines.forEach((p, i) => {
+        const WL = WAVE_LINES[i];
+        let d = `M0 ${(wave(0, t, WL.a, WL.k, WL.w, WL.phase) + WL.dy).toFixed(1)}`;
+        for (let x = 30; x <= W; x += 30) {
+          d += ` L${x} ${(wave(x, t, WL.a, WL.k, WL.w, WL.phase) + WL.dy).toFixed(1)}`;
+        }
         p.setAttribute("d", d);
       });
 
@@ -91,7 +111,7 @@ export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => 
       let u: number;
       let shown = true;
       if (dock) {
-        sea += (seaTarget - sea) * (1 - Math.pow(0.9, dt * 60));
+        sea = seaTarget;
         u = DOCK_START + (DOCK_STOP - DOCK_START) * sea;
         shown = sea > 0.004;
         if (ship) ship.style.opacity = shown ? "1" : "0";
@@ -199,7 +219,7 @@ export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => 
   }, [dock]);
 
   const containers: { x: number; y: number; c: string }[] = [];
-  const palette = ["#FFD84D", "#B9B4FF", "#3B31DE", "#FF8A80", "#7CF5B8", "#FFFFFF"];
+  const palette = ["#3B31DE", "#B9B4FF", "#FFFFFF", "#2A2A40", "#3B31DE", "#F4F3EE"];
   for (let bay = 0; bay < 7; bay++) {
     const tiers = [3, 4, 4, 4, 3, 3, 2][bay];
     for (let tier = 0; tier < tiers; tier++) containers.push({ x: -20 + bay * 13, y: -18 - tier * 7, c: palette[(bay * 3 + tier) % palette.length] });
@@ -207,21 +227,6 @@ export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => 
 
   return (
     <svg ref={svgRef} data-fv-scene viewBox={`0 0 ${W} ${H}`} className="relative block h-auto w-full" aria-hidden="true">
-      <defs>
-        <linearGradient id="fvHull" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2A2350" />
-          <stop offset="1" stopColor="#0B0B14" />
-        </linearGradient>
-        <linearGradient id="fvBeam" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#FFE9A8" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#FFE9A8" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="fvFade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0B0B14" stopOpacity="0" />
-          <stop offset="1" stopColor="#0B0B14" stopOpacity="1" />
-        </linearGradient>
-      </defs>
-
       {/* stars */}
       {[
         [80, 30], [190, 58], [320, 22], [470, 46], [610, 18], [760, 40], [880, 24], [1010, 52], [1130, 30], [540, 70], [260, 84],
@@ -231,29 +236,29 @@ export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => 
 
       {/* lighthouse on the left headland */}
       <g>
-        <path d="M0 128 Q 40 104 92 116 L 110 140 L 0 140 Z" fill="#141230" />
-        <polygon data-fv-beam points="58,62 340,30 340,96" fill="url(#fvBeam)" opacity="0.25" />
-        <path d="M50 116 L 54 68 L 62 68 L 66 116 Z" fill="#E9E7FF" />
-        <rect x="52" y="80" width="12" height="6" fill="#FF8A80" />
-        <rect x="51" y="96" width="14" height="6" fill="#FF8A80" />
-        <rect x="52" y="58" width="12" height="10" rx="2" fill="#FFD84D" />
+        <path d="M0 128 Q 40 104 92 116 L 110 140 L 0 140 Z" fill="#15152A" />
+        <polygon data-fv-beam points="58,62 340,30 340,96" fill="#B9B4FF" opacity="0.16" />
+        <path d="M50 116 L 54 68 L 62 68 L 66 116 Z" fill="#F4F3EE" />
+        <rect x="52" y="80" width="12" height="6" fill="#3B31DE" />
+        <rect x="51" y="96" width="14" height="6" fill="#3B31DE" />
+        <rect x="52" y="58" width="12" height="10" rx="2" fill="#FFFFFF" />
         <path d="M50 58 L 58 50 L 66 58 Z" fill="#B9B4FF" />
       </g>
 
       {/* container port on the right */}
-      <g fill="#141230">
+      <g fill="#15152A">
         <rect x="1040" y="112" width="160" height="30" />
         {[0, 1, 2].map((i) => (
           <g key={i} transform={`translate(${1056 + i * 46} 0)`}>
             <rect x="0" y="48" width="4" height="66" />
             <rect x="22" y="48" width="4" height="66" />
             <rect x="-14" y="48" width="56" height="5" />
-            <rect x="-14" y="44" width="10" height="5" fill="#2A2350" />
-            <circle cx="40" cy="46" r="1.6" fill="#FF8A80" data-fv-star />
+            <rect x="-14" y="44" width="10" height="5" fill="#2A2A40" />
+            <circle cx="40" cy="46" r="1.6" fill="#B9B4FF" data-fv-star />
           </g>
         ))}
         {[0, 1, 2, 3, 4].map((i) => (
-          <rect key={i} x={1046 + i * 26} y={104 - (i % 2) * 7} width="22" height={8 + (i % 2) * 7} fill={["#3B31DE", "#2A2350", "#3B31DE", "#2A2350", "#3B31DE"][i]} opacity="0.7" />
+          <rect key={i} x={1046 + i * 26} y={104 - (i % 2) * 7} width="22" height={8 + (i % 2) * 7} fill={["#3B31DE", "#2A2A40", "#3B31DE", "#2A2A40", "#3B31DE"][i]} opacity="0.75" />
         ))}
       </g>
 
@@ -265,7 +270,7 @@ export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => 
 
       {/* the ship (origin = midships at the waterline) */}
       <g data-fv-ship style={dock ? { opacity: 0, transition: "opacity .4s" } : undefined}>
-        {/* reflection glow */}
+        {/* waterline shadow band */}
         <ellipse cx="0" cy="6" rx="78" ry="5" fill="#3B31DE" opacity="0.35" />
         {/* containers */}
         {containers.map((b, i) => (
@@ -280,41 +285,41 @@ export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => 
         <rect x="-63" y="-47" width="36" height="2.2" fill="#3B31DE" opacity="0.85" />
         {/* lit bridge windows */}
         {[0, 1, 2, 3, 4].map((i) => (
-          <rect key={i} x={-61 + i * 7} y="-47" width="4" height="2.2" rx="0.4" fill="#FFE9A8" opacity="0.9" data-fv-star />
+          <rect key={i} x={-61 + i * 7} y="-47" width="4" height="2.2" rx="0.4" fill="#FFFFFF" opacity="0.9" data-fv-star />
         ))}
         {/* lifeboat on its davit */}
-        <path d="M-70 -22 h 11 q -1 4 -5.5 4 q -4.5 0 -5.5 -4 z" fill="#FF8A80" />
-        <rect x="-70" y="-24" width="11" height="2" rx="1" fill="#FFB199" />
-        <path d="M-59 -32 v 10" stroke="#E9E7FF" strokeWidth="1" />
+        <path d="M-70 -22 h 11 q -1 4 -5.5 4 q -4.5 0 -5.5 -4 z" fill="#3B31DE" />
+        <rect x="-70" y="-24" width="11" height="2" rx="1" fill="#B9B4FF" />
+        <path d="M-59 -32 v 10" stroke="#F4F3EE" strokeWidth="1" />
         {/* funnel */}
         <rect x="-44" y="-58" width="9" height="12" rx="1" fill="#0B0B14" />
-        <rect x="-44" y="-54" width="9" height="3" fill="#FFD84D" />
+        <rect x="-44" y="-54" width="9" height="3" fill="#3B31DE" />
         {/* mast + light */}
-        <rect x="-48" y="-64" width="1.6" height="16" fill="#E9E7FF" />
-        <circle data-fv-star cx="-47.2" cy="-65" r="1.6" fill="#FF8A80" />
+        <rect x="-48" y="-64" width="1.6" height="16" fill="#F4F3EE" />
+        <circle data-fv-star cx="-47.2" cy="-65" r="1.6" fill="#B9B4FF" />
         {/* forecastle + bow mast */}
-        <rect x="58" y="-14" width="2" height="12" fill="#E9E7FF" />
+        <rect x="58" y="-14" width="2" height="12" fill="#F4F3EE" />
         <circle data-fv-star cx="59" cy="-15" r="1.4" fill="#FFFFFF" />
         {/* deck cranes */}
         {[6, 32].map((cx) => (
           <g key={cx}>
-            <rect x={cx} y="-30" width="2" height="26" fill="#FFD84D" />
-            <path d={`M${cx + 1} -29 L ${cx + 14} -36`} stroke="#FFD84D" strokeWidth="1.6" strokeLinecap="round" />
-            <path d={`M${cx + 13} -36 v 8`} stroke="#E9E7FF" strokeWidth="0.6" />
+            <rect x={cx} y="-30" width="2" height="26" fill="#B9B4FF" />
+            <path d={`M${cx + 1} -29 L ${cx + 14} -36`} stroke="#B9B4FF" strokeWidth="1.6" strokeLinecap="round" />
+            <path d={`M${cx + 13} -36 v 8`} stroke="#F4F3EE" strokeWidth="0.6" />
           </g>
         ))}
         {/* hull */}
-        <path d="M-74 -4 H 66 Q 76 -4 80 -10 L 76 8 Q 72 14 60 14 H -66 Q -74 14 -76 6 Z" fill="url(#fvHull)" />
-        <path d="M-74 4 H 77" stroke="#FF8A80" strokeWidth="2.2" opacity="0.85" />
+        <path d="M-74 -4 H 66 Q 76 -4 80 -10 L 76 8 Q 72 14 60 14 H -66 Q -74 14 -76 6 Z" fill="#15152A" />
+        <path d="M-74 4 H 77" stroke="#B9B4FF" strokeWidth="2.2" opacity="0.85" />
         <path d="M-70 -2 H 64" stroke="#FFFFFF" strokeWidth="0.8" opacity="0.25" />
         {/* plating seams */}
         {[-50, -26, -2, 22, 46].map((x) => (
           <line key={x} x1={x} y1="-3" x2={x} y2="12" stroke="#FFFFFF" strokeOpacity="0.08" />
         ))}
         {/* anchor + hawse pipe */}
-        <circle cx="68" cy="0" r="1.8" fill="#0B0B14" stroke="#B9B4FF" strokeOpacity="0.5" strokeWidth="0.6" />
-        <path d="M68 2 v 5 m -2.5 -1 q 2.5 2.5 5 0" stroke="#B9B4FF" strokeOpacity="0.6" strokeWidth="0.9" fill="none" />
-        <text x="-6" y="3" textAnchor="middle" fontSize="6" fontWeight="800" fill="#FFFFFF" opacity="0.75" fontFamily="Plus Jakarta Sans, sans-serif" letterSpacing="1.5">
+        <circle cx="68" cy="0" r="1.8" fill="#0B0B14" stroke="#B9B4FF" strokeOpacity="0.6" strokeWidth="0.6" />
+        <path d="M68 2 v 5 m -2.5 -1 q 2.5 2.5 5 0" stroke="#B9B4FF" strokeOpacity="0.65" strokeWidth="0.9" fill="none" />
+        <text x="-6" y="3" textAnchor="middle" fontSize="6" fontWeight="800" fill="#FFFFFF" opacity="0.75" fontFamily="Instrument Sans, sans-serif" letterSpacing="1.5">
           ENTNT
         </text>
         {/* bow wave */}
@@ -324,12 +329,20 @@ export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => 
       {/* foam wake on the water surface */}
       <g data-fv-wake />
 
-      {/* mid + front swell */}
+      {/* mid + front swell + 5 parallel animated ocean wave lines */}
       <path data-fv-wave fill={LAYERS[1].fill} />
       <path data-fv-wave fill={LAYERS[2].fill} />
-
-      {/* soft fade into the footer below */}
-      <rect x="0" y={H - 40} width={W} height="40" fill="url(#fvFade)" />
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {WAVE_LINES.map((wl, i) => (
+          <path
+            key={i}
+            data-fv-line
+            stroke={wl.stroke}
+            strokeOpacity={wl.opacity}
+            strokeWidth={wl.sw}
+          />
+        ))}
+      </g>
     </svg>
   );
 };

@@ -8,7 +8,6 @@ import { VesselCloudSection } from "./components/VesselCloudSection";
 import { WhyShippingSection } from "./components/WhyShippingSection";
 import { SixMonthJourney } from "./components/SixMonthJourney";
 import { VoyageLayer } from "./components/voyage/VoyageLayer";
-import { VoyageProgress } from "./components/voyage/VoyageProgress";
 import { WaveEdge } from "./components/voyage/WaveEdge";
 
 const importRealWork = () => import("./components/RealWorkShowcase");
@@ -91,8 +90,8 @@ export function App() {
       importFooter();
     };
     const idleId = win.requestIdleCallback
-      ? win.requestIdleCallback(prefetch, { timeout: 900 })
-      : window.setTimeout(prefetch, 200);
+      ? win.requestIdleCallback(prefetch, { timeout: 350 })
+      : window.setTimeout(prefetch, 100);
 
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) {
@@ -112,7 +111,8 @@ export function App() {
     const tick = (time: number) => {
       lenis.raf(time * 1000);
     };
-    gsap.ticker.add(tick);
+    // Prioritize Lenis so window.scrollY is always fresh before VoyageLayer samples it in the same frame
+    gsap.ticker.add(tick, false, true);
     gsap.ticker.lagSmoothing(0);
 
     const ctx = gsap.context(() => {
@@ -150,16 +150,13 @@ export function App() {
       <Navbar onOpenApplyModal={() => setApplyModalOpen(true)} />
 
       {VOYAGE ? (
-        <>
-          <VoyageProgress />
-          <VoyageLayer />
-        </>
+        <VoyageLayer />
       ) : (
         /* Top GSAP Scrubbed Scroll Progress Line */
         <div
           id="scroll-progress"
           aria-hidden="true"
-          className="fixed top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-[#3B31DE] via-[#B9B4FF] to-[#3B31DE] z-[60] origin-left scale-x-0 pointer-events-none"
+          className="fixed top-0 left-0 right-0 h-[2.5px] bg-[#3B31DE] z-[60] origin-left scale-x-0 pointer-events-none"
         />
       )}
 
@@ -180,19 +177,19 @@ export function App() {
         <SixMonthJourney externalShip={VOYAGE} />
 
         {/* 5–10. Deferred below-the-fold sections for fast initial boot */}
-        <Suspense fallback={<div className="min-h-[1600px] bg-[#F4F3EE]" />}>
+        <Suspense fallback={<div className="min-h-[3400px] bg-[#F4F3EE]" />}>
           <RealWorkShowcase />
 
-          {VOYAGE && <WaveEdge from="#F4F3EE" to="#ECEBF8" flip />}
-          <PlatformShowcase tint={VOYAGE ? "#ECEBF8" : undefined} />
-          {VOYAGE && <WaveEdge from="#ECEBF8" to="#FFFFFF" />}
+          {VOYAGE && <WaveEdge from="#F4F3EE" to="#FFFFFF" flip />}
+          <PlatformShowcase tint={VOYAGE ? "#FFFFFF" : "#FFFFFF"} />
+          {VOYAGE && <WaveEdge from="#FFFFFF" to="#F4F3EE" />}
 
           <CurriculumExplorer externalShip={VOYAGE} />
 
           <EligibilityCertificateSection />
 
           <FaqSection />
-          {VOYAGE && <WaveEdge from="#FFFFFF" to="#0B0B14" flip />}
+          {VOYAGE && <WaveEdge from="#F4F3EE" to="#0B0B14" flip />}
 
           <FinalCtaFooter onOpenApplyModal={() => setApplyModalOpen(true)} voyageDocks={VOYAGE} />
           <DeferredReadySync />

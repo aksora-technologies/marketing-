@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { REAL_WORK_TRACKS } from "../data/programmeData";
-import { Briefcase, Check } from "lucide-react";
+import { Check } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -10,14 +10,15 @@ gsap.registerPlugin(ScrollTrigger);
 const SHORT: Record<string, string> = {
   "01": "Build a vessel's maintenance database: machinery, overhaul intervals, jobs and spare parts.",
   "02": "Analyse speed, fuel use and emissions from real voyage and noon-report data.",
-  "03": "Clean, check and move the data ship managers rely on every day.",
+  "03": "Turn legacy manuals and spreadsheets into clean ERP data that ship managers rely on every day.",
   "04": "Test ship-management software the way superintendents and engineers use it.",
 };
 
 const INK = "#0B0B14";
+const INK2 = "#15152A";
 const INDIGO = "#3B31DE";
 const LILAC = "#B9B4FF";
-const GOLD = "#FFD84D";
+const PAPER = "#F4F3EE";
 
 /* ------------------------------------------------------------------ */
 /* Vector scenes (illustrations of each desk's work, brand palette)    */
@@ -57,20 +58,10 @@ const Shadow: React.FC<{ cx: number; cy: number; rx: number }> = ({ cx, cy, rx }
 /* Desk 01 · PMS: engine with gauges & pipes, turning gears, job card with intervals, spare-part crates */
 const PmsScene = () => (
   <svg viewBox="0 0 420 250" className="h-full w-full">
-    <defs>
-      <linearGradient id="pmsEngine" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#262046" />
-        <stop offset="1" stopColor={INK} />
-      </linearGradient>
-      <linearGradient id="pmsCrate" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#FFE27A" />
-        <stop offset="1" stopColor="#F2C21A" />
-      </linearGradient>
-    </defs>
     {/* floor + grid */}
-    <rect x="0" y="210" width="420" height="40" fill={INDIGO} opacity="0.07" />
+    <rect x="0" y="210" width="420" height="40" fill={INDIGO} opacity="0.06" />
     {[60, 140, 220, 300, 380].map((x) => (
-      <line key={x} x1={x} y1="210" x2={x - 30} y2="250" stroke={INDIGO} strokeOpacity="0.08" />
+      <line key={x} x1={x} y1="210" x2={x - 30} y2="250" stroke={INDIGO} strokeOpacity="0.1" />
     ))}
     {/* spare-part crates */}
     <Shadow cx={66} cy={212} rx={52} />
@@ -80,9 +71,9 @@ const PmsScene = () => (
       [45, 134, "FILTER"],
     ].map(([x, y, label], i) => (
       <g key={i} data-rw-pop>
-        <rect x={x as number} y={y as number} width="44" height="38" rx="4" fill="url(#pmsCrate)" />
-        <rect x={(x as number) + 17} y={y as number} width="10" height="38" fill="#D9A800" opacity="0.45" />
-        <rect x={(x as number) + 5} y={(y as number) + 24} width="34" height="9" rx="2" fill="#FFFFFF" opacity="0.85" />
+        <rect x={x as number} y={y as number} width="44" height="38" rx="4" fill={LILAC} />
+        <rect x={(x as number) + 17} y={y as number} width="10" height="38" fill={INDIGO} opacity="0.28" />
+        <rect x={(x as number) + 5} y={(y as number) + 24} width="34" height="9" rx="2" fill="#FFFFFF" opacity="0.92" />
         <text x={(x as number) + 22} y={(y as number) + 31} textAnchor="middle" fontSize="6" fontWeight="700" fill={INK} fontFamily="JetBrains Mono, monospace">
           {label}
         </text>
@@ -93,7 +84,7 @@ const PmsScene = () => (
     <g data-rw-pop>
       {/* pipes */}
       <path d="M150 104 V 80 H 118" stroke={LILAC} strokeWidth="7" fill="none" strokeLinecap="round" />
-      <path d="M238 104 V 74 H 270" stroke={INDIGO} strokeWidth="7" fill="none" strokeLinecap="round" opacity="0.8" />
+      <path d="M238 104 V 74 H 270" stroke={INDIGO} strokeWidth="7" fill="none" strokeLinecap="round" opacity="0.85" />
       {/* cylinders */}
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <g key={i}>
@@ -102,19 +93,19 @@ const PmsScene = () => (
           <circle cx={136 + i * 22} cy="94" r="4" fill={LILAC} />
         </g>
       ))}
-      <rect x="118" y="120" width="156" height="88" rx="12" fill="url(#pmsEngine)" />
+      <rect x="118" y="120" width="156" height="88" rx="12" fill={INK2} />
       <rect x="118" y="120" width="156" height="6" rx="3" fill="#FFFFFF" opacity="0.08" />
       {/* bolts */}
-      {[128, 264].map((x) => [132, 196].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.5" fill={LILAC} opacity="0.6" />))}
+      {[128, 264].map((x) => [132, 196].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.5" fill={LILAC} opacity="0.65" />))}
       {/* running-hours display */}
-      <rect x="136" y="138" width="78" height="22" rx="5" fill="#141033" stroke={LILAC} strokeOpacity="0.4" />
+      <rect x="136" y="138" width="78" height="22" rx="5" fill={INK} stroke={LILAC} strokeOpacity="0.45" />
       <text x="175" y="153" textAnchor="middle" fontSize="10" fontWeight="700" fill={LILAC} fontFamily="JetBrains Mono, monospace">
         RUNNING HRS
       </text>
       {/* pressure gauge */}
       <circle cx="244" cy="150" r="16" fill="#FFFFFF" />
       <circle cx="244" cy="150" r="12" fill="none" stroke={INK} strokeOpacity="0.15" strokeWidth="2" />
-      <path d="M234 156 A 11 11 0 0 1 254 156" stroke={GOLD} strokeWidth="3" fill="none" />
+      <path d="M234 156 A 11 11 0 0 1 254 156" stroke={INDIGO} strokeWidth="3" fill="none" />
       <line x1="244" y1="150" x2="251" y2="142" stroke={INK} strokeWidth="2" strokeLinecap="round" />
       <rect x="136" y="172" width="120" height="6" rx="3" fill="#FFFFFF" opacity="0.12" />
       <rect x="136" y="184" width="80" height="6" rx="3" fill="#FFFFFF" opacity="0.08" />
@@ -128,7 +119,7 @@ const PmsScene = () => (
     {/* maintenance job card */}
     <g data-rw-pop>
       <rect x="296" y="30" width="112" height="170" rx="12" fill={INK} opacity="0.08" transform="translate(4 6)" />
-      <rect x="296" y="30" width="112" height="170" rx="12" fill="#FFFFFF" />
+      <rect x="296" y="30" width="112" height="170" rx="12" fill="#FFFFFF" stroke={INK} strokeOpacity="0.08" />
       <path d="M296 42 a 12 12 0 0 1 12 -12 h 88 a 12 12 0 0 1 12 12 v 16 h -112 z" fill={INDIGO} />
       <text x="308" y="48" fontSize="8" fontWeight="700" fill="#FFFFFF" fontFamily="JetBrains Mono, monospace">PMS · JOBS</text>
       {[
@@ -137,20 +128,20 @@ const PmsScene = () => (
         ["Purifier clean", "2,000 h", false],
       ].map(([name, every, due], i) => (
         <g key={i}>
-          <rect x="304" y={68 + i * 32} width="96" height="26" rx="7" fill={due ? "#FFF3D6" : "#F4F3EE"} />
-          <text x="312" y={80 + i * 32} fontSize="7.5" fontWeight="700" fill={INK} fontFamily="Inter, sans-serif">
+          <rect x="304" y={68 + i * 32} width="96" height="26" rx="7" fill={PAPER} />
+          <text x="312" y={80 + i * 32} fontSize="7.5" fontWeight="700" fill={INK} fontFamily="Instrument Sans, sans-serif">
             {name as string}
           </text>
-          <text x="312" y={89 + i * 32} fontSize="6.5" fill={INK} opacity="0.5" fontFamily="JetBrains Mono, monospace">
+          <text x="312" y={89 + i * 32} fontSize="6.5" fill={INK} opacity="0.55" fontFamily="JetBrains Mono, monospace">
             {every as string}
           </text>
           {due ? (
-            <rect x="372" y={75 + i * 32} width="22" height="12" rx="6" fill={GOLD} />
+            <rect x="372" y={75 + i * 32} width="22" height="12" rx="6" fill={INDIGO} />
           ) : (
             <path d={`M379 ${81 + i * 32} l3.5 3.5 l7 -8`} stroke={INDIGO} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           )}
           {due && (
-            <text x="383" y={84 + i * 32} textAnchor="middle" fontSize="6" fontWeight="800" fill={INK} fontFamily="JetBrains Mono, monospace">
+            <text x="383" y={83.5 + i * 32} textAnchor="middle" fontSize="6" fontWeight="800" fill="#FFFFFF" fontFamily="JetBrains Mono, monospace">
               DUE
             </text>
           )}
@@ -167,7 +158,7 @@ const PmsScene = () => (
       [176, 60],
       [286, 214],
     ].map(([x, y], i) => (
-      <path key={i} data-rw-blink d={`M${x} ${y - 6} l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2 z`} fill={GOLD} />
+      <path key={i} data-rw-blink d={`M${x} ${y - 6} l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2 z`} fill={INDIGO} />
     ))}
   </svg>
 );
@@ -175,31 +166,16 @@ const PmsScene = () => (
 /* Desk 02 · Vessel performance: ship at sea, speed gauge, fuel & emissions chart */
 const PerfScene = () => (
   <svg viewBox="0 0 420 250" className="h-full w-full">
-    <defs>
-      <linearGradient id="perfSky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
-        <stop offset="1" stopColor="#FFFFFF" stopOpacity="0.6" />
-      </linearGradient>
-      <linearGradient id="perfHull" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#262046" />
-        <stop offset="1" stopColor={INK} />
-      </linearGradient>
-      <linearGradient id="perfArea" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor={INDIGO} stopOpacity="0.25" />
-        <stop offset="1" stopColor={INDIGO} stopOpacity="0" />
-      </linearGradient>
-    </defs>
-    <rect x="0" y="120" width="420" height="80" fill="url(#perfSky)" />
     {/* sun + clouds */}
-    <circle cx="196" cy="44" r="16" fill={GOLD} opacity="0.9" />
-    <g opacity="0.9">
+    <circle cx="196" cy="44" r="16" fill={LILAC} opacity="0.7" />
+    <g opacity="0.95">
       <ellipse cx="150" cy="60" rx="22" ry="8" fill="#FFFFFF" />
       <ellipse cx="164" cy="54" rx="14" ry="9" fill="#FFFFFF" />
     </g>
     {/* chart card */}
     <g data-rw-pop>
       <rect x="230" y="20" width="176" height="112" rx="12" fill={INK} opacity="0.08" transform="translate(4 6)" />
-      <rect x="230" y="20" width="176" height="112" rx="12" fill="#FFFFFF" />
+      <rect x="230" y="20" width="176" height="112" rx="12" fill="#FFFFFF" stroke={INK} strokeOpacity="0.08" />
       <text x="244" y="38" fontSize="8" fontWeight="700" fill={INK} fontFamily="JetBrains Mono, monospace">FUEL · MT/DAY</text>
       <rect x="352" y="30" width="44" height="12" rx="6" fill={INDIGO} opacity="0.1" />
       <text x="374" y="39" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={INDIGO} fontFamily="JetBrains Mono, monospace">KN vs RPM</text>
@@ -207,7 +183,7 @@ const PerfScene = () => (
         <line key={y} x1="244" x2="394" y1={y} y2={y} stroke={INK} strokeOpacity="0.07" />
       ))}
       <path d="M244 118 C 292 114, 324 92, 394 60" fill="none" stroke={INK} strokeOpacity="0.3" strokeWidth="2" strokeDasharray="4 4" />
-      <path d="M244 120 C 272 116, 294 106, 314 94 S 342 72, 352 68 L 362 84 C 374 74, 384 68, 394 64 V 124 H 244 Z" fill="url(#perfArea)" />
+      <path d="M244 120 C 272 116, 294 106, 314 94 S 342 72, 352 68 L 362 84 C 374 74, 384 68, 394 64 V 124 H 244 Z" fill={INDIGO} opacity="0.12" />
       <path
         data-rw-draw
         pathLength={1}
@@ -217,12 +193,12 @@ const PerfScene = () => (
         strokeWidth="3"
         strokeLinecap="round"
       />
-      <circle data-rw-blink cx="352" cy="68" r="5" fill={GOLD} stroke={INK} strokeWidth="1.5" />
+      <circle data-rw-blink cx="352" cy="68" r="5" fill={LILAC} stroke={INK} strokeWidth="1.5" />
     </g>
     {/* speed gauge */}
     <g data-rw-pop>
       <circle cx="74" cy="76" r="56" fill={INK} opacity="0.08" transform="translate(3 5)" />
-      <circle cx="74" cy="76" r="56" fill="#FFFFFF" />
+      <circle cx="74" cy="76" r="56" fill="#FFFFFF" stroke={INK} strokeOpacity="0.08" />
       {Array.from({ length: 9 }).map((_, i) => {
         const a = Math.PI + (i / 8) * Math.PI;
         return (
@@ -245,7 +221,7 @@ const PerfScene = () => (
         <rect x="72" y="58" width="4" height="34" rx="2" fill={INK} />
       </g>
       <circle cx="74" cy="90" r="7" fill={INK} />
-      <text x="74" y="116" textAnchor="middle" fontSize="10" fontWeight="800" fill={INK} fontFamily="Plus Jakarta Sans, sans-serif">
+      <text x="74" y="116" textAnchor="middle" fontSize="10" fontWeight="800" fill={INK} fontFamily="Instrument Sans, sans-serif">
         SPEED
       </text>
     </g>
@@ -254,7 +230,7 @@ const PerfScene = () => (
       <circle cx="188" cy="112" r="7" fill={INK} opacity="0.1" />
       <circle cx="198" cy="98" r="10" fill={INK} opacity="0.08" />
       <rect x="176" y="120" width="16" height="22" rx="2" fill={INK} />
-      <rect x="176" y="126" width="16" height="4" fill={GOLD} />
+      <rect x="176" y="126" width="16" height="4" fill={INDIGO} />
       <rect x="150" y="138" width="56" height="28" rx="3" fill="#FFFFFF" />
       {[0, 1, 2, 3, 4].map((i) => (
         <rect key={i} x={155 + i * 10} y="143" width="6" height="5" rx="1" fill={INDIGO} opacity="0.7" />
@@ -262,13 +238,13 @@ const PerfScene = () => (
       <rect x="156" y="153" width="44" height="4" rx="2" fill={INK} opacity="0.15" />
       <line x1="168" y1="138" x2="168" y2="116" stroke={INK} strokeWidth="2" />
       {[0, 1, 2, 3, 4, 5].map((i) => (
-        <rect key={i} x={212 + i * 22} y="150" width="19" height="16" rx="2" fill={[GOLD, LILAC, INDIGO, "#FF8A80", GOLD, LILAC][i]} />
+        <rect key={i} x={212 + i * 22} y="150" width="19" height="16" rx="2" fill={[INDIGO, LILAC, INK2, INDIGO, LILAC, INK2][i]} />
       ))}
       {[0, 1, 2, 3].map((i) => (
-        <rect key={i} x={234 + i * 22} y="134" width="19" height="16" rx="2" fill={[INDIGO, GOLD, LILAC, INDIGO][i]} />
+        <rect key={i} x={234 + i * 22} y="134" width="19" height="16" rx="2" fill={[LILAC, INDIGO, INK2, LILAC][i]} />
       ))}
-      <path d="M108 166 H 372 L 352 202 H 132 Z" fill="url(#perfHull)" />
-      <rect x="118" y="184" width="244" height="5" fill="#FF8A80" opacity="0.85" />
+      <path d="M108 166 H 372 L 352 202 H 132 Z" fill={INK} />
+      <rect x="118" y="184" width="244" height="5" fill={LILAC} opacity="0.85" />
       <path d="M352 196 q 12 -2 20 -12" stroke="#FFFFFF" strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.7" />
     </g>
     {/* sea */}
@@ -283,12 +259,6 @@ const PerfScene = () => (
 /* Desk 03 · ERP data: office ↔ database ↔ ship, data flowing both ways */
 const ErpScene = () => (
   <svg viewBox="0 0 420 250" className="h-full w-full">
-    <defs>
-      <linearGradient id="erpTower" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor="#262046" />
-        <stop offset="1" stopColor={INK} />
-      </linearGradient>
-    </defs>
     {/* sync paths */}
     <path id="rwSyncA" d="M108 104 C 150 60, 172 60, 192 90" fill="none" stroke={INK} strokeOpacity="0.25" strokeWidth="2.5" strokeDasharray="5 6" />
     <path id="rwSyncB" d="M248 90 C 276 60, 306 64, 334 116" fill="none" stroke={INK} strokeOpacity="0.25" strokeWidth="2.5" strokeDasharray="5 6" />
@@ -296,23 +266,23 @@ const ErpScene = () => (
       <circle key={`a${i}`} data-rw-flow="a" r="5" fill={INDIGO} cx="108" cy="104" />
     ))}
     {[0, 1, 2].map((i) => (
-      <circle key={`b${i}`} data-rw-flow="b" r="5" fill={GOLD} cx="248" cy="90" />
+      <circle key={`b${i}`} data-rw-flow="b" r="5" fill={LILAC} cx="248" cy="90" />
     ))}
     {/* sync badge */}
     <g data-rw-pop>
-      <rect x="180" y="26" width="80" height="22" rx="11" fill="#FFFFFF" />
-      <circle cx="194" cy="37" r="5" fill="#2BB673" />
+      <rect x="180" y="26" width="80" height="22" rx="11" fill="#FFFFFF" stroke={INK} strokeOpacity="0.1" />
+      <circle cx="194" cy="37" r="5" fill={INDIGO} />
       <text x="226" y="40" textAnchor="middle" fontSize="8" fontWeight="700" fill={INK} fontFamily="JetBrains Mono, monospace">SYNCED</text>
     </g>
     {/* office */}
     <Shadow cx={66} cy={216} rx={56} />
     <g data-rw-pop>
-      <rect x="20" y="86" width="90" height="128" rx="6" fill="url(#erpTower)" />
+      <rect x="20" y="86" width="90" height="128" rx="6" fill={INK2} />
       <rect x="20" y="78" width="90" height="12" rx="4" fill={INDIGO} />
       <rect x="58" y="62" width="4" height="18" fill={INK} />
-      <circle cx="60" cy="60" r="4" fill="#FF8A80" data-rw-blink />
+      <circle cx="60" cy="60" r="4" fill={LILAC} data-rw-blink />
       {Array.from({ length: 12 }).map((_, i) => (
-        <rect key={i} x={32 + (i % 3) * 24} y={100 + Math.floor(i / 3) * 24} width="16" height="14" rx="2" fill={i % 4 === 1 ? GOLD : LILAC} opacity={i % 4 === 1 ? 1 : 0.55} />
+        <rect key={i} x={32 + (i % 3) * 24} y={100 + Math.floor(i / 3) * 24} width="16" height="14" rx="2" fill={i % 4 === 1 ? "#FFFFFF" : LILAC} opacity={i % 4 === 1 ? 0.9 : 0.45} />
       ))}
       <rect x="52" y="192" width="26" height="22" rx="2" fill={INDIGO} />
       <text x="65" y="232" textAnchor="middle" fontSize="7" fontWeight="700" fill={INK} opacity="0.6" fontFamily="JetBrains Mono, monospace">OFFICE</text>
@@ -324,8 +294,8 @@ const ErpScene = () => (
         <g key={i}>
           <rect x="190" y={86 + i * 28} width="60" height="26" fill={INDIGO} />
           <rect x="196" y={92 + i * 28} width="20" height="4" rx="2" fill="#FFFFFF" opacity="0.35" />
-          <circle cx="240" cy={100 + i * 28} r="3" fill={i === 1 ? GOLD : "#7CF5B8"} />
-          <ellipse cx="220" cy={112 + i * 28} rx="30" ry="9" fill="#2A22B8" />
+          <circle cx="240" cy={100 + i * 28} r="3" fill={i === 1 ? "#FFFFFF" : LILAC} />
+          <ellipse cx="220" cy={112 + i * 28} rx="30" ry="9" fill={INK2} />
           <ellipse cx="220" cy={86 + i * 28} rx="30" ry="9" fill={LILAC} />
         </g>
       ))}
@@ -334,12 +304,12 @@ const ErpScene = () => (
     {/* table card */}
     <g data-rw-pop>
       <rect x="148" y="190" width="144" height="50" rx="9" fill={INK} opacity="0.08" transform="translate(3 4)" />
-      <rect x="148" y="190" width="144" height="50" rx="9" fill="#FFFFFF" />
-      <text x="158" y="202" fontSize="6.5" fontWeight="700" fill={INK} opacity="0.45" fontFamily="JetBrains Mono, monospace">MACHINE · PART · RULE</text>
+      <rect x="148" y="190" width="144" height="50" rx="9" fill="#FFFFFF" stroke={INK} strokeOpacity="0.08" />
+      <text x="158" y="202" fontSize="6.5" fontWeight="700" fill={INK} opacity="0.5" fontFamily="JetBrains Mono, monospace">MACHINE · PART · RULE</text>
       {[0, 1].map((r) => (
         <g key={r}>
-          <rect x="158" y={210 + r * 13} width="34" height="6" rx="3" fill={INK} opacity="0.7" />
-          <rect x="198" y={210 + r * 13} width="38" height="6" rx="3" fill={INDIGO} opacity="0.6" />
+          <rect x="158" y={210 + r * 13} width="34" height="6" rx="3" fill={INK} opacity="0.75" />
+          <rect x="198" y={210 + r * 13} width="38" height="6" rx="3" fill={INDIGO} opacity="0.7" />
           <rect x="242" y={210 + r * 13} width="22" height="6" rx="3" fill={INK} opacity="0.25" />
           <path d={`M272 ${211 + r * 13} l3 3 l6 -6`} stroke={INDIGO} strokeWidth="2.2" fill="none" strokeLinecap="round" />
         </g>
@@ -348,15 +318,15 @@ const ErpScene = () => (
     {/* ship */}
     <g data-rw-bob>
       <rect x="344" y="124" width="16" height="24" rx="2" fill="#FFFFFF" />
-      <rect x="347" y="128" width="10" height="4" rx="1" fill={INDIGO} opacity="0.7" />
+      <rect x="347" y="128" width="10" height="4" rx="1" fill={INDIGO} opacity="0.75" />
       {[0, 1, 2].map((i) => (
-        <rect key={i} x={364 + i * 14} y="134" width="12" height="14" rx="2" fill={[GOLD, LILAC, INDIGO][i]} />
+        <rect key={i} x={364 + i * 14} y="134" width="12" height="14" rx="2" fill={[LILAC, INDIGO, INK2][i]} />
       ))}
       <path d="M320 148 H 414 L 402 172 H 332 Z" fill={INK} />
-      <rect x="326" y="160" width="82" height="3" fill="#FF8A80" />
+      <rect x="326" y="160" width="82" height="3" fill={LILAC} />
       <text x="366" y="194" textAnchor="middle" fontSize="7" fontWeight="700" fill={INK} opacity="0.6" fontFamily="JetBrains Mono, monospace">SHIP</text>
     </g>
-    <path d="M300 174 Q 330 166 360 174 T 420 174 V 184 H 300 Z" fill={INDIGO} opacity="0.5" />
+    <path d="M300 174 Q 330 166 360 174 T 420 174 V 184 H 300 Z" fill={INDIGO} opacity="0.55" />
   </svg>
 );
 
@@ -365,17 +335,17 @@ const QaScene = () => (
   <svg viewBox="0 0 420 250" className="h-full w-full">
     <g data-rw-pop>
       <rect x="26" y="20" width="276" height="212" rx="14" fill={INK} opacity="0.08" transform="translate(4 6)" />
-      <rect x="26" y="20" width="276" height="212" rx="14" fill="#FFFFFF" />
+      <rect x="26" y="20" width="276" height="212" rx="14" fill="#FFFFFF" stroke={INK} strokeOpacity="0.08" />
       <path d="M26 34 a 14 14 0 0 1 14 -14 h 248 a 14 14 0 0 1 14 14 v 18 h -276 z" fill={INK} />
       <text x="40" y="40" fontSize="8" fontWeight="700" fill="#FFFFFF" fontFamily="JetBrains Mono, monospace">TEST RUN · ERP</text>
-      <rect x="226" y="31" width="64" height="12" rx="6" fill="#2BB673" />
+      <rect x="226" y="31" width="64" height="12" rx="6" fill={INDIGO} />
       <text x="258" y="40" textAnchor="middle" fontSize="7" fontWeight="800" fill="#FFFFFF" fontFamily="JetBrains Mono, monospace">3 / 4 PASS</text>
       {/* sidebar */}
-      <rect x="38" y="62" width="82" height="158" rx="8" fill={INDIGO} opacity="0.07" />
+      <rect x="38" y="62" width="82" height="158" rx="8" fill={PAPER} />
       {["PMS", "Procurement", "Docs", "Rest hours", "Safety"].map((m, i) => (
         <g key={m}>
           <rect x="46" y={70 + i * 28} width="66" height="20" rx="6" fill={i === 3 ? INDIGO : "transparent"} />
-          <text x="54" y={83 + i * 28} fontSize="7.5" fontWeight="600" fill={i === 3 ? "#FFFFFF" : INK} opacity={i === 3 ? 1 : 0.55} fontFamily="Inter, sans-serif">
+          <text x="54" y={83 + i * 28} fontSize="7.5" fontWeight="600" fill={i === 3 ? "#FFFFFF" : INK} opacity={i === 3 ? 1 : 0.6} fontFamily="Instrument Sans, sans-serif">
             {m}
           </text>
         </g>
@@ -391,16 +361,16 @@ const QaScene = () => (
         ["Documents flow", true],
       ].map(([label, ok], i) => (
         <g key={i}>
-          <rect x="132" y={80 + i * 36} width="158" height="28" rx="8" fill={ok ? "#F4F3EE" : "#FFF3D6"} />
-          <text x="142" y={97 + i * 36} fontSize="7.5" fontWeight="600" fill={INK} opacity="0.75" fontFamily="Inter, sans-serif">
+          <rect x="132" y={80 + i * 36} width="158" height="28" rx="8" fill={PAPER} />
+          <text x="142" y={97 + i * 36} fontSize="7.5" fontWeight="600" fill={INK} opacity="0.8" fontFamily="Instrument Sans, sans-serif">
             {label as string}
           </text>
           <g data-rw-check>
-            <circle cx="276" cy={94 + i * 36} r="9" fill={ok ? INDIGO : GOLD} />
+            <circle cx="276" cy={94 + i * 36} r="9" fill={ok ? INDIGO : INK} />
             {ok ? (
               <path d={`M271 ${94 + i * 36} l3.5 3.5 l6 -7`} stroke="#FFFFFF" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
             ) : (
-              <rect x="274.5" y={88 + i * 36} width="3" height="8" rx="1.5" fill={INK} />
+              <rect x="274.5" y={88 + i * 36} width="3" height="8" rx="1.5" fill="#FFFFFF" />
             )}
           </g>
         </g>
@@ -408,12 +378,12 @@ const QaScene = () => (
     </g>
     {/* bug under a magnifier */}
     <g data-rw-mag>
-      <circle cx="354" cy="146" r="46" fill={GOLD} opacity="0.18" data-rw-blink />
+      <circle cx="354" cy="146" r="46" fill={LILAC} opacity="0.22" data-rw-blink />
       <circle cx="354" cy="146" r="38" fill="#FFFFFF" stroke={INK} strokeWidth="8" />
       <path d="M332 128 a 30 30 0 0 1 22 -12" stroke={LILAC} strokeWidth="5" fill="none" strokeLinecap="round" />
       <rect x="380" y="178" width="14" height="44" rx="7" fill={INK} transform="rotate(-40 387 200)" />
       <g>
-        <ellipse cx="354" cy="152" rx="12" ry="15" fill="#FF8A80" />
+        <ellipse cx="354" cy="152" rx="12" ry="15" fill={INDIGO} />
         <line x1="354" y1="138" x2="354" y2="166" stroke={INK} strokeWidth="2" />
         <circle cx="354" cy="134" r="7" fill={INK} />
         <circle cx="351" cy="133" r="1.5" fill="#FFFFFF" />
@@ -433,10 +403,10 @@ const QaScene = () => (
 );
 
 const SCENES = [
-  { Scene: PmsScene, bg: "#EAE8FF" },
-  { Scene: PerfScene, bg: "#E3EEFF" },
-  { Scene: ErpScene, bg: "#FFF1CC" },
-  { Scene: QaScene, bg: "#E2F5EA" },
+  { Scene: PmsScene, bg: PAPER },
+  { Scene: PerfScene, bg: PAPER },
+  { Scene: ErpScene, bg: PAPER },
+  { Scene: QaScene, bg: PAPER },
 ];
 
 /* Months 3–6: the four desks selected trainees work on. */
@@ -485,16 +455,12 @@ export const RealWorkShowcase: React.FC = () => {
         scrollTrigger: { trigger: "[data-rw-list]", start: "top 80%", toggleActions: "play none none none" },
       });
 
-      // Gentle, endless motion: the scene is "at work"
-      gsap.to("[data-rw-spin='cw']", { rotation: 360, transformOrigin: "50% 50%", duration: 8, ease: "none", repeat: -1 });
-      gsap.to("[data-rw-spin='ccw']", { rotation: -360, transformOrigin: "50% 50%", duration: 5, ease: "none", repeat: -1 });
-      gsap.to("[data-rw-wrench]", { rotation: -14, transformOrigin: "80% 20%", duration: 0.9, ease: "sine.inOut", repeat: -1, yoyo: true });
-      gsap.fromTo("[data-rw-needle]", { rotation: -60, transformOrigin: "50% 95%" }, { rotation: 35, transformOrigin: "50% 95%", duration: 2.2, ease: "sine.inOut", repeat: -1, yoyo: true });
-      gsap.to("[data-rw-bob]", { y: -4, duration: 1.6, ease: "sine.inOut", repeat: -1, yoyo: true });
-      gsap.to("[data-rw-wave]", { x: -70, duration: 3, ease: "none", repeat: -1 });
-      gsap.to("[data-rw-blink]", { scale: 1.5, transformOrigin: "50% 50%", duration: 0.7, repeat: -1, yoyo: true });
-      gsap.to("[data-rw-mag]", { x: -6, y: -4, duration: 1.8, ease: "sine.inOut", repeat: -1, yoyo: true });
-      gsap.to("[data-rw-cursor]", { x: 20, y: -46, duration: 2.4, ease: "power1.inOut", repeat: -1, yoyo: true });
+      // Calm steady motion for gears & sync telemetry
+      gsap.to("[data-rw-spin='cw']", { rotation: 360, transformOrigin: "50% 50%", duration: 10, ease: "none", repeat: -1 });
+      gsap.to("[data-rw-spin='ccw']", { rotation: -360, transformOrigin: "50% 50%", duration: 6, ease: "none", repeat: -1 });
+      gsap.fromTo("[data-rw-needle]", { rotation: -50, transformOrigin: "50% 95%" }, { rotation: 25, transformOrigin: "50% 95%", duration: 2.8, ease: "sine.inOut", repeat: -1, yoyo: true });
+      gsap.to("[data-rw-bob]", { y: -3, duration: 2.2, ease: "sine.inOut", repeat: -1, yoyo: true });
+      gsap.to("[data-rw-wave]", { x: -70, duration: 3.5, ease: "none", repeat: -1 });
 
       // Data packets travel office → database (indigo) and database → ship (gold)
       (["a", "b"] as const).forEach((k) => {
@@ -529,9 +495,9 @@ export const RealWorkShowcase: React.FC = () => {
     const scene = root.querySelector(`[data-rw-scene="${active}"]`);
     if (!scene) return;
     const pops = scene.querySelectorAll("[data-rw-pop]");
-    gsap.fromTo(pops, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, stagger: 0.06, ease: "back.out(1.6)", overwrite: true });
+    gsap.fromTo(pops, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.05, ease: "power3.out", overwrite: true });
     const draw = scene.querySelector("[data-rw-draw]");
-    if (draw) gsap.fromTo(draw, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut" });
+    if (draw) gsap.fromTo(draw, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.0, ease: "power2.inOut" });
   }, [active]);
 
   return (
@@ -544,16 +510,16 @@ export const RealWorkShowcase: React.FC = () => {
       <div className="mx-auto max-w-[1200px] px-5 md:px-10">
         {/* Header: reads as the next part of the 6-month journey */}
         <div data-rw-head className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD84D]/40 px-3 py-1 font-mono-tech text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6B5200]">
-            <Briefcase className="h-3.5 w-3.5" /> Months 3–6 · selected paid trainees
-          </span>
+          <div className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.16em] text-[#3B31DE]">
+            Months 3–6 · Selected paid trainees
+          </div>
           <h2
             id="rw-title"
-            className="mx-auto mt-4 max-w-[860px] font-display text-[30px] font-extrabold leading-[1.08] tracking-tight sm:text-[44px]"
+            className="mx-auto mt-3 max-w-[860px] font-display text-[30px] font-extrabold leading-[1.08] tracking-tight sm:text-[44px]"
           >
             Learn the Industry. <span className="text-[#3B31DE]">Experience the Work.</span>
           </h2>
-          <p className="mx-auto mt-3 max-w-[560px] text-base leading-relaxed text-[#0B0B14]/65 sm:text-lg">
+          <p className="mx-auto mt-3 max-w-[560px] text-base leading-relaxed text-[#5D5D6E] sm:text-lg">
             Work inside four live ship-management desks alongside ENTNT&apos;s engineering team.
           </p>
         </div>
@@ -571,8 +537,8 @@ export const RealWorkShowcase: React.FC = () => {
                     aria-selected={on}
                     onClick={() => setActive(i)}
                     onMouseEnter={() => window.matchMedia("(hover: hover)").matches && setActive(i)}
-                    className={`relative w-full rounded-2xl px-5 py-4 text-left transition-[background-color,box-shadow] duration-300 ${
-                      on ? "bg-white shadow-[0_18px_40px_-28px_rgba(11,11,20,0.5)]" : "hover:bg-white/60"
+                    className={`relative w-full rounded-xl px-5 py-4 text-left transition-colors duration-200 ${
+                      on ? "bg-white border border-[#0B0B14]/12" : "border border-transparent hover:bg-white/60"
                     }`}
                   >
                     <span
@@ -580,8 +546,7 @@ export const RealWorkShowcase: React.FC = () => {
                       className={`absolute left-0 top-4 bottom-4 w-[3px] rounded-full transition-colors duration-300 ${on ? "bg-[#3B31DE]" : "bg-transparent"}`}
                     />
                     <div className="flex items-baseline gap-3">
-                      <span className={`font-mono-tech text-xs transition-colors ${on ? "text-[#3B31DE]" : "text-[#0B0B14]/35"}`}>{t.index}</span>
-                      <span className={`font-display text-lg font-bold transition-colors ${on ? "text-[#0B0B14]" : "text-[#0B0B14]/55"}`}>
+                      <span className={`font-display text-lg font-bold transition-colors ${on ? "text-[#0B0B14]" : "text-[#5D5D6E]"}`}>
                         {t.title}
                       </span>
                     </div>
@@ -590,13 +555,13 @@ export const RealWorkShowcase: React.FC = () => {
                       style={{ gridTemplateRows: on ? "1fr" : "0fr", opacity: on ? 1 : 0 }}
                     >
                       <div className="overflow-hidden pl-7">
-                        <p className="mt-1.5 text-sm leading-relaxed text-[#0B0B14]/65">{SHORT[t.index] ?? t.description}</p>
-                        <div className="mt-3 font-mono-tech text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0B0B14]/40">
+                        <p className="mt-1.5 text-sm leading-relaxed text-[#5D5D6E]">{SHORT[t.index] ?? t.description}</p>
+                        <div className="mt-3 font-mono-tech text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5D5D6E]">
                           What you&apos;ll do
                         </div>
                         <ul className="mt-2 space-y-2 pb-1">
                           {t.deliverables.map((d) => (
-                            <li key={d} className="flex items-start gap-2.5 text-[13.5px] leading-snug text-[#0B0B14]/80">
+                            <li key={d} className="flex items-start gap-2.5 text-[13.5px] leading-snug text-[#2C2C38]">
                               <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[#3B31DE] text-white">
                                 <Check className="h-2.5 w-2.5" strokeWidth={3.5} aria-hidden="true" />
                               </span>
@@ -606,7 +571,7 @@ export const RealWorkShowcase: React.FC = () => {
                         </ul>
                         {/* On small screens the scene sits inside the open item */}
                         {!wide && (
-                          <div data-rw-scene={i} className="mt-4 overflow-hidden rounded-2xl" style={{ background: SCENES[i].bg }}>
+                          <div data-rw-scene={i} className="mt-4 overflow-hidden rounded-lg border border-[#0B0B14]/10" style={{ background: SCENES[i].bg }}>
                             <div className="aspect-[420/250]">{React.createElement(SCENES[i].Scene)}</div>
                           </div>
                         )}
@@ -622,10 +587,9 @@ export const RealWorkShowcase: React.FC = () => {
           {wide && (
           <div data-rw-panel className="sticky top-28 lg:col-span-7">
             <div
-              className="relative overflow-hidden rounded-[28px] p-5 shadow-[0_30px_70px_-45px_rgba(11,11,20,0.55)] ring-1 ring-[#0B0B14]/[0.06] transition-colors duration-500"
-              style={{ background: SCENES[active].bg }}
+              className="relative overflow-hidden rounded-xl border border-[#0B0B14]/12 bg-white p-5 transition-colors duration-500"
             >
-              <div className="relative aspect-[420/250]">
+              <div className="relative aspect-[420/250] overflow-hidden rounded-lg bg-[#F4F3EE]">
                 {REAL_WORK_TRACKS.map((t, i) => {
                   const { Scene } = SCENES[i];
                   return (
@@ -643,7 +607,7 @@ export const RealWorkShowcase: React.FC = () => {
                 })}
               </div>
               <div className="mt-3 flex items-center justify-between px-1">
-                <span className="font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#0B0B14]/50">
+                <span className="font-mono-tech text-[11.5px] uppercase tracking-[0.14em] text-[#5D5D6E]">
                   Desk {REAL_WORK_TRACKS[active].index} · {REAL_WORK_TRACKS[active].title}
                 </span>
                 <span className="flex gap-1.5">

@@ -7,14 +7,14 @@ export interface ProgrammeConfig {
   duration: string;
 }
 
-// Configurable CTA targets — update applyUrl when the IIT Madras portal listing goes live.
+// Configurable CTA targets — update applyUrl when the portal listing goes live.
 export const PROGRAMME_CONFIG: ProgrammeConfig = {
   applyUrl: "#apply-info",
   applyButtonLabel: "Explore Application Readiness",
   contactEmail: "careers@entnt.com",
   cohortWindow: "January or February 2027 (subject to agreement with the department)",
   cohortSize: "10–15 trainees",
-  duration: "6 months (6th semester)",
+  duration: "6 months · Remote",
 };
 
 export interface NavItem {
@@ -52,7 +52,7 @@ export const WHY_SHIPPING_STATS: WhyStat[] = [
     value: "₹3.5–6L",
     label: "Typical first-year naval architect salary in India",
     detail:
-      "Most engineering students are trained strictly for shipbuilding—few know that ship management offers a parallel technical career track.",
+      "Most engineering students train only for shipbuilding; few know that ship management offers a parallel technical career track.",
     source: "Careers360 (indicative benchmark)",
     accent: "yellow",
   },
@@ -225,9 +225,9 @@ export const SIX_MONTH_JOURNEY: JourneyMonth[] = [
     title: "Discover Shipping",
     phaseLabel: "Learning Phase",
     phaseType: "learning",
-    accentHex: "#20C5D5",
-    accentBgClass: "bg-brand-cyan/15 border-brand-cyan/40",
-    accentTextClass: "text-brand-cyan",
+    accentHex: "#3B31DE",
+    accentBgClass: "bg-brand-light border-brand-blue/30",
+    accentTextClass: "text-brand-blue",
     summary:
       "Go from zero shipping background to understanding how ships are built, propelled, crewed, and spoken about across global maritime operations.",
     highlights: [
@@ -246,11 +246,11 @@ export const SIX_MONTH_JOURNEY: JourneyMonth[] = [
     title: "Build Your Foundation",
     phaseLabel: "Foundation & Evaluation",
     phaseType: "evaluation",
-    accentHex: "#9274FF",
-    accentBgClass: "bg-brand-violet/15 border-brand-violet/40",
-    accentTextClass: "text-brand-violet",
+    accentHex: "#0B0B14",
+    accentBgClass: "bg-brand-light border-navy-900/20",
+    accentTextClass: "text-navy-950",
     summary:
-      "Master how commercial shipping and technical management operate—then prove your understanding through professional tests, practical tasks, and the Month 2 evaluation.",
+      "Learn how commercial shipping and technical management work, then prove it in professional tests, practical tasks and the Month 2 evaluation.",
     highlights: [
       "Owners and ship managers",
       "Ports, cargo and voyages",
@@ -268,11 +268,11 @@ export const SIX_MONTH_JOURNEY: JourneyMonth[] = [
     title: "Your First Paid Opportunity",
     phaseLabel: "Paid Milestone & Real Work",
     phaseType: "paid",
-    accentHex: "#FFD84D",
-    accentBgClass: "bg-brand-yellow/20 border-brand-yellow/60",
-    accentTextClass: "text-amber-700",
+    accentHex: "#3B31DE",
+    accentBgClass: "bg-brand-blue text-white border-brand-blue",
+    accentTextClass: "text-white",
     summary:
-      "Selected trainees transition into real ship-management work alongside the ENTNT team while continuing the course—receiving their retroactive Month 1–2 reward and monthly stipend.",
+      "Selected trainees transition into real ship-management work alongside the ENTNT team and keep studying the course. They receive the one-time Month 1–2 reward plus the monthly stipend.",
     highlights: [
       "One-time $600 payment for trainees selected at the 2-month evaluation",
       "$300/month stipend begins for Months 3–6 (40 hrs/week full-time; pro-rata if reduced)",
@@ -289,8 +289,8 @@ export const SIX_MONTH_JOURNEY: JourneyMonth[] = [
     title: "Real-World Experience",
     phaseLabel: "Applied Maritime Operations",
     phaseType: "paid",
-    accentHex: "#3B82F6",
-    accentBgClass: "bg-brand-electric/15 border-brand-electric/40",
+    accentHex: "#3B31DE",
+    accentBgClass: "bg-brand-blue/10 border-brand-blue/30",
     accentTextClass: "text-brand-blue",
     summary:
       "Apply your engineering precision directly inside live maritime workflows across planned maintenance, fleet telemetry, ERP data, and software testing.",
@@ -308,8 +308,8 @@ export const SIX_MONTH_JOURNEY: JourneyMonth[] = [
     title: "Industry Experience",
     phaseLabel: "Team & Ship Workflows",
     phaseType: "paid",
-    accentHex: "#2563EB",
-    accentBgClass: "bg-brand-blue/15 border-brand-blue/40",
+    accentHex: "#3B31DE",
+    accentBgClass: "bg-brand-blue/10 border-brand-blue/30",
     accentTextClass: "text-brand-blue",
     summary:
       "Deepen collaboration with technical specialists, sharpen maritime communication, and connect engineering theory with day-to-day fleet management.",
@@ -327,16 +327,16 @@ export const SIX_MONTH_JOURNEY: JourneyMonth[] = [
     title: "Your Next Chapter",
     phaseLabel: "Completion & Career Launch",
     phaseType: "graduation",
-    accentHex: "#FF715B",
-    accentBgClass: "bg-brand-coral/15 border-brand-coral/40",
-    accentTextClass: "text-brand-coral",
+    accentHex: "#0B0B14",
+    accentBgClass: "bg-navy-950 text-white border-navy-950",
+    accentTextClass: "text-white",
     summary:
       "Complete the six-month transformation with verified ship-management fluency, an ENTNT certificate, and potential pre-placement offers for standout performers.",
     highlights: [
       "Programme completion across all 5 sections, 26 parts & 291 topics",
       "ENTNT certificate awarded to every student who completes the programme",
       "Pre-placement offers at $1,200/month for the strongest performers",
-      "Note: IIT Madras certificate route is planned for next year's cohort, subject to department/CODE agreement",
+      "Note: University certificate recognition is planned for future cohorts, subject to departmental agreement",
     ],
     scheduleNote: "Final evaluation, certificates issued, and pre-placement offers extended to top performers.",
     milestoneBadge: "Certificate & $1,200/mo PPO Track",
@@ -505,11 +505,11 @@ export interface FaqItem {
 export const FAQ_ITEMS: FaqItem[] = [
   {
     q: "Who can apply?",
-    a: "The programme is open to all interested third-year students in Naval Architecture and Ocean Engineering at IIT Madras (ideal cohort size: 10–15 trainees).",
+    a: "The programme is open to all interested third-year students in Naval Architecture and Ocean Engineering (ideal cohort size: 10–15 trainees).",
   },
   {
     q: "Do I need prior shipping knowledge?",
-    a: "No prior shipping knowledge or advance preparation is required. You start with 'Shipping in One Hour' and build up step by step—the exact same starting point ENTNT uses to train its own engineers.",
+    a: "No prior shipping knowledge or advance preparation is required. You start with 'Shipping in One Hour' and build up step by step (the same starting point ENTNT uses to train its own engineers).",
   },
   {
     q: "Is there an entrance test or interview?",
@@ -525,7 +525,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: "How does the two-month evaluation work?",
-    a: "During Months 1–2, students complete coursework along with assigned practical tasks such as data population and software testing. At the end of Month 2, ENTNT selects the strongest performers based on actual work quality, tests, and consistency—if more students perform strongly, more can be selected.",
+    a: "During Months 1–2, students complete coursework along with assigned practical tasks such as data population and software testing. At the end of Month 2, ENTNT selects the strongest performers based on the quality of their actual work, test results and consistency. If more students perform strongly, more can be selected.",
   },
   {
     q: "What happens if I am not selected in Month 2?",
@@ -533,7 +533,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: "Can I work fewer than 40 hours per week?",
-    a: "Once selected for paid work, committing to 8 hours per day (40 hours/week, Monday–Friday) is expected. However, if fewer hours are agreed upon, the stipend is calculated on a pro-rata basis—for example, 30 hours/week earns $300 × (30 / 40) = $225/month.",
+    a: "Once selected for paid work, committing to 8 hours per day (40 hours/week, Monday–Friday) is expected. However, if fewer hours are agreed upon, the stipend is calculated pro-rata: 30 hours/week, for example, earns $300 × (30 / 40) = $225/month.",
   },
   {
     q: "What are the working hours?",
@@ -545,10 +545,10 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: "Will I receive a certificate?",
-    a: "Yes, two ENTNT certificates: one when you complete the first 2 months, and one when you complete the full 6-month programme. ENTNT would also like to work with IIT Madras towards an IIT Madras certificate for next year's cohort, subject to agreement with the department.",
+    a: "Yes, two ENTNT certificates: one when you complete the first 2 months, and one when you complete the full 6-month programme. ENTNT is also open to working with participating departments towards university-recognised certification for future cohorts.",
   },
   {
     q: "When does the programme start?",
-    a: "The programme is expected to begin in January or February 2027 (during the 6th semester), subject to final agreement with the Department of Ocean Engineering, IIT Madras.",
+    a: "The programme is expected to begin in January or February 2027, subject to final confirmation with participating engineering departments.",
   },
 ];

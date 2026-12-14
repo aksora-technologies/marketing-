@@ -19,14 +19,8 @@ export const VesselCloudSection: React.FC = () => {
         defaults: { ease: "power3.out" },
         scrollTrigger: { trigger: sec, start: "top 85%", toggleActions: "play none none none" },
       });
-      tl.from("[data-fl-head] > *", { y: 14, opacity: 0, duration: 0.6, stagger: 0.08, clearProps: "transform,opacity" })
-        .fromTo(
-          "[data-fl-mark]",
-          { backgroundSize: "0% 100%" },
-          { backgroundSize: "100% 100%", duration: 0.7, stagger: 0.35, ease: "power2.inOut" },
-          0.4
-        )
-        .from("[data-fl-stat]", { y: 18, opacity: 0, duration: 0.6, stagger: 0.1, clearProps: "transform,opacity" }, 0.6);
+      tl.from("[data-fl-head] > *", { y: 14, opacity: 0, duration: 0.55, stagger: 0.08, clearProps: "transform,opacity" })
+        .from("[data-fl-stat]", { y: 16, opacity: 0, duration: 0.55, stagger: 0.08, clearProps: "transform,opacity" }, 0.35);
 
       sec.querySelectorAll<HTMLElement>("[data-fl-count]").forEach((el, i) => {
         const end = Number(el.dataset.flCount);
@@ -61,28 +55,15 @@ export const VesselCloudSection: React.FC = () => {
           <h2 id="fleet-title" className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.18em] text-[#B9B4FF]">
             Real Ships · Massive Fleets
           </h2>
-          {/* The key promise, highlighted */}
-          <p className="mx-auto mt-4 max-w-[880px] font-display text-[26px] font-bold leading-[1.3] tracking-tight sm:text-4xl">
-            Trainees{" "}
-            <span
-              data-fl-mark
-              className="rounded-md bg-no-repeat px-1 text-white"
-              style={{ backgroundImage: "linear-gradient(#3B31DE, #3B31DE)", backgroundSize: "100% 100%", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}
-            >
-              learn from real cases
-            </span>{" "}
+          {/* The key promise */}
+          <p className="mx-auto mt-4 max-w-[820px] font-display text-[26px] font-bold leading-[1.3] tracking-tight sm:text-4xl">
+            Trainees <span className="text-white underline decoration-[#3B31DE] decoration-2 underline-offset-4">learn from real cases</span>{" "}
             on these ships, and selected trainees{" "}
-            <span
-              data-fl-mark
-              className="rounded-md bg-no-repeat px-1 text-[#0B0B14]"
-              style={{ backgroundImage: "linear-gradient(#FFD84D, #FFD84D)", backgroundSize: "100% 100%", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}
-            >
-              work directly on them.
-            </span>
+            <span className="text-[#B9B4FF]">work directly on them.</span>
           </p>
         </div>
 
-        <dl className="mt-10 grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.03]">
+        <dl className="mt-10 grid grid-cols-3 divide-x divide-[#2A2A40] rounded-xl border border-[#2A2A40] bg-[#15152A]">
           {FLEET_EXPOSURE.map((item) => {
             const num = Number(item.stat.replace(/[^0-9]/g, ""));
             const isShips = item.entity.startsWith("Ships");
@@ -92,12 +73,12 @@ export const VesselCloudSection: React.FC = () => {
                 <dt className="sr-only">{item.entity}</dt>
                 <dd>
                   <div className="font-display text-3xl font-extrabold leading-none tracking-tight sm:text-[44px]">
-                    <span className="text-white/35">~</span>
+                    <span className="text-[#8A8AA0]">~</span>
                     <span data-fl-count={num} className="tabular-nums">
                       {num}
                     </span>
                   </div>
-                  <div className="mt-2 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#B9B4FF]">
+                  <div className="mt-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#B9B4FF]">
                     {isShips ? "Ships" : "Companies"}
                   </div>
                   <div className="mt-0.5 text-[12px] leading-snug text-white/75 sm:text-sm">{name}</div>

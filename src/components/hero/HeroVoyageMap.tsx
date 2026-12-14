@@ -69,7 +69,7 @@ const PORTS: Port[] = [
   { name: "Singapore", sub: "Malacca Strait", at: [103.85, 1.3], tone: "gold", dx: 0, dy: 22, align: "center" },
   { name: "Suez Canal", sub: "Egypt", at: [32.55, 30.4], tone: "gold", dx: 12, dy: 2, align: "left" },
   { name: "Rotterdam", sub: "Netherlands", at: [4.1, 51.95], tone: "gold", dx: 0, dy: -24, align: "center" },
-  { name: "Chennai", sub: "IIT Madras", at: [80.27, 13.08], tone: "lilac", dx: -12, dy: -6, align: "right" },
+  { name: "Chennai", sub: "India", at: [80.27, 13.08], tone: "lilac", dx: -12, dy: -6, align: "right" },
   { name: "Athens", sub: "Greek ship managers", at: [23.72, 37.98], tone: "lilac", dx: 10, dy: -10, align: "left" },
 ];
 
@@ -334,27 +334,14 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
       brctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       brctx.clearRect(0, 0, W, H);
 
-      // The globe itself: soft sphere shading only, no rim line, so its edge melts into the page
-      const sphere = (c: CanvasRenderingContext2D, k: number) => {
-        const { R: r, ox: gx, oy: gy } = fit;
-        c.save();
-        const body = c.createRadialGradient(gx - r * 0.35, gy - r * 0.4, r * 0.05, gx, gy, r);
-        body.addColorStop(0, `rgba(80,70,240,${0.14 * k})`);
-        body.addColorStop(0.55, `rgba(40,34,140,${0.05 * k})`);
-        body.addColorStop(1, "rgba(40,34,140,0)");
-        c.fillStyle = body;
-        c.beginPath();
-        c.arc(gx, gy, r, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
-      };
+      // Background sphere shading removed (solid #0B0B14 background only)
 
       // Graticule: meridians and parallels every 15°, front hemisphere only
       const grid = (c: CanvasRenderingContext2D, alpha: number) => {
         c.save();
         c.lineWidth = 0.6;
         c.setLineDash([1.5, 4]);
-        c.strokeStyle = `rgba(185,180,255,${alpha})`;
+        c.strokeStyle = `rgba(138,138,160,${alpha})`;
         const line = (pts: LonLat[]) => {
           c.beginPath();
           let pen = false;
@@ -364,6 +351,10 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
               return;
             }
             const [x, y] = project(fit, lo, la);
+            if (!mobile && x < W * 0.52) {
+              pen = false;
+              return;
+            }
             if (pen) c.lineTo(x, y);
             else c.moveTo(x, y);
             pen = true;
@@ -382,10 +373,8 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
         }
         c.restore();
       };
-      sphere(bctx, 1);
-      sphere(brctx, 1.6);
-      grid(bctx, 0.05);
-      grid(brctx, 0.32);
+      grid(bctx, 0.08);
+      grid(brctx, 0.34);
 
       const step = mobile ? 2 : 1;
       for (let i = 0; i < n; i++) {
@@ -396,24 +385,11 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
         const x = dotX[i];
         const y = dotY[i];
         if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
-        bctx.fillStyle = `rgba(185,180,255,${(0.13 * fade).toFixed(3)})`;
+        bctx.fillStyle = `rgba(185,180,255,${(0.16 * fade).toFixed(3)})`;
         bctx.fillRect(x - dotR, y - dotR, dotR * 2, dotR * 2);
         const br = dotR * 1.25;
-        brctx.fillStyle = `rgba(222,218,255,${Math.min(1, 1.1 * fade).toFixed(3)})`;
+        brctx.fillStyle = `rgba(255,255,255,${Math.min(1, 0.95 * fade).toFixed(3)})`;
         brctx.fillRect(x - br, y - br, br * 2, br * 2);
-      }
-      // Keep the globe's shading and rim out from under the headline on desktop
-      if (!mobile) {
-        [bctx, brctx].forEach((c) => {
-          c.save();
-          c.globalCompositeOperation = "destination-out";
-          const g = c.createLinearGradient(W * 0.44, 0, W * 0.56, 0);
-          g.addColorStop(0, "rgba(0,0,0,1)");
-          g.addColorStop(1, "rgba(0,0,0,0)");
-          c.fillStyle = g;
-          c.fillRect(0, 0, W * 0.56, H);
-          c.restore();
-        });
       }
     };
 
@@ -450,12 +426,6 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
         const sh = sy1 - sy0;
 
         ctx.globalAlpha = 1;
-        const halo = ctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, R * 1.3);
-        halo.addColorStop(0, `rgba(90,80,245,${0.22 * spot.a})`);
-        halo.addColorStop(1, "rgba(90,80,245,0)");
-        ctx.fillStyle = halo;
-        ctx.fillRect(spot.x - R * 1.3, spot.y - R * 1.3, R * 2.6, R * 2.6);
-
         if (sw > 0 && sh > 0) {
           const px = Math.floor(sx0 * dpr);
           const py = Math.floor(sy0 * dpr);
@@ -468,12 +438,10 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
             rvctx.drawImage(bright, px, py, pw, ph, px, py, pw, ph);
             rvctx.globalCompositeOperation = "destination-in";
             rvctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            const m = rvctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, R);
-            m.addColorStop(0, `rgba(0,0,0,${spot.a})`);
-            m.addColorStop(0.5, `rgba(0,0,0,${0.55 * spot.a})`);
-            m.addColorStop(1, "rgba(0,0,0,0)");
-            rvctx.fillStyle = m;
-            rvctx.fillRect(sx0, sy0, sw, sh);
+            rvctx.fillStyle = `rgba(0,0,0,${(0.75 * spot.a).toFixed(3)})`;
+            rvctx.beginPath();
+            rvctx.arc(spot.x, spot.y, R, 0, Math.PI * 2);
+            rvctx.fill();
             ctx.globalAlpha = intro.land;
             ctx.drawImage(reveal, px, py, pw, ph, sx0, sy0, sw, sh);
           }
@@ -486,25 +454,21 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
       ctx.lineWidth = 1;
       ctx.setLineDash([2, 5]);
       ctx.lineDashOffset = -t * 12;
-      ctx.strokeStyle = `rgba(185,180,255,${0.18 * intro.route})`;
+      ctx.strokeStyle = `rgba(138,138,160,${0.25 * intro.route})`;
       lanes.forEach((l) => strokePath(ctx, l));
       ctx.restore();
 
-      // Main route: draws in, then a light pulse travels along it
+      // Main route: draws in, then a solid crisp pulse travels along it
       ctx.save();
       ctx.lineCap = "round";
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = "rgba(255,216,77,0.3)";
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "rgba(59,49,222,0.55)";
       strokePath(ctx, main, 0, intro.route);
       if (intro.route >= 1) {
         const pu = (t / 6) % 1;
         const u0 = Math.max(0, pu - 0.05);
-        // Cheap outer glow pass instead of expensive Canvas shadowBlur filter
-        ctx.lineWidth = 6.5;
-        ctx.strokeStyle = "rgba(255,216,77,0.22)";
-        strokePath(ctx, main, u0, pu);
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = "rgba(255,236,160,0.92)";
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = "#B9B4FF";
         strokePath(ctx, main, u0, pu);
       }
       ctx.restore();
@@ -512,9 +476,9 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
       // Ports
       PORTS.forEach((p, i) => {
         const [x, y] = portXY[i];
-        const gold = p.tone === "gold";
-        const c = gold ? "255,216,77" : "185,180,255";
-        const show = gold ? intro.route : intro.land;
+        const primary = p.tone === "gold";
+        const c = primary ? "185,180,255" : "138,138,160";
+        const show = primary ? intro.route : intro.land;
         if (show <= 0.01) return;
         ctx.globalAlpha = Math.min(1, show * 1.4);
         const ph = (t * 0.6 + i * 0.27) % 1;
@@ -523,16 +487,21 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
         ctx.beginPath();
         ctx.arc(x, y, 3 + ph * 14, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.fillStyle = `rgb(${c})`;
+        ctx.fillStyle = primary ? "#3B31DE" : "#8A8AA0";
         ctx.beginPath();
-        ctx.arc(x, y, gold ? 3 : 2.6, 0, Math.PI * 2);
+        ctx.arc(x, y, primary ? 3.2 : 2.6, 0, Math.PI * 2);
         ctx.fill();
+        if (primary) {
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
         // Labels stay quiet until the spotlight comes near
         const near = Math.max(0, 1 - Math.hypot(x - spot.x, y - spot.y) / (mobile ? 140 : 220)) * spot.a;
-        const la = mobile ? (gold ? 0.9 : 0) : 0.28 + 0.72 * near;
+        const la = mobile ? (primary ? 0.9 : 0) : 0.34 + 0.66 * near;
         if (la > 0.02) {
           ctx.globalAlpha = Math.min(1, show * 1.4) * la;
-          ctx.font = `600 ${mobile ? 9.5 : 11}px Inter, system-ui, sans-serif`;
+          ctx.font = `600 ${mobile ? 9.5 : 11}px "Instrument Sans", system-ui, sans-serif`;
           // Flip a left-aligned label to the other side if it would run off the canvas
           let align = p.align;
           let lx = x + p.dx;
@@ -541,9 +510,9 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
             lx = x - Math.max(8, p.dx);
           }
           ctx.textAlign = align;
-          ctx.fillStyle = "rgba(255,255,255,0.92)";
+          ctx.fillStyle = "rgba(255,255,255,0.95)";
           ctx.fillText(p.name, lx, y + p.dy);
-          ctx.fillStyle = `rgba(${c},0.85)`;
+          ctx.fillStyle = `rgba(${c},0.9)`;
           ctx.font = `500 ${mobile ? 8 : 8.5}px "JetBrains Mono", ui-monospace, monospace`;
           ctx.fillText(p.sub.toUpperCase(), lx, y + p.dy + (mobile ? 10.5 : 12));
         }
@@ -577,7 +546,7 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
         ctx.stroke();
         ctx.font = '500 10px "JetBrains Mono", ui-monospace, monospace';
         ctx.textAlign = "left";
-        ctx.fillStyle = "rgba(185,180,255,0.8)";
+        ctx.fillStyle = "rgba(185,180,255,0.85)";
         ctx.fillText(txt, spot.x + 14, spot.y + 22);
         ctx.globalAlpha = 1;
       }
@@ -585,7 +554,7 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
       if (intro.ships <= 0.01) return;
       ctx.globalAlpha = intro.ships;
 
-      // Traffic: small white ships with short wakes
+      // Traffic: small neutral ships with short wakes
       TRAFFIC.forEach((s) => {
         const path = s.lane === -1 ? main! : lanes[s.lane];
         let u = (t / s.dur + s.offset) % 1;
@@ -597,38 +566,32 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
         for (let k = 1; k <= 8; k++) {
           const [x0, y0] = at(path, u - (dir * (k - 1) * 0.004));
           const [x1, y1] = at(path, u - (dir * k * 0.004));
-          ctx.strokeStyle = `rgba(255,255,255,${0.35 * (1 - k / 8) * alpha})`;
+          ctx.strokeStyle = `rgba(255,255,255,${0.32 * (1 - k / 8) * alpha})`;
           ctx.beginPath();
           ctx.moveTo(x0, y0);
           ctx.lineTo(x1, y1);
           ctx.stroke();
         }
         const [x, y, a] = at(path, u);
-        ctx.fillStyle = `rgba(255,255,255,${0.9 * alpha})`;
+        ctx.fillStyle = `rgba(255,255,255,${0.85 * alpha})`;
         drawHull(ctx, x, y, s.reverse ? a + Math.PI : a, mobile ? 3.2 : 4);
       });
 
-      // The voyage: gold ship with a glowing wake
+      // The main voyage vessel: crisp solid ENTNT indicator without glow halo
       const u = (t / MAIN_DUR) % 1;
       ctx.lineCap = "round";
       for (let k = 1; k <= 22; k++) {
         const [x0, y0] = at(main, u - (k - 1) * 0.0035);
         const [x1, y1] = at(main, u - k * 0.0035);
-        ctx.strokeStyle = `rgba(255,216,77,${0.75 * (1 - k / 22)})`;
-        ctx.lineWidth = 3 * (1 - k / 22) + 0.6;
+        ctx.strokeStyle = `rgba(185,180,255,${0.7 * (1 - k / 22)})`;
+        ctx.lineWidth = 2.6 * (1 - k / 22) + 0.6;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
         ctx.lineTo(x1, y1);
         ctx.stroke();
       }
       const [sx, sy, sa] = at(main, u);
-      const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, 26);
-      glow.addColorStop(0, "rgba(255,216,77,0.52)");
-      glow.addColorStop(0.4, "rgba(255,216,77,0.18)");
-      glow.addColorStop(1, "rgba(255,216,77,0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(sx - 26, sy - 26, 52, 52);
-      ctx.fillStyle = "#FFD84D";
+      ctx.fillStyle = "#FFFFFF";
       drawHull(ctx, sx, sy, sa, mobile ? 5 : 6.5);
 
       // Voyage tag that rides with the ship: day count + next stop
@@ -639,7 +602,7 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
       const line2 = `next · ${next}`;
       ctx.font = `600 ${mobile ? 9 : 10}px "JetBrains Mono", ui-monospace, monospace`;
       const w1 = ctx.measureText(line1).width;
-      ctx.font = `500 ${mobile ? 9.5 : 11}px Inter, system-ui, sans-serif`;
+      ctx.font = `500 ${mobile ? 9.5 : 11}px "Instrument Sans", system-ui, sans-serif`;
       const w2 = ctx.measureText(line2).width;
       const bw = Math.max(w1, w2) + 18;
       const bh = mobile ? 34 : 38;
@@ -647,19 +610,19 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
       let by = sy - bh - 12;
       if (bx + bw > W - 6) bx = sx - bw - 14;
       if (by < 6) by = sy + 14;
-      ctx.fillStyle = "rgba(11,11,20,0.82)";
-      ctx.strokeStyle = "rgba(255,216,77,0.45)";
+      ctx.fillStyle = "#15152A";
+      ctx.strokeStyle = "#2A2A40";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.roundRect(bx, by, bw, bh, 8);
       ctx.fill();
       ctx.stroke();
       ctx.textAlign = "left";
-      ctx.fillStyle = "#FFD84D";
+      ctx.fillStyle = "#B9B4FF";
       ctx.font = `600 ${mobile ? 9 : 10}px "JetBrains Mono", ui-monospace, monospace`;
       ctx.fillText(line1, bx + 9, by + (mobile ? 14 : 15));
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
-      ctx.font = `500 ${mobile ? 9.5 : 11}px Inter, system-ui, sans-serif`;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `500 ${mobile ? 9.5 : 11}px "Instrument Sans", system-ui, sans-serif`;
       ctx.fillText(line2, bx + 9, by + (mobile ? 27 : 30));
       ctx.globalAlpha = 1;
     };

@@ -67,10 +67,10 @@ export const VoyageProgress: React.FC = () => {
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed left-0 right-0 top-0 z-[60] h-[3px]">
-      <div className="absolute inset-0 bg-[#B9B4FF]/20" />
+      <div className="absolute inset-0 bg-[#2A2A40]" />
       <div
         ref={fillRef}
-        className="absolute inset-0 origin-left bg-gradient-to-r from-[#3B31DE] via-[#B9B4FF] to-[#FFD84D]"
+        className="absolute inset-0 origin-left bg-[#3B31DE]"
         style={{ transform: "scaleX(0)" }}
       />
       {stops.map((s, i) => (
@@ -78,13 +78,13 @@ export const VoyageProgress: React.FC = () => {
           key={PORTS[i].id}
           title={PORTS[i].name}
           className="absolute top-1/2 h-[7px] w-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#0B0B14]/40 transition-colors duration-300"
-          style={{ left: `${s * 100}%`, background: i <= current ? "#FFD84D" : "#FFFFFF" }}
+          style={{ left: `${s * 100}%`, background: i <= current ? "#3B31DE" : "#FFFFFF" }}
         />
       ))}
       <div ref={shipRef} className="absolute left-0 top-1/2 w-full" style={{ transform: "translate3d(0%, -50%, 0)" }} title={PORTS[current]?.name}>
-        <svg viewBox="0 0 22 10" className="-ml-[11px] h-[10px] w-[22px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
-          <path d="M1 2 H 14 L 21 5 L 14 8 H 1 Z" fill="#FFD84D" stroke="#0B0B14" strokeWidth="0.8" />
-          <rect x="3" y="3.4" width="3" height="3.2" rx="0.5" fill="#0B0B14" />
+        <svg viewBox="0 0 22 10" className="-ml-[11px] h-[10px] w-[22px]">
+          <path d="M1 2 H 14 L 21 5 L 14 8 H 1 Z" fill="#3B31DE" stroke="#FFFFFF" strokeWidth="0.8" />
+          <rect x="3" y="3.4" width="3" height="3.2" rx="0.5" fill="#B9B4FF" />
         </svg>
       </div>
     </div>
