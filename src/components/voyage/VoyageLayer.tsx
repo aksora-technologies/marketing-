@@ -38,9 +38,13 @@ export const VoyageLayer: React.FC = () => {
     let iV = 0; // sample index where the vertical run ends (start of the final run across the sea)
     let yV = 0;
     let portLens: number[] = [];
+    let portDots: Array<{ el: HTMLElement; dark: boolean; passed: boolean | null }> = [];
+    let cachedDocH = 1;
     let curL = 0;
+    let lastDrawnL = -1;
     let drawTotal = 1;
     let lastSea = -1;
+    let lastScrollY = -1;
 
     const contentLeft = (sec: HTMLElement) => {
       const c = sec.querySelector<HTMLElement>(".mx-auto") ?? sec;
@@ -51,6 +55,7 @@ export const VoyageLayer: React.FC = () => {
     const build = () => {
       const W = document.documentElement.clientWidth;
       const docH = document.documentElement.scrollHeight;
+      cachedDocH = docH;
       wrap.style.height = `${docH}px`;
       svg.setAttribute("viewBox", `0 0 ${W} ${docH}`);
       svg.setAttribute("width", String(W));
@@ -213,25 +218,30 @@ export const VoyageLayer: React.FC = () => {
           <span style="margin-top:2px;max-width:${maxW}px;font:700 11px 'Plus Jakarta Sans',Inter,sans-serif;line-height:1.15;color:#0B0B14;opacity:.7">${PORTS[i].name}</span>`;
         portsBox.appendChild(m);
       });
-      // ports that sit on dark sections get light text
+      // Cache dot elements once on build so 60fps scroll ticks never querySelectorAll
+      portDots = [];
       portsBox.querySelectorAll<HTMLElement>("[data-port]").forEach((m) => {
         const i = Number(m.dataset.port);
-        if (i === 0 || i === 1 || i === portPts.length - 1) {
+        const dark = i === 0 || i === 1 || i === portPts.length - 1;
+        const dotEl = m.querySelector<HTMLElement>("[data-port-dot]");
+        if (dark) {
           const spans = m.querySelectorAll<HTMLElement>("span");
           spans[1].style.color = "#B9B4FF";
           spans[2].style.color = "#FFFFFF";
-          (spans[0] as HTMLElement).style.background = "#0B0B14";
+          if (dotEl) dotEl.style.background = "#0B0B14";
         }
+        if (dotEl) portDots.push({ el: dotEl, dark, passed: null });
       });
 
       curL = Math.min(curL, total);
+      lastDrawnL = -1;
+      lastScrollY = -1;
       update(true);
     };
 
     const targetLength = () => {
-      const docH = document.documentElement.scrollHeight;
       const vh = window.innerHeight;
-      const maxScroll = Math.max(1, docH - vh);
+      const maxScroll = Math.max(1, cachedDocH - vh);
       const p = Math.min(1, Math.max(0, window.scrollY / maxScroll));
       // the ship rides from 35% down the viewport at the top of the page to 85% at the bottom
       const ty = window.scrollY + vh * (0.35 + 0.5 * p);
@@ -264,23 +274,31 @@ export const VoyageLayer: React.FC = () => {
         lastSea = sea;
         window.dispatchEvent(new CustomEvent("voyage:sea", { detail: sea }));
       }
-      portsBox.querySelectorAll<HTMLElement>("[data-port]").forEach((m) => {
-        const k = Number(m.dataset.port);
+      for (let k = 0; k < portDots.length; k++) {
+        const d = portDots[k];
         const passed = L >= portLens[k] - 2;
-        const dot = m.querySelector<HTMLElement>("[data-port-dot]");
-        if (dot) {
-          dot.style.background = passed ? "#FFD84D" : k <= 1 || k === portLens.length - 1 ? "#0B0B14" : "#F4F3EE";
-          dot.style.borderColor = passed ? "#E0A800" : "#B9B4FF";
+        if (d.passed !== passed) {
+          d.passed = passed;
+          d.el.style.background = passed ? "#FFD84D" : d.dark ? "#0B0B14" : "#F4F3EE";
+          d.el.style.borderColor = passed ? "#E0A800" : "#B9B4FF";
         }
-      });
+      }
     };
 
     const update = (snap = false, dtMs = 16.7) => {
       if (!enabled || sl.length === 0) return;
+      const syNow = window.scrollY;
+      if (!snap && syNow === lastScrollY && Math.abs(lastDrawnL - curL) < 0.15) return;
       const tL = targetLength();
+      if (!snap && syNow === lastScrollY && Math.abs(tL - curL) < 0.25 && Math.abs(lastDrawnL - curL) < 0.25) {
+        return;
+      }
       // time-based easing (same feel at any frame rate); big jumps (nav clicks) catch up fast
       const k = 1 - Math.pow(0.86, dtMs / 16.7);
       curL = snap || Math.abs(tL - curL) > 2500 ? tL : curL + (tL - curL) * k;
+      if (Math.abs(tL - curL) < 0.2) curL = tL;
+      lastScrollY = syNow;
+      lastDrawnL = curL;
       placeShip(curL);
     };
 
@@ -294,7 +312,7 @@ export const VoyageLayer: React.FC = () => {
     const ro = new ResizeObserver(rebuild);
     ro.observe(document.body);
     window.addEventListener("resize", rebuild);
-    const late = [400, 1500, 3500].map((ms) => window.setTimeout(build, ms));
+    window.addEventListener("voyage:layout", rebuild);
     if (document.fonts?.ready) document.fonts.ready.then(rebuild);
 
     build();
@@ -304,7 +322,7 @@ export const VoyageLayer: React.FC = () => {
       gsap.ticker.remove(tick);
       ro.disconnect();
       window.removeEventListener("resize", rebuild);
-      late.forEach((id) => window.clearTimeout(id));
+      window.removeEventListener("voyage:layout", rebuild);
       window.clearTimeout(t);
     };
   }, []);

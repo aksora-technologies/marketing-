@@ -262,7 +262,7 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
       const r = wrap.getBoundingClientRect();
       W = Math.max(1, Math.round(r.width));
       H = Math.max(1, Math.round(r.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = W * dpr;
       canvas.height = H * dpr;
       canvas.style.width = `${W}px`;
@@ -438,9 +438,17 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
         spot.a = intro.land;
       }
 
-      // Reveal: the lit map shows through a soft circle around the spotlight
+      // Reveal: crop strictly to the 2R spotlight rect instead of blitting & masking the full viewport bitmap each frame
       if (spot.a > 0.01) {
         const R = mobile ? 120 : 200;
+        const pad = Math.ceil(R + 4);
+        const sx0 = Math.max(0, Math.floor(spot.x - pad));
+        const sy0 = Math.max(0, Math.floor(spot.y - pad));
+        const sx1 = Math.min(W, Math.ceil(spot.x + pad));
+        const sy1 = Math.min(H, Math.ceil(spot.y + pad));
+        const sw = sx1 - sx0;
+        const sh = sy1 - sy0;
+
         ctx.globalAlpha = 1;
         const halo = ctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, R * 1.3);
         halo.addColorStop(0, `rgba(90,80,245,${0.22 * spot.a})`);
@@ -448,20 +456,28 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
         ctx.fillStyle = halo;
         ctx.fillRect(spot.x - R * 1.3, spot.y - R * 1.3, R * 2.6, R * 2.6);
 
-        rvctx.setTransform(1, 0, 0, 1, 0, 0);
-        rvctx.globalCompositeOperation = "source-over";
-        rvctx.clearRect(0, 0, reveal.width, reveal.height);
-        rvctx.drawImage(bright, 0, 0);
-        rvctx.globalCompositeOperation = "destination-in";
-        rvctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const m = rvctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, R);
-        m.addColorStop(0, `rgba(0,0,0,${spot.a})`);
-        m.addColorStop(0.5, `rgba(0,0,0,${0.55 * spot.a})`);
-        m.addColorStop(1, "rgba(0,0,0,0)");
-        rvctx.fillStyle = m;
-        rvctx.fillRect(0, 0, W, H);
-        ctx.globalAlpha = intro.land;
-        ctx.drawImage(reveal, 0, 0, W, H);
+        if (sw > 0 && sh > 0) {
+          const px = Math.floor(sx0 * dpr);
+          const py = Math.floor(sy0 * dpr);
+          const pw = Math.min(bright.width - px, Math.ceil(sw * dpr));
+          const ph = Math.min(bright.height - py, Math.ceil(sh * dpr));
+          if (pw > 0 && ph > 0) {
+            rvctx.setTransform(1, 0, 0, 1, 0, 0);
+            rvctx.globalCompositeOperation = "source-over";
+            rvctx.clearRect(px, py, pw, ph);
+            rvctx.drawImage(bright, px, py, pw, ph, px, py, pw, ph);
+            rvctx.globalCompositeOperation = "destination-in";
+            rvctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const m = rvctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, R);
+            m.addColorStop(0, `rgba(0,0,0,${spot.a})`);
+            m.addColorStop(0.5, `rgba(0,0,0,${0.55 * spot.a})`);
+            m.addColorStop(1, "rgba(0,0,0,0)");
+            rvctx.fillStyle = m;
+            rvctx.fillRect(sx0, sy0, sw, sh);
+            ctx.globalAlpha = intro.land;
+            ctx.drawImage(reveal, px, py, pw, ph, sx0, sy0, sw, sh);
+          }
+        }
       }
       ctx.globalAlpha = 1;
 
@@ -482,11 +498,14 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
       strokePath(ctx, main, 0, intro.route);
       if (intro.route >= 1) {
         const pu = (t / 6) % 1;
+        const u0 = Math.max(0, pu - 0.05);
+        // Cheap outer glow pass instead of expensive Canvas shadowBlur filter
+        ctx.lineWidth = 6.5;
+        ctx.strokeStyle = "rgba(255,216,77,0.22)";
+        strokePath(ctx, main, u0, pu);
         ctx.lineWidth = 2.2;
-        ctx.strokeStyle = "rgba(255,236,160,0.9)";
-        ctx.shadowColor = "rgba(255,216,77,0.9)";
-        ctx.shadowBlur = 10;
-        strokePath(ctx, main, Math.max(0, pu - 0.05), pu);
+        ctx.strokeStyle = "rgba(255,236,160,0.92)";
+        strokePath(ctx, main, u0, pu);
       }
       ctx.restore();
 
@@ -604,15 +623,13 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
       }
       const [sx, sy, sa] = at(main, u);
       const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, 26);
-      glow.addColorStop(0, "rgba(255,216,77,0.45)");
+      glow.addColorStop(0, "rgba(255,216,77,0.52)");
+      glow.addColorStop(0.4, "rgba(255,216,77,0.18)");
       glow.addColorStop(1, "rgba(255,216,77,0)");
       ctx.fillStyle = glow;
       ctx.fillRect(sx - 26, sy - 26, 52, 52);
       ctx.fillStyle = "#FFD84D";
-      ctx.shadowColor = "rgba(255,216,77,0.9)";
-      ctx.shadowBlur = 12;
       drawHull(ctx, sx, sy, sa, mobile ? 5 : 6.5);
-      ctx.shadowBlur = 0;
 
       // Voyage tag that rides with the ship: day count + next stop
       const day = Math.max(1, Math.ceil(u * VOYAGE_DAYS));
@@ -663,26 +680,37 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
     const tiltX = gsap.quickTo(wrap, "rotationX", { duration: 1.2, ease: "power3" });
     const tiltY = gsap.quickTo(wrap, "rotationY", { duration: 1.2, ease: "power3" });
     const host: HTMLElement = wrap.closest("section") ?? wrap;
+    let pointerActive = false;
+    let wrapRect: DOMRect | null = null;
+    const onEnter = () => {
+      wrapRect = wrap.getBoundingClientRect();
+    };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
-      const r = wrap.getBoundingClientRect();
+      const r = wrapRect ?? (wrapRect = wrap.getBoundingClientRect());
       mouse.x = e.clientX - r.left;
       mouse.y = e.clientY - r.top;
-      if (mouse.a < 0.05) {
-        spot.x = mouse.x;
-        spot.y = mouse.y;
+      if (!pointerActive) {
+        pointerActive = true;
+        if (mouse.a < 0.05) {
+          spot.x = mouse.x;
+          spot.y = mouse.y;
+        }
+        gsap.to(mouse, { a: 1, duration: 0.3, overwrite: "auto" });
       }
-      gsap.to(mouse, { a: 1, duration: 0.3, overwrite: "auto" });
       if (!reduce) {
         tiltY(((e.clientX - r.left) / r.width - 0.5) * 5);
         tiltX(-((e.clientY - r.top) / r.height - 0.5) * 4);
       }
     };
     const onLeave = () => {
+      pointerActive = false;
+      wrapRect = null;
       gsap.to(mouse, { a: 0, duration: 0.5, overwrite: "auto" });
       tiltX(0);
       tiltY(0);
     };
+    host.addEventListener("pointerenter", onEnter);
     host.addEventListener("pointermove", onMove);
     host.addEventListener("pointerleave", onLeave);
 
@@ -701,6 +729,7 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
     io.observe(wrap);
 
     const ro = new ResizeObserver(() => {
+      wrapRect = null;
       layout();
       if (reduce) draw(0);
     });
@@ -712,6 +741,7 @@ export const HeroVoyageMap: React.FC<{ className?: string }> = ({ className = ""
       io.disconnect();
       ro.disconnect();
       tl.kill();
+      host.removeEventListener("pointerenter", onEnter);
       host.removeEventListener("pointermove", onMove);
       host.removeEventListener("pointerleave", onLeave);
     };

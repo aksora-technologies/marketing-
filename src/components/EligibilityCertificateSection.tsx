@@ -130,7 +130,11 @@ export const EligibilityCertificateSection: React.FC = () => {
 
   return (
     <section id="eligibility" ref={rootRef} className="relative bg-[#F4F3EE] text-[#0B0B14] py-12 md:py-16 blueprint-grid-y overflow-hidden">
-      <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/3 h-72 w-72 rounded-full bg-[#FFD84D]/35 blur-[100px]" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 left-1/3 h-80 w-80 rounded-full"
+        style={{ background: "radial-gradient(circle, rgba(255,216,77,0.28) 0%, rgba(255,216,77,0) 70%)" }}
+      />
       <div className="relative mx-auto max-w-[1200px] px-5 md:px-10">
         {/* Eyebrow */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-5 blueprint-dashed-b">
@@ -160,7 +164,11 @@ export const EligibilityCertificateSection: React.FC = () => {
                 {/* PPO */}
                 <div data-notes className="mt-5">
                   <div data-note className="relative overflow-hidden rounded-2xl border border-[#FFD84D]/50 bg-gradient-to-br from-[#3B31DE] to-[#1E1880] p-4 shadow-[0_20px_50px_-20px_rgba(255,216,77,0.35)]">
-                    <span aria-hidden="true" className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#FFD84D]/30 blur-2xl" />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full"
+                      style={{ background: "radial-gradient(circle, rgba(255,216,77,0.3) 0%, rgba(255,216,77,0) 70%)" }}
+                    />
                     <div className="relative flex items-center gap-2 font-display font-bold text-sm text-white">
                       <Sparkles data-spark className="h-4 w-4 text-[#FFD84D] shrink-0" /> Pre-Placement Offers
                     </div>

@@ -10,44 +10,57 @@ export const VoyageProgress: React.FC = () => {
 
   useEffect(() => {
     let raf = 0;
+    let maxScroll = 1;
+    let portTops: number[] = [];
+    let lastCurrent = 0;
+
     const measure = () => {
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      setStops(
-        PORTS.map((p) => {
-          const el = document.getElementById(p.id);
-          if (!el) return 0;
-          const top = el.getBoundingClientRect().top + window.scrollY;
-          return Math.min(1, Math.max(0, top / max));
-        })
-      );
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      portTops = PORTS.map((p) => {
+        const el = document.getElementById(p.id);
+        return el ? el.getBoundingClientRect().top + window.scrollY : 0;
+      });
+      setStops(portTops.map((top) => Math.min(1, Math.max(0, top / maxScroll))));
     };
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const p = Math.min(1, Math.max(0, window.scrollY / max));
-        if (fillRef.current) fillRef.current.style.transform = `scaleX(${p})`;
-        if (shipRef.current) shipRef.current.style.left = `${p * 100}%`;
-        const y = window.scrollY + window.innerHeight * 0.35;
-        let idx = 0;
-        PORTS.forEach((pt, i) => {
-          const el = document.getElementById(pt.id);
-          if (el && el.getBoundingClientRect().top + window.scrollY <= y) idx = i;
-        });
+
+    const sync = () => {
+      const y = window.scrollY;
+      const p = Math.min(1, Math.max(0, y / maxScroll));
+      if (fillRef.current) fillRef.current.style.transform = `scaleX(${p})`;
+      if (shipRef.current) shipRef.current.style.transform = `translate3d(${p * 100}%, -50%, 0)`;
+      const mid = y + window.innerHeight * 0.35;
+      let idx = 0;
+      for (let i = 0; i < portTops.length; i++) {
+        if (portTops[i] <= mid) idx = i;
+      }
+      if (idx !== lastCurrent) {
+        lastCurrent = idx;
         setCurrent(idx);
+      }
+    };
+
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        sync();
       });
     };
-    measure();
-    onScroll();
-    const ro = new ResizeObserver(() => {
+
+    const onLayout = () => {
       measure();
-      onScroll();
-    });
+      sync();
+    };
+
+    onLayout();
+    const ro = new ResizeObserver(onLayout);
     ro.observe(document.body);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("voyage:layout", onLayout);
     return () => {
       ro.disconnect();
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("voyage:layout", onLayout);
       cancelAnimationFrame(raf);
     };
   }, []);
@@ -68,8 +81,8 @@ export const VoyageProgress: React.FC = () => {
           style={{ left: `${s * 100}%`, background: i <= current ? "#FFD84D" : "#FFFFFF" }}
         />
       ))}
-      <div ref={shipRef} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: "0%" }} title={PORTS[current]?.name}>
-        <svg viewBox="0 0 22 10" className="h-[10px] w-[22px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+      <div ref={shipRef} className="absolute left-0 top-1/2 w-full" style={{ transform: "translate3d(0%, -50%, 0)" }} title={PORTS[current]?.name}>
+        <svg viewBox="0 0 22 10" className="-ml-[11px] h-[10px] w-[22px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
           <path d="M1 2 H 14 L 21 5 L 14 8 H 1 Z" fill="#FFD84D" stroke="#0B0B14" strokeWidth="0.8" />
           <rect x="3" y="3.4" width="3" height="3.2" rx="0.5" fill="#0B0B14" />
         </svg>

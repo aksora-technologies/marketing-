@@ -59,23 +59,30 @@ export const HeroSection: React.FC<HeroSectionProps> = () => {
         scrollTrigger: { trigger: sec, start: "top top", end: "bottom top", scrub: true },
       });
 
-      // Magnetic primary CTA
+      // Magnetic primary CTA (cache bounding rect on enter instead of forcing layout on every pointer pixel)
       const cta = ctaRef.current;
       if (cta && window.matchMedia("(hover: hover)").matches) {
         const xTo = gsap.quickTo(cta, "x", { duration: 0.45, ease: "power3" });
         const yTo = gsap.quickTo(cta, "y", { duration: 0.45, ease: "power3" });
+        let rect: DOMRect | null = null;
+        const onEnter = () => {
+          rect = cta.getBoundingClientRect();
+        };
         const onMove = (e: PointerEvent) => {
-          const r = cta.getBoundingClientRect();
+          const r = rect ?? (rect = cta.getBoundingClientRect());
           xTo((e.clientX - (r.left + r.width / 2)) * 0.2);
           yTo((e.clientY - (r.top + r.height / 2)) * 0.2);
         };
         const onLeave = () => {
+          rect = null;
           xTo(0);
           yTo(0);
         };
+        cta.addEventListener("pointerenter", onEnter);
         cta.addEventListener("pointermove", onMove);
         cta.addEventListener("pointerleave", onLeave);
         return () => {
+          cta.removeEventListener("pointerenter", onEnter);
           cta.removeEventListener("pointermove", onMove);
           cta.removeEventListener("pointerleave", onLeave);
         };
@@ -119,7 +126,7 @@ export const HeroSection: React.FC<HeroSectionProps> = () => {
         <div data-hero-copy className="max-w-[640px]">
           <div
             data-hero-eyebrow
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 backdrop-blur-sm"
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#121226]/90 px-3 py-1.5"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-[#FFD84D]" />
             <span className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.16em] text-white/80">

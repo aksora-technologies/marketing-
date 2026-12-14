@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -7,16 +7,27 @@ import { HeroSection } from "./components/HeroSection";
 import { VesselCloudSection } from "./components/VesselCloudSection";
 import { WhyShippingSection } from "./components/WhyShippingSection";
 import { SixMonthJourney } from "./components/SixMonthJourney";
-import { RealWorkShowcase } from "./components/RealWorkShowcase";
-import { PlatformShowcase } from "./components/PlatformShowcase";
-import { CurriculumExplorer } from "./components/CurriculumExplorer";
-import { EligibilityCertificateSection } from "./components/EligibilityCertificateSection";
-import { FaqSection } from "./components/FaqSection";
-import { FinalCtaFooter } from "./components/FinalCtaFooter";
-import { ApplyInfoModal } from "./components/ApplyInfoModal";
 import { VoyageLayer } from "./components/voyage/VoyageLayer";
 import { VoyageProgress } from "./components/voyage/VoyageProgress";
 import { WaveEdge } from "./components/voyage/WaveEdge";
+
+const importRealWork = () => import("./components/RealWorkShowcase");
+const importPlatform = () => import("./components/PlatformShowcase");
+const importCurriculum = () => import("./components/CurriculumExplorer");
+const importEligibility = () => import("./components/EligibilityCertificateSection");
+const importFaq = () => import("./components/FaqSection");
+const importFooter = () => import("./components/FinalCtaFooter");
+const importApplyModal = () => import("./components/ApplyInfoModal");
+
+const RealWorkShowcase = lazy(() => importRealWork().then((m) => ({ default: m.RealWorkShowcase })));
+const PlatformShowcase = lazy(() => importPlatform().then((m) => ({ default: m.PlatformShowcase })));
+const CurriculumExplorer = lazy(() => importCurriculum().then((m) => ({ default: m.CurriculumExplorer })));
+const EligibilityCertificateSection = lazy(() =>
+  importEligibility().then((m) => ({ default: m.EligibilityCertificateSection }))
+);
+const FaqSection = lazy(() => importFaq().then((m) => ({ default: m.FaqSection })));
+const FinalCtaFooter = lazy(() => importFooter().then((m) => ({ default: m.FinalCtaFooter })));
+const ApplyInfoModal = lazy(() => importApplyModal().then((m) => ({ default: m.ApplyInfoModal })));
 
 /* The page-wide voyage (ship + route + ports, top voyage bar, wave edges between sections).
    Set to false to switch all of it off and get the previous layout back. */
@@ -24,53 +35,75 @@ const VOYAGE = true;
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Split plain text inside an element into masked kinetic word spans without losing child elements
-function splitIntoMaskedWords(el: HTMLElement): HTMLElement[] {
-  const wordInners: HTMLElement[] = [];
-  const walk = (node: Node) => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const text = node.textContent || "";
-      if (!text.trim()) return;
-      const frag = document.createDocumentFragment();
-      const parts = text.split(/(\s+)/);
-      parts.forEach((part) => {
-        if (!part) return;
-        if (/^\s+$/.test(part)) {
-          frag.appendChild(document.createTextNode(part));
-        } else {
-          const outer = document.createElement("span");
-          outer.style.display = "inline-block";
-          outer.style.overflow = "hidden";
-          outer.style.verticalAlign = "top";
-          outer.style.paddingBottom = "0.08em";
-          outer.style.marginBottom = "-0.08em";
+// Runs reveal/rule GSAP triggers and syncs layout once lazy below-the-fold chunks hydrate
+const DeferredReadySync: React.FC = () => {
+  useEffect(() => {
+    window.dispatchEvent(new Event("voyage:layout"));
+    ScrollTrigger.refresh();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-          const inner = document.createElement("span");
-          inner.style.display = "inline-block";
-          inner.textContent = part;
-          outer.appendChild(inner);
-          frag.appendChild(outer);
-          wordInners.push(inner);
-        }
+    const ctx = gsap.context(() => {
+      gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
+        if (el.dataset.gsDone) return;
+        el.dataset.gsDone = "1";
+        gsap.from(el, {
+          y: 24,
+          opacity: 0,
+          duration: 0.75,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: { trigger: el, start: "top 87%", once: true },
+        });
       });
-      node.parentNode?.replaceChild(frag, node);
-    } else if (node.nodeType === Node.ELEMENT_NODE) {
-      Array.from(node.childNodes).forEach(walk);
-    }
-  };
-  Array.from(el.childNodes).forEach(walk);
-  return wordInners;
-}
+      gsap.utils.toArray<HTMLElement>("[data-rule]").forEach((rule) => {
+        if (rule.dataset.gsDone) return;
+        rule.dataset.gsDone = "1";
+        gsap.from(rule, {
+          scaleX: 0,
+          transformOrigin: "left center",
+          duration: 0.7,
+          ease: "power3.out",
+          scrollTrigger: { trigger: rule, start: "top 90%", once: true },
+        });
+      });
+    });
+
+    return () => ctx.revert();
+  }, []);
+  return null;
+};
 
 export function App() {
   const [applyModalOpen, setApplyModalOpen] = useState(false);
 
   useEffect(() => {
+    // Prefetch deferred sections right after initial hero paint without blocking LCP
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const prefetch = () => {
+      importRealWork();
+      importPlatform();
+      importCurriculum();
+      importEligibility();
+      importFaq();
+      importFooter();
+    };
+    const idleId = win.requestIdleCallback
+      ? win.requestIdleCallback(prefetch, { timeout: 900 })
+      : window.setTimeout(prefetch, 200);
+
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
+    if (prefersReduced) {
+      return () => {
+        if (win.cancelIdleCallback) win.cancelIdleCallback(idleId);
+        else window.clearTimeout(idleId);
+      };
+    }
 
     const lenis = new Lenis({
-      duration: 1.1,
+      duration: 1.05,
       smoothWheel: true,
     });
 
@@ -82,10 +115,7 @@ export function App() {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
-    const tiltCleanups: Array<() => void> = [];
-
     const ctx = gsap.context(() => {
-      // 1. Top reading progress bar scrubbed on scroll
       const progressBar = document.getElementById("scroll-progress");
       if (progressBar) {
         gsap.fromTo(
@@ -104,149 +134,11 @@ export function App() {
           }
         );
       }
-
-      // 2. GSAP Masked Word Kinetic Reveals (gsap.com SplitText feel)
-      gsap.utils.toArray<HTMLElement>("[data-gsap-words]").forEach((el) => {
-        const words = splitIntoMaskedWords(el);
-        if (!words.length) return;
-        gsap.from(words, {
-          yPercent: 115,
-          rotateZ: 2.5,
-          opacity: 0,
-          duration: 0.8,
-          stagger: 0.04,
-          ease: "power4.out",
-          clearProps: "transform",
-          scrollTrigger: {
-            trigger: el,
-            start: "top 88%",
-            once: true,
-          },
-        });
-      });
-
-      // 3. GSAP Scroll-Scrubbed Word-Opacity Highlight (careers.entnt.in & gsap.com)
-      gsap.utils.toArray<HTMLElement>("[data-scrub-words]").forEach((el) => {
-        const words = splitIntoMaskedWords(el);
-        if (!words.length) return;
-        gsap.fromTo(
-          words,
-          { opacity: 0.22 },
-          {
-            opacity: 1,
-            stagger: 0.08,
-            ease: "none",
-            scrollTrigger: {
-              trigger: el,
-              start: "top 85%",
-              end: "top 40%",
-              scrub: true,
-            },
-          }
-        );
-      });
-
-      // 4. GSAP Animated Number Counters
-      gsap.utils.toArray<HTMLElement>("[data-count]").forEach((el) => {
-        const target = Number(el.dataset.count || 0);
-        const prefix = el.dataset.countPrefix || "";
-        const suffix = el.dataset.countSuffix || "";
-        const obj = { val: 0 };
-        gsap.to(obj, {
-          val: target,
-          duration: 1.5,
-          ease: "power2.out",
-          scrollTrigger: {
-            trigger: el,
-            start: "top 88%",
-            once: true,
-          },
-          onUpdate: () => {
-            el.textContent = `${prefix}${Math.round(obj.val).toLocaleString("en-US")}${suffix}`;
-          },
-        });
-      });
-
-      // 5. Section reveal lift choreography
-      gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
-        gsap.from(el, {
-          y: 24,
-          opacity: 0,
-          duration: 0.75,
-          ease: "power3.out",
-          clearProps: "transform",
-          scrollTrigger: {
-            trigger: el,
-            start: "top 87%",
-            once: true,
-          },
-        });
-      });
-
-      // 6. Bento card staggered pops
-      gsap.utils.toArray<HTMLElement>("[data-bento-grid]").forEach((grid) => {
-        const cards = grid.querySelectorAll("[data-bento-card]");
-        if (!cards.length) return;
-        gsap.from(cards, {
-          y: 26,
-          opacity: 0,
-          duration: 0.65,
-          stagger: 0.08,
-          ease: "power3.out",
-          clearProps: "transform",
-          scrollTrigger: {
-            trigger: grid,
-            start: "top 86%",
-            once: true,
-          },
-        });
-      });
-
-      // 7. Section divider rule draw
-      gsap.utils.toArray<HTMLElement>("[data-rule]").forEach((rule) => {
-        gsap.from(rule, {
-          scaleX: 0,
-          transformOrigin: "left center",
-          duration: 0.7,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: rule,
-            start: "top 90%",
-            once: true,
-          },
-        });
-      });
-
-      // 8. GSAP 3D Perspective Card Tilt on hover
-      if (window.matchMedia("(hover: hover)").matches) {
-        gsap.utils.toArray<HTMLElement>("[data-tilt-card]").forEach((card) => {
-          gsap.set(card, { transformPerspective: 900, transformStyle: "preserve-3d" });
-          const rx = gsap.quickTo(card, "rotationX", { duration: 0.4, ease: "power3" });
-          const ry = gsap.quickTo(card, "rotationY", { duration: 0.4, ease: "power3" });
-
-          const onMove = (e: PointerEvent) => {
-            const r = card.getBoundingClientRect();
-            const nx = (e.clientX - r.left) / r.width - 0.5;
-            const ny = (e.clientY - r.top) / r.height - 0.5;
-            rx(-ny * 6);
-            ry(nx * 6);
-          };
-          const onLeave = () => {
-            rx(0);
-            ry(0);
-          };
-          card.addEventListener("pointermove", onMove);
-          card.addEventListener("pointerleave", onLeave);
-          tiltCleanups.push(() => {
-            card.removeEventListener("pointermove", onMove);
-            card.removeEventListener("pointerleave", onLeave);
-          });
-        });
-      }
     });
 
     return () => {
-      tiltCleanups.forEach((fn) => fn());
+      if (win.cancelIdleCallback) win.cancelIdleCallback(idleId);
+      else window.clearTimeout(idleId);
       ctx.revert();
       gsap.ticker.remove(tick);
       lenis.destroy();
@@ -277,7 +169,6 @@ export function App() {
           onOpenApplyModal={() => setApplyModalOpen(true)}
         />
 
-
         {/* 2. Proof strip: the fleets behind the course */}
         <VesselCloudSection />
         {VOYAGE && <WaveEdge from="#0B0B14" to="#F4F3EE" />}
@@ -285,31 +176,35 @@ export function App() {
         {/* 3. Why ship management? */}
         <WhyShippingSection />
 
-        {/* 4. Your 6 months: month-by-month journey, then the real-work desks (Months 3–6) */}
+        {/* 4. Your 6 months: month-by-month journey */}
         <SixMonthJourney externalShip={VOYAGE} />
-        <RealWorkShowcase />
 
-        {/* 5. How you'll learn */}
-        {VOYAGE && <WaveEdge from="#F4F3EE" to="#ECEBF8" flip />}
-        <PlatformShowcase tint={VOYAGE ? "#ECEBF8" : undefined} />
-        {VOYAGE && <WaveEdge from="#ECEBF8" to="#FFFFFF" />}
+        {/* 5–10. Deferred below-the-fold sections for fast initial boot */}
+        <Suspense fallback={<div className="min-h-[1600px] bg-[#F4F3EE]" />}>
+          <RealWorkShowcase />
 
-        {/* 6. What you'll learn */}
-        <CurriculumExplorer externalShip={VOYAGE} />
+          {VOYAGE && <WaveEdge from="#F4F3EE" to="#ECEBF8" flip />}
+          <PlatformShowcase tint={VOYAGE ? "#ECEBF8" : undefined} />
+          {VOYAGE && <WaveEdge from="#ECEBF8" to="#FFFFFF" />}
 
-        {/* 9. Who can join + PPO + pay */}
-        <EligibilityCertificateSection />
+          <CurriculumExplorer externalShip={VOYAGE} />
 
-        {/* 10. FAQs */}
-        <FaqSection />
-        {VOYAGE && <WaveEdge from="#FFFFFF" to="#0B0B14" flip />}
+          <EligibilityCertificateSection />
+
+          <FaqSection />
+          {VOYAGE && <WaveEdge from="#FFFFFF" to="#0B0B14" flip />}
+
+          <FinalCtaFooter onOpenApplyModal={() => setApplyModalOpen(true)} voyageDocks={VOYAGE} />
+          <DeferredReadySync />
+        </Suspense>
       </main>
 
-      {/* 11. Apply: final CTA & footer */}
-      <FinalCtaFooter onOpenApplyModal={() => setApplyModalOpen(true)} voyageDocks={VOYAGE} />
-
-      {/* Configurable Application / Portal Readiness Modal */}
-      <ApplyInfoModal open={applyModalOpen} onClose={() => setApplyModalOpen(false)} />
+      {/* Configurable Application / Portal Readiness Modal (loaded only when opened) */}
+      {applyModalOpen && (
+        <Suspense fallback={null}>
+          <ApplyInfoModal open={applyModalOpen} onClose={() => setApplyModalOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

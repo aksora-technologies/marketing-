@@ -12,20 +12,63 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenApplyModal }) => {
   const [activeId, setActiveId] = useState<string>("#hero");
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 36);
-      const mid = window.scrollY + window.innerHeight * 0.35;
-      for (let i = NAV_ITEMS.length - 1; i >= 0; i--) {
-        const el = document.querySelector(NAV_ITEMS[i].href) as HTMLElement | null;
-        if (el && el.getBoundingClientRect().top + window.scrollY <= mid) {
-          setActiveId(NAV_ITEMS[i].href);
+    let sectionTops: Array<{ href: string; top: number }> = [];
+    let raf = 0;
+    let lastScrolled = false;
+    let lastActive = "#hero";
+
+    const measure = () => {
+      sectionTops = NAV_ITEMS.map((item) => {
+        const el = document.querySelector(item.href) as HTMLElement | null;
+        return { href: item.href, top: el ? el.getBoundingClientRect().top + window.scrollY : Infinity };
+      });
+    };
+
+    const sync = () => {
+      const y = window.scrollY;
+      const isScrolled = y > 36;
+      if (isScrolled !== lastScrolled) {
+        lastScrolled = isScrolled;
+        setScrolled(isScrolled);
+      }
+      const mid = y + window.innerHeight * 0.35;
+      let nextActive = lastActive;
+      for (let i = sectionTops.length - 1; i >= 0; i--) {
+        if (sectionTops[i].top <= mid) {
+          nextActive = sectionTops[i].href;
           break;
         }
       }
+      if (nextActive !== lastActive) {
+        lastActive = nextActive;
+        setActiveId(nextActive);
+      }
     };
+
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        sync();
+      });
+    };
+
+    const onLayout = () => {
+      measure();
+      sync();
+    };
+
+    onLayout();
+    const ro = new ResizeObserver(onLayout);
+    ro.observe(document.body);
     window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("voyage:layout", onLayout);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("voyage:layout", onLayout);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -40,10 +83,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenApplyModal }) => {
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-300 ${
           scrolled
-            ? "bg-[#F4F3EE]/90 backdrop-blur-md text-[#0B0B14] border-b border-dashed border-[#0B0B14]/15 shadow-sm"
-            : "bg-[#0B0B14]/55 backdrop-blur-md text-white border-b border-dashed border-[#2A2A40]"
+            ? "bg-[#F4F3EE]/96 text-[#0B0B14] border-b border-dashed border-[#0B0B14]/15 shadow-sm"
+            : "bg-[#0B0B14]/88 text-white border-b border-dashed border-[#2A2A40]"
         }`}
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-3.5 md:px-10">

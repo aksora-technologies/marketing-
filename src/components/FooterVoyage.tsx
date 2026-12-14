@@ -52,6 +52,28 @@ export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => 
     };
     if (dock) window.addEventListener("voyage:sea", onSea);
 
+    let lastStarT = -1;
+    // Fixed zero-allocation SVG object pools for smoke & wake foam (zero createElementNS/tween GC during scroll)
+    const SMOKE_N = 8;
+    const smokeSlots = Array.from({ length: SMOKE_N }, () => {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      el.setAttribute("fill", "rgba(185,180,255,0.35)");
+      el.setAttribute("opacity", "0");
+      smokeLayer?.appendChild(el);
+      return { el, x: 0, y: 0, dx: 0, dy: 0, r0: 4, r1: 14, age: 99, life: 2.6 };
+    });
+    let smokeIdx = 0;
+
+    const WAKE_N = 18;
+    const wakeSlots = Array.from({ length: WAKE_N }, () => {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+      el.setAttribute("fill", "rgba(255,255,255,0.7)");
+      el.setAttribute("opacity", "0");
+      wakeLayer?.appendChild(el);
+      return { el, x: 0, y: 0, dx: 0, age: 99, life: 1.8 };
+    });
+    let wakeIdx = 0;
+
     const render = (dt: number) => {
       t += dt;
 
@@ -59,7 +81,7 @@ export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => 
       layers.forEach((p, i) => {
         const L = LAYERS[i];
         let d = `M0 ${H}`;
-        for (let x = 0; x <= W; x += 20) d += ` L${x} ${(wave(x, t, L.a, L.k, L.w, L.phase) + L.dy).toFixed(1)}`;
+        for (let x = 0; x <= W; x += 24) d += ` L${x} ${(wave(x, t, L.a, L.k, L.w, L.phase) + L.dy).toFixed(1)}`;
         d += ` L${W} ${H} Z`;
         p.setAttribute("d", d);
       });
@@ -93,45 +115,59 @@ export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => 
       // lighthouse beam sweep
       if (beam) beam.setAttribute("opacity", (0.18 + 0.16 * Math.sin(t * 1.6)).toFixed(3));
 
-      // stars twinkle
-      stars.forEach((s, i) => s.setAttribute("opacity", (0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + i * 1.7))).toFixed(2)));
-
-      // smoke puffs from the funnel (funnel sits ~38 units behind the ship centre, 50 above the waterline)
-      if (shown && smokeLayer && t - lastPuff > (moving || !dock ? 0.35 : 0.9) && u > -SHIP_LEN && u < W + SHIP_LEN) {
-        lastPuff = t;
-        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        c.setAttribute("cx", String(u - 40 * scale));
-        c.setAttribute("cy", String(y - 58 * scale));
-        c.setAttribute("r", "4");
-        c.setAttribute("fill", "rgba(185,180,255,0.35)");
-        smokeLayer.appendChild(c);
-        gsap.to(c, {
-          attr: { cx: u - 110 - Math.random() * 30, cy: y - 100 - Math.random() * 14, r: 11 + Math.random() * 6 },
-          opacity: 0,
-          duration: 2.6,
-          ease: "power1.out",
-          onComplete: () => c.remove(),
-        });
+      // stars twinkle (updated at ~10 Hz instead of 60 Hz DOM attr churn)
+      if (t - lastStarT > 0.1) {
+        lastStarT = t;
+        stars.forEach((s, i) => s.setAttribute("opacity", (0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + i * 1.7))).toFixed(2)));
       }
 
-      // foam wake trailing the stern
-      if (shown && (moving || !dock) && wakeLayer && t - lastFoam > 0.08 && u > -SHIP_LEN && u < W + SHIP_LEN) {
+      // smoke puffs from pooled circles
+      if (shown && smokeLayer && t - lastPuff > (moving || !dock ? 0.35 : 0.9) && u > -SHIP_LEN && u < W + SHIP_LEN) {
+        lastPuff = t;
+        const slot = smokeSlots[smokeIdx % SMOKE_N];
+        smokeIdx++;
+        slot.x = u - 40 * scale;
+        slot.y = y - 58 * scale;
+        slot.dx = -70 - ((smokeIdx * 17) % 30);
+        slot.dy = -42 - ((smokeIdx * 11) % 14);
+        slot.r0 = 4;
+        slot.r1 = 11 + (smokeIdx % 6);
+        slot.age = 0;
+      }
+      for (let i = 0; i < SMOKE_N; i++) {
+        const s = smokeSlots[i];
+        if (s.age >= s.life) continue;
+        s.age += dt;
+        const p = Math.min(1, s.age / s.life);
+        const ease = 1 - Math.pow(1 - p, 2);
+        s.el.setAttribute("cx", (s.x + s.dx * ease).toFixed(1));
+        s.el.setAttribute("cy", (s.y + s.dy * ease).toFixed(1));
+        s.el.setAttribute("r", (s.r0 + (s.r1 - s.r0) * ease).toFixed(1));
+        s.el.setAttribute("opacity", p >= 1 ? "0" : (1 - p).toFixed(2));
+      }
+
+      // foam wake from pooled ellipses
+      if (shown && (moving || !dock) && wakeLayer && t - lastFoam > 0.1 && u > -SHIP_LEN && u < W + SHIP_LEN) {
         lastFoam = t;
-        const f = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+        const slot = wakeSlots[wakeIdx % WAKE_N];
+        wakeIdx++;
         const fx = u - SHIP_LEN * 0.48 * (scale / SHIP_SCALE);
-        f.setAttribute("cx", String(fx));
-        f.setAttribute("cy", String(wave(fx, t, L.a, L.k, L.w, L.phase) + 1));
-        f.setAttribute("rx", "6");
-        f.setAttribute("ry", "1.6");
-        f.setAttribute("fill", "rgba(255,255,255,0.7)");
-        wakeLayer.appendChild(f);
-        gsap.to(f, {
-          attr: { cx: fx - 50 - Math.random() * 30, rx: 16, ry: 2.2 },
-          opacity: 0,
-          duration: 1.8,
-          ease: "power1.out",
-          onComplete: () => f.remove(),
-        });
+        slot.x = fx;
+        slot.y = wave(fx, t, L.a, L.k, L.w, L.phase) + 1;
+        slot.dx = -50 - ((wakeIdx * 13) % 30);
+        slot.age = 0;
+      }
+      for (let i = 0; i < WAKE_N; i++) {
+        const w = wakeSlots[i];
+        if (w.age >= w.life) continue;
+        w.age += dt;
+        const p = Math.min(1, w.age / w.life);
+        const ease = 1 - Math.pow(1 - p, 2);
+        w.el.setAttribute("cx", (w.x + w.dx * ease).toFixed(1));
+        w.el.setAttribute("cy", w.y.toFixed(1));
+        w.el.setAttribute("rx", (6 + 10 * ease).toFixed(1));
+        w.el.setAttribute("ry", (1.6 + 0.6 * ease).toFixed(1));
+        w.el.setAttribute("opacity", p >= 1 ? "0" : (1 - p).toFixed(2));
       }
     };
 
