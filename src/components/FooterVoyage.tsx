@@ -1,0 +1,299 @@
+import React, { useEffect, useRef } from "react";
+import { gsap } from "gsap";
+
+/* A living strip under the final CTA: layered swell, a detailed container ship riding it (pitching with the
+   waves, smoke from the funnel, foam wake), a lighthouse sweeping its beam on the left and a container port
+   on the right. Pure SVG, driven by gsap.ticker, paused when off screen. */
+
+const W = 1200;
+const H = 190;
+const SEA = 128; // mean sea level in viewBox units
+
+const wave = (x: number, t: number, a: number, k: number, w: number, phase = 0) =>
+  SEA + a * Math.sin(k * x + w * t + phase) + a * 0.45 * Math.sin(k * 2.3 * x - w * 1.4 * t + phase * 1.7);
+
+const LAYERS = [
+  { a: 5, k: 0.012, w: 0.9, phase: 0, dy: -10, fill: "rgba(185,180,255,0.10)" },
+  { a: 6, k: 0.016, w: 1.2, phase: 1.3, dy: 0, fill: "rgba(59,49,222,0.45)" },
+  { a: 4, k: 0.022, w: 1.6, phase: 2.6, dy: 16, fill: "#1E1880" },
+];
+
+const SHIP_SCALE = 1.3;
+const SHIP_LEN = 150 * SHIP_SCALE;
+const LOOP_S = 30;
+
+/* dock: the page-wide voyage ship arrives here. Instead of looping, the ship sails in from the left as the page
+   reaches the end (driven by the "voyage:sea" event, 0..1) and docks at the port. */
+const DOCK_START = 40;
+const DOCK_STOP = 950;
+
+export const FooterVoyage: React.FC<{ dock?: boolean }> = ({ dock = false }) => {
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const layers = Array.from(svg.querySelectorAll<SVGPathElement>("[data-fv-wave]"));
+    const ship = svg.querySelector<SVGGElement>("[data-fv-ship]");
+    const beam = svg.querySelector<SVGPolygonElement>("[data-fv-beam]");
+    const smokeLayer = svg.querySelector<SVGGElement>("[data-fv-smoke]");
+    const wakeLayer = svg.querySelector<SVGGElement>("[data-fv-wake]");
+    const stars = Array.from(svg.querySelectorAll<SVGCircleElement>("[data-fv-star]"));
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let t = 0;
+    let lastPuff = 0;
+    let lastFoam = 0;
+    let seaTarget = 0;
+    let sea = 0;
+    let lastU = 0;
+    const onSea = (e: Event) => {
+      seaTarget = (e as CustomEvent<number>).detail;
+    };
+    if (dock) window.addEventListener("voyage:sea", onSea);
+
+    const render = (dt: number) => {
+      t += dt;
+
+      // swell
+      layers.forEach((p, i) => {
+        const L = LAYERS[i];
+        let d = `M0 ${H}`;
+        for (let x = 0; x <= W; x += 20) d += ` L${x} ${(wave(x, t, L.a, L.k, L.w, L.phase) + L.dy).toFixed(1)}`;
+        d += ` L${W} ${H} Z`;
+        p.setAttribute("d", d);
+      });
+
+      // ship rides the middle layer, pitching with the slope
+      const L = LAYERS[1];
+      let u: number;
+      let shown = true;
+      if (dock) {
+        sea += (seaTarget - sea) * (1 - Math.pow(0.9, dt * 60));
+        u = DOCK_START + (DOCK_STOP - DOCK_START) * sea;
+        shown = sea > 0.004;
+        if (ship) ship.style.opacity = shown ? "1" : "0";
+      } else {
+        u = ((t / LOOP_S) % 1) * (W + SHIP_LEN * 2) - SHIP_LEN;
+      }
+      const moving = Math.abs(u - lastU) / Math.max(dt, 0.001) > 4;
+      lastU = u;
+      const bow = wave(u + SHIP_LEN * 0.45, t, L.a, L.k, L.w, L.phase);
+      const stern = wave(u - SHIP_LEN * 0.45, t, L.a, L.k, L.w, L.phase);
+      const y = (bow + stern) / 2;
+      const pitch = (Math.atan2(bow - stern, SHIP_LEN * 0.9) * 180) / Math.PI;
+      // arriving from the page: the ship grows smoothly from the small voyage size to full size
+      let scale = SHIP_SCALE;
+      if (dock) {
+        const g = Math.min(1, sea / 0.35);
+        scale = SHIP_SCALE * (0.24 + 0.76 * g * g * (3 - 2 * g));
+      }
+      ship?.setAttribute("transform", `translate(${u.toFixed(1)} ${(y - 2).toFixed(1)}) rotate(${pitch.toFixed(2)}) scale(${scale.toFixed(3)})`);
+
+      // lighthouse beam sweep
+      if (beam) beam.setAttribute("opacity", (0.18 + 0.16 * Math.sin(t * 1.6)).toFixed(3));
+
+      // stars twinkle
+      stars.forEach((s, i) => s.setAttribute("opacity", (0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + i * 1.7))).toFixed(2)));
+
+      // smoke puffs from the funnel (funnel sits ~38 units behind the ship centre, 50 above the waterline)
+      if (shown && smokeLayer && t - lastPuff > (moving || !dock ? 0.35 : 0.9) && u > -SHIP_LEN && u < W + SHIP_LEN) {
+        lastPuff = t;
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("cx", String(u - 40 * scale));
+        c.setAttribute("cy", String(y - 58 * scale));
+        c.setAttribute("r", "4");
+        c.setAttribute("fill", "rgba(185,180,255,0.35)");
+        smokeLayer.appendChild(c);
+        gsap.to(c, {
+          attr: { cx: u - 110 - Math.random() * 30, cy: y - 100 - Math.random() * 14, r: 11 + Math.random() * 6 },
+          opacity: 0,
+          duration: 2.6,
+          ease: "power1.out",
+          onComplete: () => c.remove(),
+        });
+      }
+
+      // foam wake trailing the stern
+      if (shown && (moving || !dock) && wakeLayer && t - lastFoam > 0.08 && u > -SHIP_LEN && u < W + SHIP_LEN) {
+        lastFoam = t;
+        const f = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+        const fx = u - SHIP_LEN * 0.48 * (scale / SHIP_SCALE);
+        f.setAttribute("cx", String(fx));
+        f.setAttribute("cy", String(wave(fx, t, L.a, L.k, L.w, L.phase) + 1));
+        f.setAttribute("rx", "6");
+        f.setAttribute("ry", "1.6");
+        f.setAttribute("fill", "rgba(255,255,255,0.7)");
+        wakeLayer.appendChild(f);
+        gsap.to(f, {
+          attr: { cx: fx - 50 - Math.random() * 30, rx: 16, ry: 2.2 },
+          opacity: 0,
+          duration: 1.8,
+          ease: "power1.out",
+          onComplete: () => f.remove(),
+        });
+      }
+    };
+
+    if (reduce) {
+      if (dock) seaTarget = sea = 1;
+      render(LOOP_S * 0.4);
+      return;
+    }
+
+    let running = false;
+    const tick = (_time: number, deltaMs: number) => render(Math.min(deltaMs, 50) / 1000);
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !running) {
+        gsap.ticker.add(tick);
+        running = true;
+      } else if (!e.isIntersecting && running) {
+        gsap.ticker.remove(tick);
+        running = false;
+      }
+    });
+    io.observe(svg);
+    render(LOOP_S * 0.42);
+
+    return () => {
+      io.disconnect();
+      gsap.ticker.remove(tick);
+      window.removeEventListener("voyage:sea", onSea);
+    };
+  }, [dock]);
+
+  const containers: { x: number; y: number; c: string }[] = [];
+  const palette = ["#FFD84D", "#B9B4FF", "#3B31DE", "#FF8A80", "#7CF5B8", "#FFFFFF"];
+  for (let bay = 0; bay < 7; bay++) {
+    const tiers = [3, 4, 4, 4, 3, 3, 2][bay];
+    for (let tier = 0; tier < tiers; tier++) containers.push({ x: -20 + bay * 13, y: -18 - tier * 7, c: palette[(bay * 3 + tier) % palette.length] });
+  }
+
+  return (
+    <svg ref={svgRef} data-fv-scene viewBox={`0 0 ${W} ${H}`} className="relative block h-auto w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id="fvHull" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2A2350" />
+          <stop offset="1" stopColor="#0B0B14" />
+        </linearGradient>
+        <linearGradient id="fvBeam" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#FFE9A8" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#FFE9A8" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="fvFade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0B0B14" stopOpacity="0" />
+          <stop offset="1" stopColor="#0B0B14" stopOpacity="1" />
+        </linearGradient>
+      </defs>
+
+      {/* stars */}
+      {[
+        [80, 30], [190, 58], [320, 22], [470, 46], [610, 18], [760, 40], [880, 24], [1010, 52], [1130, 30], [540, 70], [260, 84],
+      ].map(([x, y], i) => (
+        <circle key={i} data-fv-star cx={x} cy={y} r={i % 3 === 0 ? 1.6 : 1.1} fill="#FFFFFF" opacity="0.5" />
+      ))}
+
+      {/* lighthouse on the left headland */}
+      <g>
+        <path d="M0 128 Q 40 104 92 116 L 110 140 L 0 140 Z" fill="#141230" />
+        <polygon data-fv-beam points="58,62 340,30 340,96" fill="url(#fvBeam)" opacity="0.25" />
+        <path d="M50 116 L 54 68 L 62 68 L 66 116 Z" fill="#E9E7FF" />
+        <rect x="52" y="80" width="12" height="6" fill="#FF8A80" />
+        <rect x="51" y="96" width="14" height="6" fill="#FF8A80" />
+        <rect x="52" y="58" width="12" height="10" rx="2" fill="#FFD84D" />
+        <path d="M50 58 L 58 50 L 66 58 Z" fill="#B9B4FF" />
+      </g>
+
+      {/* container port on the right */}
+      <g fill="#141230">
+        <rect x="1040" y="112" width="160" height="30" />
+        {[0, 1, 2].map((i) => (
+          <g key={i} transform={`translate(${1056 + i * 46} 0)`}>
+            <rect x="0" y="48" width="4" height="66" />
+            <rect x="22" y="48" width="4" height="66" />
+            <rect x="-14" y="48" width="56" height="5" />
+            <rect x="-14" y="44" width="10" height="5" fill="#2A2350" />
+            <circle cx="40" cy="46" r="1.6" fill="#FF8A80" data-fv-star />
+          </g>
+        ))}
+        {[0, 1, 2, 3, 4].map((i) => (
+          <rect key={i} x={1046 + i * 26} y={104 - (i % 2) * 7} width="22" height={8 + (i % 2) * 7} fill={["#3B31DE", "#2A2350", "#3B31DE", "#2A2350", "#3B31DE"][i]} opacity="0.7" />
+        ))}
+      </g>
+
+      {/* back swell */}
+      <path data-fv-wave fill={LAYERS[0].fill} />
+
+      {/* smoke behind the ship */}
+      <g data-fv-smoke />
+
+      {/* the ship (origin = midships at the waterline) */}
+      <g data-fv-ship style={dock ? { opacity: 0, transition: "opacity .4s" } : undefined}>
+        {/* reflection glow */}
+        <ellipse cx="0" cy="6" rx="78" ry="5" fill="#3B31DE" opacity="0.35" />
+        {/* containers */}
+        {containers.map((b, i) => (
+          <rect key={i} x={b.x} y={b.y} width="12" height="6.4" rx="0.8" fill={b.c} opacity={b.c === "#FFFFFF" ? 0.85 : 1} />
+        ))}
+        {/* bridge + accommodation at the stern */}
+        <rect x="-58" y="-44" width="26" height="40" rx="2" fill="#F4F3EE" />
+        {[0, 1, 2, 3].map((r) => (
+          <rect key={r} x="-55" y={-40 + r * 9} width="20" height="3" rx="1" fill="#1E1880" opacity="0.75" />
+        ))}
+        <rect x="-66" y="-48" width="42" height="5" rx="1.5" fill="#F4F3EE" />
+        <rect x="-63" y="-47" width="36" height="2.2" fill="#3B31DE" opacity="0.85" />
+        {/* lit bridge windows */}
+        {[0, 1, 2, 3, 4].map((i) => (
+          <rect key={i} x={-61 + i * 7} y="-47" width="4" height="2.2" rx="0.4" fill="#FFE9A8" opacity="0.9" data-fv-star />
+        ))}
+        {/* lifeboat on its davit */}
+        <path d="M-70 -22 h 11 q -1 4 -5.5 4 q -4.5 0 -5.5 -4 z" fill="#FF8A80" />
+        <rect x="-70" y="-24" width="11" height="2" rx="1" fill="#FFB199" />
+        <path d="M-59 -32 v 10" stroke="#E9E7FF" strokeWidth="1" />
+        {/* funnel */}
+        <rect x="-44" y="-58" width="9" height="12" rx="1" fill="#0B0B14" />
+        <rect x="-44" y="-54" width="9" height="3" fill="#FFD84D" />
+        {/* mast + light */}
+        <rect x="-48" y="-64" width="1.6" height="16" fill="#E9E7FF" />
+        <circle data-fv-star cx="-47.2" cy="-65" r="1.6" fill="#FF8A80" />
+        {/* forecastle + bow mast */}
+        <rect x="58" y="-14" width="2" height="12" fill="#E9E7FF" />
+        <circle data-fv-star cx="59" cy="-15" r="1.4" fill="#FFFFFF" />
+        {/* deck cranes */}
+        {[6, 32].map((cx) => (
+          <g key={cx}>
+            <rect x={cx} y="-30" width="2" height="26" fill="#FFD84D" />
+            <path d={`M${cx + 1} -29 L ${cx + 14} -36`} stroke="#FFD84D" strokeWidth="1.6" strokeLinecap="round" />
+            <path d={`M${cx + 13} -36 v 8`} stroke="#E9E7FF" strokeWidth="0.6" />
+          </g>
+        ))}
+        {/* hull */}
+        <path d="M-74 -4 H 66 Q 76 -4 80 -10 L 76 8 Q 72 14 60 14 H -66 Q -74 14 -76 6 Z" fill="url(#fvHull)" />
+        <path d="M-74 4 H 77" stroke="#FF8A80" strokeWidth="2.2" opacity="0.85" />
+        <path d="M-70 -2 H 64" stroke="#FFFFFF" strokeWidth="0.8" opacity="0.25" />
+        {/* plating seams */}
+        {[-50, -26, -2, 22, 46].map((x) => (
+          <line key={x} x1={x} y1="-3" x2={x} y2="12" stroke="#FFFFFF" strokeOpacity="0.08" />
+        ))}
+        {/* anchor + hawse pipe */}
+        <circle cx="68" cy="0" r="1.8" fill="#0B0B14" stroke="#B9B4FF" strokeOpacity="0.5" strokeWidth="0.6" />
+        <path d="M68 2 v 5 m -2.5 -1 q 2.5 2.5 5 0" stroke="#B9B4FF" strokeOpacity="0.6" strokeWidth="0.9" fill="none" />
+        <text x="-6" y="3" textAnchor="middle" fontSize="6" fontWeight="800" fill="#FFFFFF" opacity="0.75" fontFamily="Plus Jakarta Sans, sans-serif" letterSpacing="1.5">
+          ENTNT
+        </text>
+        {/* bow wave */}
+        <path d="M70 8 q 10 -2 16 -9" stroke="#FFFFFF" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.7" />
+      </g>
+
+      {/* foam wake on the water surface */}
+      <g data-fv-wake />
+
+      {/* mid + front swell */}
+      <path data-fv-wave fill={LAYERS[1].fill} />
+      <path data-fv-wave fill={LAYERS[2].fill} />
+
+      {/* soft fade into the footer below */}
+      <rect x="0" y={H - 40} width={W} height="40" fill="url(#fvFade)" />
+    </svg>
+  );
+};

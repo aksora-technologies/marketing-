@@ -23,13 +23,11 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { label: "Home", href: "#hero" },
-  { label: "Programme", href: "#why-shipping" },
+  { label: "Why shipping", href: "#why-shipping" },
   { label: "Journey", href: "#six-month-journey" },
+  { label: "Learning", href: "#learning-platform" },
   { label: "Curriculum", href: "#curriculum" },
-  { label: "Real Work", href: "#real-work" },
-  { label: "Stipend", href: "#stipend-terms" },
-  { label: "About ENTNT", href: "#about-entnt" },
+  { label: "Pay", href: "#stipend-terms" },
   { label: "FAQs", href: "#faqs" },
 ];
 
@@ -547,7 +545,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: "Will I receive a certificate?",
-    a: "Every student who completes the six-month programme receives an ENTNT certificate. ENTNT would also like to work with IIT Madras towards an IIT Madras certificate for next year's cohort, subject to agreement with the department.",
+    a: "Yes, two ENTNT certificates: one when you complete the first 2 months, and one when you complete the full 6-month programme. ENTNT would also like to work with IIT Madras towards an IIT Madras certificate for next year's cohort, subject to agreement with the department.",
   },
   {
     q: "When does the programme start?",

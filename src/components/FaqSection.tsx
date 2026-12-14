@@ -10,10 +10,10 @@ export const FaqSection: React.FC = () => {
       id="faqs"
       className="relative bg-white text-[#0B0B14] py-16 md:py-22 overflow-hidden"
     >
-      <div className="mx-auto max-w-[1280px] px-5 md:px-10">
+      <div className="mx-auto max-w-[1200px] px-5 md:px-10">
         <div data-reveal className="text-center max-w-2xl mx-auto">
           <div className="inline-flex items-center gap-2 rounded-full bg-[#F4F3EE] border border-[#0B0B14]/10 px-3.5 py-1 font-mono-tech text-xs font-semibold text-[#3B31DE] mb-3">
-            <HelpCircle className="h-3.5 w-3.5" /> (09) · Quick Answers
+            <HelpCircle className="h-3.5 w-3.5" /> (06) · Quick Answers
           </div>
           <h2 className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[44px] tracking-tight text-[#0B0B14]">
             Questions, answered cleanly.

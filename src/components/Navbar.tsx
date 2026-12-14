@@ -17,7 +17,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenApplyModal }) => {
       const mid = window.scrollY + window.innerHeight * 0.35;
       for (let i = NAV_ITEMS.length - 1; i >= 0; i--) {
         const el = document.querySelector(NAV_ITEMS[i].href) as HTMLElement | null;
-        if (el && el.offsetTop <= mid) {
+        if (el && el.getBoundingClientRect().top + window.scrollY <= mid) {
           setActiveId(NAV_ITEMS[i].href);
           break;
         }
@@ -42,7 +42,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenApplyModal }) => {
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
           scrolled
-            ? "bg-[#F4F3EE]/92 backdrop-blur-md text-[#0B0B14] border-b border-dashed border-[#0B0B14]/15 shadow-sm"
+            ? "bg-[#F4F3EE]/90 backdrop-blur-md text-[#0B0B14] border-b border-dashed border-[#0B0B14]/15 shadow-sm"
             : "bg-[#0B0B14]/55 backdrop-blur-md text-white border-b border-dashed border-[#2A2A40]"
         }`}
       >

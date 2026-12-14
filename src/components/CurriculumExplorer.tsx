@@ -1,766 +1,339 @@
-import React, { useEffect, useMemo, useState, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { gsap } from "gsap";
-import { MacBookDevice } from "./MacBookDevice";
-import {
-  CURRICULUM_SECTIONS,
-  CURRICULUM_PARTS,
-  CurriculumPart,
-} from "../data/curriculumData";
-import { VisualsStudio } from "./curriculum/VisualsStudio";
-import { CurriculumIndexView } from "./curriculum/CurriculumIndexView";
-import { LearningPathsSection } from "./curriculum/LearningPathsSection";
-import { PracticalLearningSection } from "./curriculum/PracticalLearningSection";
-import {
-  Compass,
-  Ship,
-  Globe2,
-  SlidersHorizontal,
-  Route,
-  Search,
-  ChevronRight,
-  ChevronLeft,
-  X,
-  FolderOpen,
-  RotateCw,
-  Lock,
-  Star,
-  MoreVertical,
-  Plus,
-} from "lucide-react";
-import {
-  AppleGlyph,
-  BatteryGlyph,
-  CalendarIcon,
-  ChromeIcon,
-  ControlCenterGlyph,
-  FinderIcon,
-  MailIcon,
-  MessagesIcon,
-  MusicIcon,
-  NotesIcon,
-  SafariIcon,
-  SettingsIcon,
-  SpotlightGlyph,
-  TrashIcon,
-  WifiGlyph,
-} from "./platform/MacIcons";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { CURRICULUM_SECTIONS, CURRICULUM_PARTS } from "../data/curriculumData";
 
-type CurriculumTab = "index" | "visuals" | "paths" | "practice";
+gsap.registerPlugin(ScrollTrigger);
 
-const SECTION_STYLE: Record<
-  number,
-  {
-    icon: React.FC<{ className?: string }>;
-    cardClass: string;
-    titleClass: string;
-    subClass: string;
-    badgeClass: string;
-    chipIdle: string;
-    chipActive: string;
-    moreClass: string;
-    accentHex: string;
-  }
-> = {
-  1: {
-    icon: Compass,
-    cardClass:
-      "bg-[#EEF0FF]/95 backdrop-blur-sm text-[#0B0B14] border-2 border-[#3B31DE]/75 hover:border-[#3B31DE] shadow-[0_12px_28px_-12px_rgba(59,49,222,0.22)]",
-    titleClass: "text-[#0B0B14]",
-    subClass: "text-[#0B0B14]/70",
-    badgeClass: "bg-[#3B31DE] text-white",
-    chipIdle: "bg-white hover:bg-white text-[#0B0B14] border-[#3B31DE]/20 hover:border-[#3B31DE]",
-    chipActive: "bg-[#3B31DE] text-white border-[#3B31DE] font-semibold shadow-sm",
-    moreClass: "text-[#3B31DE] hover:text-[#0B0B14]",
-    accentHex: "#3B31DE",
-  },
-  2: {
-    icon: Ship,
-    cardClass:
-      "bg-[#F1EFFF]/95 backdrop-blur-sm text-[#0B0B14] border-2 border-[#5249F5]/75 hover:border-[#5249F5] shadow-[0_12px_28px_-12px_rgba(82,73,245,0.2)]",
-    titleClass: "text-[#0B0B14]",
-    subClass: "text-[#0B0B14]/70",
-    badgeClass: "bg-[#5249F5] text-white",
-    chipIdle: "bg-white hover:bg-white text-[#0B0B14] border-[#5249F5]/20 hover:border-[#5249F5]",
-    chipActive: "bg-[#5249F5] text-white border-[#5249F5] font-semibold shadow-sm",
-    moreClass: "text-[#5249F5] hover:text-[#0B0B14]",
-    accentHex: "#5249F5",
-  },
-  3: {
-    icon: Globe2,
-    cardClass:
-      "bg-[#ECEBFF]/95 backdrop-blur-sm text-[#0B0B14] border-2 border-[#1E1880]/75 hover:border-[#1E1880] shadow-[0_12px_28px_-12px_rgba(30,24,128,0.2)]",
-    titleClass: "text-[#0B0B14]",
-    subClass: "text-[#0B0B14]/70",
-    badgeClass: "bg-[#1E1880] text-white",
-    chipIdle: "bg-white hover:bg-white text-[#0B0B14] border-[#1E1880]/20 hover:border-[#1E1880]",
-    chipActive: "bg-[#1E1880] text-white border-[#1E1880] font-semibold shadow-sm",
-    moreClass: "text-[#1E1880] hover:text-[#3B31DE]",
-    accentHex: "#1E1880",
-  },
-  4: {
-    icon: SlidersHorizontal,
-    cardClass:
-      "bg-[#F4F3EE]/95 backdrop-blur-sm text-[#0B0B14] border-2 border-[#0B0B14]/70 hover:border-[#3B31DE] shadow-[0_12px_28px_-12px_rgba(11,11,20,0.2)]",
-    titleClass: "text-[#0B0B14]",
-    subClass: "text-[#0B0B14]/70",
-    badgeClass: "bg-[#0B0B14] text-[#B9B4FF]",
-    chipIdle: "bg-white hover:bg-white text-[#0B0B14] border-[#0B0B14]/15 hover:border-[#3B31DE]",
-    chipActive: "bg-[#0B0B14] text-white border-[#0B0B14] font-semibold shadow-sm",
-    moreClass: "text-[#0B0B14] hover:text-[#3B31DE]",
-    accentHex: "#0B0B14",
-  },
-  5: {
-    icon: Route,
-    cardClass:
-      "bg-[#F3F1FF]/95 backdrop-blur-sm text-[#0B0B14] border-2 border-[#7C3AED]/75 hover:border-[#7C3AED] shadow-[0_12px_28px_-12px_rgba(124,58,237,0.2)]",
-    titleClass: "text-[#0B0B14]",
-    subClass: "text-[#0B0B14]/70",
-    badgeClass: "bg-[#7C3AED] text-white",
-    chipIdle: "bg-white hover:bg-white text-[#0B0B14] border-[#7C3AED]/20 hover:border-[#7C3AED]",
-    chipActive: "bg-[#7C3AED] text-white border-[#7C3AED] font-semibold shadow-sm",
-    moreClass: "text-[#7C3AED] hover:text-[#0B0B14]",
-    accentHex: "#7C3AED",
-  },
-};
+/* Sticky-note colours, one per section, with a slight alternating tilt. */
+const NOTES = [
+  { bg: "#FFF3B0", tilt: -1.6 },
+  { bg: "#D6E9FF", tilt: 1.4 },
+  { bg: "#FFDCC8", tilt: -1.2 },
+  { bg: "#CFF3DF", tilt: 1.6 },
+  { bg: "#E6E0FF", tilt: -1.4 },
+];
 
-export const CurriculumExplorer: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<CurriculumTab>("index");
-  const [selectedSectionId, setSelectedSectionId] = useState<number | null>(null);
-  const [selectedPartNum, setSelectedPartNum] = useState<number | null>(null);
-  const [compactTopics, setCompactTopics] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const deepDiveRef = useRef<HTMLDivElement>(null);
+/* externalShip: the page-wide voyage ship sails this route instead of this section's own ship */
+export const CurriculumExplorer: React.FC<{ externalShip?: boolean }> = ({ externalShip = false }) => {
   const sectionRef = useRef<HTMLElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const macWindowRef = useRef<HTMLDivElement>(null);
-  const [screenUnlocked, setScreenUnlocked] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(
-    typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true
-  );
-  const [clock, setClock] = useState("");
-  const [today, setToday] = useState({ day: 13, dow: "Sun" });
+  const trackRef = useRef<HTMLDivElement>(null);
+  const pathRef = useRef<SVGPathElement>(null);
+  const shipRef = useRef<HTMLDivElement>(null);
+  const splashRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const tick = () => {
-      const d = new Date();
-      const dow = d.toLocaleDateString("en-US", { weekday: "short" });
-      const date = d.toLocaleDateString("en-US", { day: "numeric", month: "short" });
-      const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-      setClock(`${dow} ${date}  ${time}`);
-      setToday({ day: d.getDate(), dow });
-    };
-    tick();
-    const iv = setInterval(tick, 15000);
-    return () => clearInterval(iv);
-  }, []);
+    const track = trackRef.current;
+    const path = pathRef.current;
+    const ship = shipRef.current;
+    if (!track || !path || !ship) return;
+    const svg = path.ownerSVGElement;
+    const bg = track.querySelector<SVGPathElement>("[data-cv-bg]");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let total = 1;
+    let progress = reduce ? 1 : 0;
+    let live = false; // splashes only once scrolling drives the ship
+    let notePts: { x: number; y: number; el: HTMLElement; frac: number }[] = [];
 
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const on = () => setIsDesktop(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
+    // A burst of blue water where the ship passes a note, spraying toward it
+    const splash = (pt: { x: number; y: number; el: HTMLElement }) => {
+      const layer = splashRef.current;
+      if (!layer) return;
+      const tr = track.getBoundingClientRect();
+      const nr = pt.el.getBoundingClientRect();
+      const toward = nr.left + nr.width / 2 - tr.left < pt.x ? -1 : 1;
+      // distance from the ship's point to the near edge of the note
+      const reach = toward < 0 ? pt.x - (nr.right - tr.left) : nr.left - tr.left - pt.x;
 
-  useEffect(() => {
-    if (!selectedPartNum) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setSelectedSectionId(null);
-        setSelectedPartNum(null);
+      const ring = document.createElement("span");
+      ring.className = "absolute rounded-full border-[3px] border-[#3BA9F5]";
+      Object.assign(ring.style, { left: `${pt.x - 6}px`, top: `${pt.y - 6}px`, width: "12px", height: "12px" });
+      layer.appendChild(ring);
+      gsap.fromTo(ring, { scale: 0.4, opacity: 0.9 }, { scale: 7, opacity: 0, duration: 1.1, ease: "power2.out", onComplete: () => ring.remove() });
+
+      for (let k = 0; k < 22; k++) {
+        const d = document.createElement("span");
+        const size = 5 + Math.random() * 8;
+        d.className = "absolute rounded-full";
+        Object.assign(d.style, {
+          left: `${pt.x - size / 2}px`,
+          top: `${pt.y - size / 2}px`,
+          width: `${size}px`,
+          height: `${size}px`,
+          background: ["#3BA9F5", "#7CC8FF", "#1E88E5", "#BFE4FF"][k % 4],
+        });
+        layer.appendChild(d);
+        // mostly toward the note, a few back over the water
+        const dir = k < 16 ? toward : -toward;
+        const dx = dir * (k < 16 ? reach * (0.6 + Math.random() * 0.7) : 20 + Math.random() * 40);
+        const up = -(30 + Math.random() * 60);
+        gsap
+          .timeline({ onComplete: () => d.remove() })
+          .to(d, { x: dx * 0.6, y: up, duration: 0.4, ease: "power2.out" })
+          .to(d, { x: dx, y: up + 60 + Math.random() * 30, duration: 0.45, ease: "power1.in" })
+          .to(d, { opacity: 0, scale: 0.4, duration: 0.5 }, ">-0.1");
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selectedPartNum]);
 
-  // Click-to-scroll lock: keep laptop screen wheel passive until clicked; relock when clicking outside or leaving section
-  useEffect(() => {
-    const onDocDown = (e: PointerEvent) => {
-      if (macWindowRef.current && !macWindowRef.current.contains(e.target as Node)) {
-        setScreenUnlocked(false);
-      }
-    };
-    document.addEventListener("pointerdown", onDocDown);
-    const sec = sectionRef.current;
-    let io: IntersectionObserver | null = null;
-    if (sec && "IntersectionObserver" in window) {
-      io = new IntersectionObserver(
-        (entries) => {
-          if (entries[0] && !entries[0].isIntersecting) setScreenUnlocked(false);
-        },
-        { threshold: 0.02 }
+      // the note gets a little shake as the water hits it
+      gsap.fromTo(
+        pt.el,
+        { x: 0 },
+        { keyframes: [{ x: toward * 5 }, { x: -toward * 3 }, { x: toward * 2 }, { x: 0 }], duration: 0.4, ease: "power1.out", delay: 0.15 }
       );
-      io.observe(sec);
-    }
-    return () => {
-      document.removeEventListener("pointerdown", onDocDown);
-      io?.disconnect();
     };
-  }, []);
 
-  // Scroll chaining: only intercept wheel inside the laptop after user clicks inside; hand back cleanly at ends
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el || !isDesktop || !screenUnlocked) return;
-    const canScrollInDir = (node: HTMLElement, dy: number) => {
-      const style = getComputedStyle(node);
-      if (!/(auto|scroll)/.test(style.overflowY)) return false;
-      if (node.scrollHeight <= node.clientHeight + 1) return false;
-      return dy < 0 ? node.scrollTop > 0 : node.scrollTop + node.clientHeight < node.scrollHeight - 1;
-    };
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-      let n = e.target as HTMLElement | null;
-      while (n) {
-        if (canScrollInDir(n, e.deltaY)) return; // pane inside laptop still has room
-        if (n === el) break;
-        n = n.parentElement;
+    // Build the route from where the notes actually sit: it weaves through the free side of each note
+    const build = () => {
+      const W = track.clientWidth;
+      const H = track.clientHeight;
+      const tr = track.getBoundingClientRect();
+      const wide = W >= 700;
+      const pts: { x: number; y: number }[] = [{ x: wide ? W / 2 : 24, y: 0 }];
+      let prevBottom = -1;
+      const noteWay: { x: number; y: number; el: HTMLElement }[] = [];
+      track.querySelectorAll<HTMLElement>("[data-cv-note]").forEach((n, i) => {
+        const r = n.getBoundingClientRect();
+        const cy = r.top - tr.top + r.height / 2;
+        // Cross over in the clear gap between two notes, through the middle
+        if (wide && prevBottom >= 0) pts.push({ x: W / 2, y: (prevBottom + (r.top - tr.top)) / 2 });
+        prevBottom = r.bottom - tr.top;
+        let p: { x: number; y: number };
+        if (!wide) p = { x: i % 2 ? 34 : 14, y: cy };
+        else if (r.left - tr.left < W / 3) p = { x: (r.right - tr.left + W) / 2, y: cy };
+        else p = { x: (r.left - tr.left) / 2, y: cy };
+        pts.push(p);
+        noteWay.push({ ...p, el: n });
+      });
+      pts.push({ x: wide ? W / 2 : 24, y: H });
+      let d = `M${pts[0].x} ${pts[0].y}`;
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1];
+        const c = pts[i];
+        const dy = (c.y - a.y) * 0.5;
+        d += ` C${a.x} ${a.y + dy}, ${c.x} ${c.y - dy}, ${c.x} ${c.y}`;
       }
-      e.preventDefault();
-      window.scrollBy({ top: e.deltaY });
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [isDesktop, screenUnlocked]);
-
-  // Animate panel content whenever the tab / drill-down changes
-  useEffect(() => {
-    const root = sectionRef.current;
-    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo("[data-tabpanel]", { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: "power3.out", overwrite: true });
-      gsap.fromTo("[data-sec-card]", { y: 26, opacity: 0, scale: 0.96 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, stagger: 0.08, ease: "back.out(1.5)", delay: 0.1, overwrite: true });
-    }, root);
-    return () => ctx.revert();
-  }, [activeTab]);
-
-  useEffect(() => {
-    const root = sectionRef.current;
-    if (!root || !selectedPartNum || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo("[data-deep]", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" });
-    }, root);
-    return () => ctx.revert();
-  }, [selectedSectionId]);
-
-  useEffect(() => {
-    const root = sectionRef.current;
-    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const ctx = gsap.context(() => {
-    }, root);
-    return () => ctx.revert();
-  }, []);
-
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-
-  const handleOpenSection = (sectionId: number, partNumber?: number) => {
-    setActiveTab("index");
-    setSelectedSectionId(sectionId);
-    const sectionParts = CURRICULUM_PARTS.filter((p) => p.sectionId === sectionId);
-    const targetPart =
-      partNumber ?? (sectionParts.length > 0 ? sectionParts[0].partNumber : null);
-    setSelectedPartNum(targetPart);
-    setTimeout(() => {
-      deepDiveRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }, 60);
-  };
-
-  const handleJumpToPart = (partNumber: number) => {
-    const part = CURRICULUM_PARTS.find((p) => p.partNumber === partNumber);
-    if (!part) return;
-    handleOpenSection(part.sectionId, part.partNumber);
-  };
-
-  const activeSection = useMemo(
-    () => CURRICULUM_SECTIONS.find((s) => s.id === selectedSectionId) ?? null,
-    [selectedSectionId]
-  );
-
-  const activeSectionParts = useMemo(
-    () =>
-      selectedSectionId
-        ? CURRICULUM_PARTS.filter((p) => p.sectionId === selectedSectionId)
-        : [],
-    [selectedSectionId]
-  );
-
-  const activePart: CurriculumPart | null = useMemo(() => {
-    if (!selectedPartNum) return null;
-    return CURRICULUM_PARTS.find((p) => p.partNumber === selectedPartNum) ?? null;
-  }, [selectedPartNum]);
-
-  const searchResults = useMemo(() => {
-    if (!normalizedQuery) return [];
-    return CURRICULUM_PARTS.map((part) => {
-      const partHit =
-        part.title.toLowerCase().includes(normalizedQuery) ||
-        part.summary.toLowerCase().includes(normalizedQuery) ||
-        `part ${part.partNumber}`.includes(normalizedQuery);
-      const matchingTopics = part.topics.filter(
-        (t) =>
-          partHit ||
-          t.title.toLowerCase().includes(normalizedQuery) ||
-          t.code.toLowerCase().includes(normalizedQuery)
-      );
-      return { part, matchingTopics };
-    }).filter((entry) => entry.matchingTopics.length > 0);
-  }, [normalizedQuery]);
-
-  const totalSearchTopics = useMemo(
-    () => searchResults.reduce((acc, r) => acc + r.matchingTopics.length, 0),
-    [searchResults]
-  );
-
-  const activeUrl = normalizedQuery
-    ? `learn.entnt.com/curriculum/search?q=${encodeURIComponent(searchQuery.trim())}`
-    : activePart
-      ? `learn.entnt.com/curriculum/part-${activePart.partNumber}`
-      : activeTab === "index"
-        ? "learn.entnt.com/curriculum/index"
-        : activeTab === "visuals"
-          ? "learn.entnt.com/curriculum/knowledge-maps"
-          : activeTab === "paths"
-            ? "learn.entnt.com/curriculum/learning-paths"
-            : "learn.entnt.com/curriculum/capstone-practice";
-
-  const windowUI = (
-    <div
-      ref={macWindowRef}
-      onPointerDownCapture={() => !screenUnlocked && setScreenUnlocked(true)}
-      className={`flex flex-col ${
-        isDesktop
-          ? "h-full rounded-[12px] overflow-hidden bg-[#202124] ring-1 ring-white/25 border border-[#3C4043] shadow-[0_32px_80px_-18px_rgba(0,0,0,0.68)]"
-          : "rounded-[20px] border border-white/10 overflow-hidden bg-[#070B16]"
-      }`}
-    >
-      {/* Real Chrome Tab Strip on Desktop / Clean Mobile Header */}
-      {isDesktop ? (
-        <>
-          <div className="shrink-0 flex items-end gap-2 bg-[#202124] px-3 pt-2 select-none">
-            <div className="flex items-center gap-2 pb-2.5 pr-1.5 shrink-0" role="group" aria-label="Window controls">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedSectionId(null);
-                  setSelectedPartNum(null);
-                  setSearchQuery("");
-                  setActiveTab("index");
-                }}
-                title="Close deep view"
-                aria-label="Close deep view"
-                className="group h-3 w-3 rounded-full bg-[#FF5F56] flex items-center justify-center"
-              >
-                <span className="opacity-0 group-hover:opacity-100 text-[8px] font-bold text-[#4C0002] leading-none">×</span>
-              </button>
-              <span className="h-3 w-3 rounded-full bg-[#FFBD2E]" />
-              <span className="h-3 w-3 rounded-full bg-[#27C93F]" />
-            </div>
-
-            {/* 4 Chrome Curriculum Browser Tabs */}
-            <div className="flex flex-1 items-end gap-1 min-w-0">
-              {[
-                { id: "index", label: "Curriculum Index", dot: "#7C6CFF" },
-                { id: "visuals", label: "Knowledge Maps", dot: "#20C5D5" },
-                { id: "paths", label: "6 Learning Paths", dot: "#FFD84D" },
-                { id: "practice", label: "Exercises & Capstone", dot: "#6EE787" },
-              ].map((tab) => {
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(tab.id as CurriculumTab);
-                      if (tab.id === "index") {
-                        setSelectedSectionId(null);
-                        setSelectedPartNum(null);
-                      }
-                    }}
-                    className={`flex items-center justify-between gap-2 rounded-t-[10px] px-3 py-1.5 text-[11px] font-medium transition-colors min-w-0 ${
-                      active
-                        ? "bg-[#35363A] text-white border-t border-x border-white/10 max-w-[235px]"
-                        : "text-white/60 hover:bg-white/[0.06] hover:text-white/90 max-w-[200px]"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2 truncate">
-                      <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: tab.dot }} />
-                      <span className="truncate">{tab.label}</span>
-                    </span>
-                    <X className="h-3 w-3 opacity-50 shrink-0" />
-                  </button>
-                );
-              })}
-              <span className="mb-1.5 ml-1 text-white/50" aria-hidden="true">
-                <Plus className="h-3.5 w-3.5" />
-              </span>
-            </div>
-          </div>
-
-          {/* Chrome Address Omnibox & Filter Bar */}
-          <div className="shrink-0 flex items-center gap-2.5 bg-[#35363A] border-b border-black/35 px-3 py-1.5 text-white/80">
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                disabled={!selectedPartNum && !normalizedQuery}
-                onClick={() => {
-                  if (normalizedQuery) setSearchQuery("");
-                  else {
-                    setSelectedSectionId(null);
-                    setSelectedPartNum(null);
-                  }
-                }}
-                aria-label="Back to index"
-                className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-white/10 disabled:opacity-35"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </button>
-              <span className="flex h-6 w-6 items-center justify-center rounded-full opacity-40" aria-hidden="true">
-                <ChevronRight className="h-3.5 w-3.5" />
-              </span>
-              <span className="flex h-6 w-6 items-center justify-center rounded-full opacity-75" aria-hidden="true">
-                <RotateCw className="h-3 w-3" />
-              </span>
-            </div>
-
-            {/* Pill URL Bar */}
-            <div className="flex-1 flex items-center justify-between gap-3 rounded-full bg-[#202124] border border-white/10 px-3 py-1 text-[11px] min-w-0">
-              <div className="flex items-center gap-2 truncate">
-                <Lock className="h-3 w-3 text-[#6EE787] shrink-0" />
-                <span className="font-mono-tech text-white/90 truncate">{activeUrl}</span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span
-                  className={`rounded-full px-2 py-[1px] font-mono-tech text-[9.5px] border ${
-                    screenUnlocked
-                      ? "border-[#6EE787]/40 bg-[#6EE787]/10 text-[#6EE787]"
-                      : "border-white/15 bg-white/[0.05] text-white/55"
-                  }`}
-                >
-                  {screenUnlocked ? "● Inner Scroll Unlocked" : "Click screen to scroll inside"}
-                </span>
-                <Star className="h-3 w-3 text-white/45" />
-              </div>
-            </div>
-
-            {/* Search Filter Input */}
-            <div className="relative shrink-0">
-              <Search className="h-3.5 w-3.5 text-white/45 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter 291 topics (bunker, SFI)..."
-                aria-label="Search curriculum topics"
-                className="rounded-full border border-white/15 bg-[#202124] pl-8 pr-7 py-1 text-[11px] text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#B9B4FF]/60 w-56"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear topic filter"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/50 hover:text-white"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-
-            <MoreVertical className="h-3.5 w-3.5 text-white/60 shrink-0" aria-hidden="true" />
-          </div>
-        </>
-      ) : (
-        <div className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#0B0B14]/10 bg-[#F4F3EE] px-4 py-2.5 text-[#0B0B14]">
-          <div className="flex items-center gap-1.5 font-display font-bold text-[13px]">
-            <FolderOpen className="h-4 w-4 text-brand-blue" /> ENTNT Curriculum
-          </div>
-          <div className="flex flex-wrap items-center gap-1 rounded-full bg-[#0B0B14]/[0.06] p-1">
-            {[
-              { id: "index", label: "Curriculum Index" },
-              { id: "visuals", label: "Knowledge Maps" },
-              { id: "paths", label: "6 Learning Paths" },
-              { id: "practice", label: "Exercises & Capstone" },
-            ].map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(tab.id as CurriculumTab);
-                    if (tab.id === "index") {
-                      setSelectedSectionId(null);
-                      setSelectedPartNum(null);
-                    }
-                  }}
-                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
-                    active ? "bg-white text-[#0B0B14] shadow-sm" : "text-[#0B0B14]/65"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="relative ml-auto w-full sm:w-56">
-            <Search className="h-3.5 w-3.5 text-navy-900/45 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter topics (e.g., bunker, SFI)..."
-              aria-label="Search curriculum topics"
-              className="w-full rounded-full border border-navy-900/15 bg-white pl-9 pr-8 py-1.5 text-xs text-navy-900"
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Scrollable content (locked to normal page wheel until clicked inside on desktop) */}
-      <div
-        ref={scrollRef}
-        {...(isDesktop && screenUnlocked
-          ? {
-              "data-lenis-prevent": "",
-              "data-lenis-prevent-wheel": "",
-              "data-lenis-prevent-touch": "",
-            }
-          : {})}
-        className={
-          isDesktop
-            ? `min-h-0 flex-1 bg-[#070B16] text-white ${screenUnlocked ? "overflow-y-auto curr-scroll" : "overflow-y-hidden"}`
-            : "bg-[#070B16] text-white"
+      svg?.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      path.setAttribute("d", d);
+      bg?.setAttribute("d", d);
+      total = path.getTotalLength();
+      path.style.strokeDasharray = String(total);
+      // Where along the route each note sits (0..1)
+      notePts = noteWay.map((w) => {
+        let best = 0;
+        let bd = Infinity;
+        for (let L = 0; L <= total; L += 4) {
+          const q = path.getPointAtLength(L);
+          const dd = (q.x - w.x) ** 2 + (q.y - w.y) ** 2;
+          if (dd < bd) {
+            bd = dd;
+            best = L;
+          }
         }
-      >
-        <div className="px-4 pb-3 pt-3">
-        {/* SEARCH RESULTS OVERRIDE */}
-        {normalizedQuery ? (
-          <div className="mt-2 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#10152D] px-4 py-3">
-              <span className="font-mono-tech text-xs font-semibold text-white">
-                Found {totalSearchTopics} matching topics across {searchResults.length} parts for &ldquo;{searchQuery}&rdquo;
-              </span>
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="text-xs font-semibold text-[#FFD84D] hover:underline"
-              >
-                Clear search and return to Index
-              </button>
-            </div>
+        return { ...w, frac: best / total };
+      });
+      place(progress);
+    };
 
-            {searchResults.length === 0 ? (
-              <div className="rounded-[20px] border border-dashed border-white/15 bg-[#0D1226] p-10 text-center">
-                <p className="font-display font-bold text-lg text-white">
-                  No matching topics found.
-                </p>
-                <p className="mt-1 text-sm text-[#9CA3C8]">
-                  Try terms like &ldquo;bunker&rdquo;, &ldquo;PMS&rdquo;, &ldquo;SOLAS&rdquo;, &ldquo;charter&rdquo;, or &ldquo;IMO&rdquo;.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {searchResults.map(({ part, matchingTopics }) => {
-                  const style = SECTION_STYLE[part.sectionId];
-                  return (
-                    <div
-                      key={part.partNumber}
-                      className="rounded-[18px] border border-white/10 bg-[#10152D] p-4 space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className="rounded-lg px-2.5 py-1 font-mono-tech text-xs font-bold text-white"
-                          style={{ backgroundColor: style.accentHex }}
-                        >
-                          Part {part.partNumber}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSearchQuery("");
-                            handleJumpToPart(part.partNumber);
-                          }}
-                          className="text-xs font-semibold text-[#B9B4FF] hover:text-white hover:underline"
-                        >
-                          Open Full Part →
-                        </button>
-                      </div>
-                      <h3 className="font-display font-bold text-base text-white">
-                        {part.title}
-                      </h3>
-                      <div className="space-y-1.5">
-                        {matchingTopics.map((t) => (
-                          <div
-                            key={t.code}
-                            className={`rounded-xl bg-[#070B16] border border-white/10 px-3 py-2 text-xs flex items-start gap-2.5 ${
-                              t.isSubtopic ? "ml-4 text-white/75" : "font-medium text-white"
-                            }`}
-                          >
-                            <span
-                              className="font-mono-tech font-bold shrink-0"
-                              style={{ color: "#B9B4FF" }}
-                            >
-                              {t.code}
-                            </span>
-                            <span>{t.title}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        ) : (
-          <>
-            {/* TAB 1: INDEX (animated section cards) <-> DRILL-DOWN */}
-            {activeTab === "index" && (
-              <CurriculumIndexView
-                activeSection={activeSection}
-                activePart={activePart}
-                activeSectionParts={activeSectionParts}
-                selectedPartNum={selectedPartNum}
-                compactTopics={compactTopics}
-                setCompactTopics={setCompactTopics}
-                onOpenSection={handleOpenSection}
-                onJumpToPart={handleJumpToPart}
-                onBack={() => {
-                  setSelectedSectionId(null);
-                  setSelectedPartNum(null);
-                }}
-                deepDiveRef={deepDiveRef}
-              />
-            )}
+    const place = (p: number) => {
+      if (live) {
+        notePts.forEach((n) => {
+          if ((progress < n.frac && p >= n.frac) || (progress > n.frac && p <= n.frac)) splash(n);
+        });
+      }
+      progress = p;
+      const len = Math.max(0, Math.min(1, p)) * total;
+      const a = path.getPointAtLength(len);
+      const b = path.getPointAtLength(Math.min(total, len + 2));
+      const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+      gsap.set(ship, { x: a.x, y: a.y, rotation: ang });
+      path.style.strokeDashoffset = String(total * (1 - p));
+    };
 
-            {/* TAB 2: HOW SHIPPING CONNECTS + 4 KNOWLEDGE MAPS (animated studio) */}
-            {activeTab === "visuals" && <VisualsStudio onInspectTopics={() => handleJumpToPart(1)} />}
+    build();
+    const ro = new ResizeObserver(build);
+    ro.observe(track);
 
-            {/* TAB 3: 6 PERSONALISED LEARNING PATHS */}
-            {activeTab === "paths" && (
-              <div data-tabpanel className="mt-2 rounded-[18px] overflow-hidden border border-white/10">
-                <LearningPathsSection onJumpToPartInExplorer={handleJumpToPart} />
-              </div>
-            )}
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      ScrollTrigger.create({
+        trigger: track,
+        start: "top 65%",
+        end: "bottom 65%",
+        scrub: 0.6,
+        onUpdate: (self) => place(self.progress),
+      });
+      live = true;
 
-            {/* TAB 4: CHECKPOINTS, HANDS-ON EXERCISES, CASE STUDIES & CAPSTONE */}
-            {activeTab === "practice" && (
-              <div data-tabpanel className="mt-2 rounded-[18px] overflow-hidden border border-white/10 bg-[#F4F3EE] text-[#0B0B14]">
-                <PracticalLearningSection onJumpToPartInExplorer={handleJumpToPart} />
-              </div>
-            )}
-          </>
-        )}
-        </div>
-      </div>
-    </div>
-  );
+      // foam lines flicker behind the stern
+      gsap.to("[data-cv-wake]", { opacity: 0.3, duration: 0.6, ease: "sine.inOut", repeat: -1, yoyo: true, stagger: 0.3 });
+
+      gsap.from("[data-cv-head] > *", {
+        y: 22,
+        opacity: 0,
+        duration: 0.7,
+        ease: "power3.out",
+        stagger: 0.1,
+        clearProps: "transform,opacity",
+        scrollTrigger: { trigger: "[data-cv-head]", start: "top 82%", toggleActions: "play none none none" },
+      });
+
+      // Each note pins itself onto the board as the ship approaches
+      gsap.utils.toArray<HTMLElement>("[data-cv-note]").forEach((n) => {
+        gsap.from(n, {
+          y: 30,
+          opacity: 0,
+          duration: 0.6,
+          ease: "back.out(1.6)",
+          scrollTrigger: { trigger: n, start: "top 80%", toggleActions: "play none none none" },
+        });
+      });
+    });
+
+    return () => {
+      ro.disconnect();
+      mm.revert();
+    };
+  }, []);
 
   return (
     <section
       id="curriculum"
       ref={sectionRef}
-      className="relative bg-white text-navy-900 py-12 md:py-20 blueprint-grid-y overflow-hidden"
+      aria-labelledby="cv-title"
+      className="relative overflow-hidden bg-white py-20 text-[#0B0B14] md:py-24"
     >
-      <div className="mx-auto max-w-[1440px] px-5 md:px-10">
-        {/* Eyebrow */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-6 blueprint-dashed-b">
-          <div className="flex items-center gap-3">
-            <span className="font-mono-tech text-xs font-semibold text-brand-blue tracking-widest uppercase">[06] · What Will You Learn?</span>
+      <div className="mx-auto max-w-[1100px] px-5 md:px-10">
+        {/* Header */}
+        <div data-cv-head className="text-center">
+          <div className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#3B31DE]">
+            (04) · What you&apos;ll learn
           </div>
+          <h2
+            id="cv-title"
+            className="mx-auto mt-4 max-w-[760px] font-display text-[34px] font-extrabold leading-[1.06] tracking-tight sm:text-5xl"
+          >
+            One course, from zero to <span className="text-[#3B31DE]">ship management.</span>
+          </h2>
+          <p className="mt-4 text-base text-[#0B0B14]/60">5 sections · 26 parts · 291 topics</p>
         </div>
 
-        <div className="mt-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
-          <div>
-            <h2 data-gsap-words className="font-display font-extrabold text-3xl sm:text-5xl leading-[1.06] tracking-tight text-navy-900">
-              One course, from zero to <span className="text-brand-blue">ship management.</span>
-            </h2>
+        {/* Board: winding route + sticky notes */}
+        <div ref={trackRef} className="relative mt-14">
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <path
+              data-cv-bg
+              d=""
+              fill="none"
+              stroke="#0B0B14"
+              strokeOpacity="0.12"
+              strokeWidth="2"
+              strokeDasharray="2 8"
+              vectorEffect="non-scaling-stroke"
+            />
+            <path
+              ref={pathRef}
+              data-cv-route
+              d=""
+              fill="none"
+              stroke={externalShip ? "transparent" : "#3B31DE"}
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+
+          {/* The ship that sails the route as you scroll (top-down container ship with its wake) */}
+          <div
+            ref={shipRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 top-0 z-20 -ml-[34px] -mt-[13px] h-[26px] w-[68px]"
+            style={externalShip ? { visibility: "hidden" } : undefined}
+          >
+            <svg viewBox="0 0 68 26" className="h-full w-full overflow-visible">
+              {/* wake: two foam lines spreading behind the stern */}
+              <path data-cv-wake d="M10 9 L-14 1" stroke="#7CC8FF" strokeWidth="1.6" strokeLinecap="round" opacity="0.8" />
+              <path data-cv-wake d="M10 17 L-14 25" stroke="#7CC8FF" strokeWidth="1.6" strokeLinecap="round" opacity="0.8" />
+              <path d="M10 13 L-10 13" stroke="#BFE4FF" strokeWidth="3" strokeLinecap="round" opacity="0.7" />
+              {/* hull */}
+              <path
+                d="M10 5 H50 C58 5 64 9 67 13 C64 17 58 21 50 21 H10 C8 21 7 19.5 7 18 V8 C7 6.5 8 5 10 5 Z"
+                fill="#1E1880"
+                style={{ filter: "drop-shadow(0 4px 6px rgba(30,24,128,0.35))" }}
+              />
+              <path d="M11 7 H50 C56 7 61 10 63.5 13 C61 16 56 19 50 19 H11 Z" fill="#3B31DE" />
+              {/* containers: 5 bays × 2 rows */}
+              {[0, 1, 2, 3, 4].map((bay) =>
+                [0, 1].map((row) => (
+                  <rect
+                    key={`${bay}-${row}`}
+                    x={21 + bay * 6.2}
+                    y={8.2 + row * 4.9}
+                    width="5.4"
+                    height="4.3"
+                    rx="0.6"
+                    fill={["#FFD84D", "#B9B4FF", "#FFFFFF", "#FF8A80", "#7CF5B8"][(bay + row * 2) % 5]}
+                  />
+                ))
+              )}
+              {/* bridge + funnel at the stern */}
+              <rect x="10.5" y="7.5" width="8" height="11" rx="1.4" fill="#F4F3EE" />
+              <rect x="11.6" y="8.6" width="1.6" height="8.8" rx="0.5" fill="#0B0B14" opacity="0.55" />
+              <circle cx="16" cy="13" r="1.8" fill="#FFD84D" />
+              {/* bow mast light */}
+              <circle cx="58" cy="13" r="1.1" fill="#FFFFFF" />
+            </svg>
           </div>
+
+          {/* Splash layer */}
+          <div ref={splashRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30" />
+
+          <ol className="relative z-10 space-y-10 pl-16 md:space-y-0 md:pl-0">
+            {CURRICULUM_SECTIONS.map((sec, i) => {
+              const parts = CURRICULUM_PARTS.filter((p) => p.sectionId === sec.id);
+              const note = NOTES[i % NOTES.length];
+              const left = i % 2 === 0;
+              const first = sec.partNumbers[0];
+              const last = sec.partNumbers[sec.partNumbers.length - 1];
+              return (
+                <li key={sec.id} className={`md:flex md:min-h-[240px] md:items-center ${left ? "md:justify-start" : "md:justify-end"}`}>
+                  <article
+                    data-cv-note
+                    className="relative w-full rounded-[4px] p-5 shadow-[0_10px_24px_-12px_rgba(11,11,20,0.35)] md:w-[46%]"
+                    style={{ background: note.bg, transform: `rotate(${note.tilt}deg)` }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-2.5 left-1/2 h-5 w-16 -translate-x-1/2 rotate-[-2deg] bg-white/60"
+                    />
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0B0B14]/55">
+                        Section {String(sec.id).padStart(2, "0")}
+                      </span>
+                      <span className="font-mono-tech text-[10.5px] text-[#0B0B14]/50">
+                        {first === last ? `Part ${first}` : `Parts ${first}–${last}`}
+                      </span>
+                    </div>
+                    <h3 className="mt-2 font-display text-xl font-bold leading-tight">{sec.title}</h3>
+                    <p className="mt-1 text-sm leading-snug text-[#0B0B14]/65">{sec.subtitle}</p>
+                    <ul className={`mt-3 grid gap-x-4 gap-y-1 text-[13px] leading-snug ${parts.length > 6 ? "sm:grid-cols-2" : ""}`}>
+                      {parts.map((p) => (
+                        <li key={p.partNumber} className="flex gap-2">
+                          <span className="w-5 shrink-0 font-mono-tech text-[10.5px] leading-[18px] text-[#0B0B14]/40">
+                            {p.partNumber}
+                          </span>
+                          <span>{p.title}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                </li>
+              );
+            })}
+          </ol>
         </div>
-
-        {isDesktop ? (
-          <MacBookDevice virtualWidth={1180} aspect={1.57}>
-            <div className="relative h-full w-full overflow-hidden bg-[linear-gradient(135deg,#1E1880_0%,#3B31DE_50%,#7C6CFF_100%)]">
-              <div aria-hidden="true" className="absolute -top-24 -left-20 h-96 w-96 rounded-full bg-[#B9B4FF]/45 blur-[90px]" />
-              <div aria-hidden="true" className="absolute -bottom-28 right-0 h-[400px] w-[400px] rounded-full bg-[#FFD84D]/30 blur-[100px]" />
-              <div aria-hidden="true" className="absolute top-1/3 left-1/2 h-72 w-72 rounded-full bg-[#5CE1FF]/25 blur-[90px]" />
-
-              {/* Authentic macOS Menu Bar matching PlatformShowcase */}
-              <div className="relative z-20 flex h-[26px] items-center justify-between gap-4 whitespace-nowrap bg-black/30 px-3.5 text-[12px] text-white backdrop-blur-2xl select-none [text-shadow:0_1px_1px_rgba(0,0,0,0.25)]">
-                <div className="flex items-center gap-[18px]">
-                  <AppleGlyph className="h-[14px] w-[14px] -mt-px" />
-                  <span className="font-bold tracking-[-0.01em]">Chrome</span>
-                  {["File", "Edit", "View", "History", "Bookmarks", "Profiles", "Tab", "Window", "Help"].map((m) => (
-                    <span key={m} className="font-medium">
-                      {m}
-                    </span>
-                  ))}
-                </div>
-                <div className="flex items-center gap-[14px]">
-                  <span className="flex items-center gap-1 text-[11px] font-medium">
-                    86% <BatteryGlyph className="h-[11px] w-[24px]" />
-                  </span>
-                  <WifiGlyph className="h-[12px] w-[15px]" />
-                  <SpotlightGlyph className="h-[13px] w-[13px]" />
-                  <ControlCenterGlyph className="h-[14px] w-[14px]" />
-                  <span className="whitespace-nowrap font-medium tabular-nums">{clock}</span>
-                </div>
-              </div>
-
-              {/* Chrome App Window Inset */}
-              <div className="relative z-10 h-[calc(100%-26px)] px-4 pt-3 pb-[62px]">
-                {windowUI}
-              </div>
-
-              {/* Authentic Frosted macOS Dock at bottom of Curriculum MacBook Screen */}
-              <div className="absolute bottom-2 left-1/2 z-30 -translate-x-1/2">
-                <div className="relative flex items-end gap-2 rounded-[20px] border border-white/30 bg-white/20 px-2.5 pb-1 pt-1.5 backdrop-blur-2xl shadow-[0_20px_50px_-10px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.35)]">
-                  {[
-                    { k: "Finder", el: <FinderIcon />, run: true },
-                    { k: "Safari", el: <SafariIcon /> },
-                    { k: "Google Chrome", el: <ChromeIcon />, run: true },
-                    { k: "Mail", el: <MailIcon /> },
-                    { k: "Calendar", el: <CalendarIcon day={today.day} dow={today.dow} /> },
-                    { k: "Notes", el: <NotesIcon />, run: true },
-                    { k: "Messages", el: <MessagesIcon /> },
-                    { k: "Music", el: <MusicIcon /> },
-                    { k: "System Settings", el: <SettingsIcon /> },
-                  ].map((d) => (
-                    <span key={d.k} className="group relative flex flex-col items-center">
-                      <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/20 bg-[#2B2B30]/90 px-2 py-0.5 text-[11px] text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover:opacity-100">
-                        {d.k}
-                      </span>
-                      <span className="block h-9 w-9 origin-bottom transition-transform duration-200 group-hover:scale-115 group-hover:-translate-y-1">
-                        {d.el}
-                      </span>
-                      <span className={`mt-[2px] h-[3px] w-[3px] rounded-full ${d.run ? "bg-white/90" : "bg-transparent"}`} />
-                    </span>
-                  ))}
-                  <span className="group relative flex flex-col items-center">
-                    <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/20 bg-[#2B2B30]/90 px-2 py-0.5 text-[11px] text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover:opacity-100">
-                      ENTNT Curriculum
-                    </span>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-gradient-to-br from-[#3B31DE] to-[#14104F] shadow-[0_4px_6px_rgba(0,0,0,0.35)] ring-1 ring-white/25 transition-transform duration-200 group-hover:scale-115 group-hover:-translate-y-1">
-                      <img src="/entntlogo.svg" alt="" className="h-5 w-5 brightness-0 invert" />
-                    </span>
-                    <span className="mt-[2px] h-[3px] w-[3px] rounded-full bg-white/90" />
-                  </span>
-                  <span className="mx-0.5 mb-1.5 h-8 w-px self-end bg-white/35" />
-                  <span className="group relative flex flex-col items-center">
-                    <span className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/20 bg-[#2B2B30]/90 px-2 py-0.5 text-[11px] text-white opacity-0 shadow-lg backdrop-blur transition-opacity group-hover:opacity-100">
-                      Trash
-                    </span>
-                    <span className="block h-9 w-9 origin-bottom transition-transform duration-200 group-hover:scale-115 group-hover:-translate-y-1">
-                      <TrashIcon />
-                    </span>
-                    <span className="mt-[2px] h-[3px] w-[3px]" />
-                  </span>
-                </div>
-              </div>
-            </div>
-          </MacBookDevice>
-        ) : (
-          windowUI
-        )}
       </div>
     </section>
   );

@@ -1,698 +1,279 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SIX_MONTH_JOURNEY, JourneyMonth } from "../data/programmeData";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  CheckCircle2,
-  Award,
-  Banknote,
-  Settings,
-  Wrench,
-  Briefcase,
-  GraduationCap,
-  ClipboardCheck,
-  ShieldAlert,
-  Coins,
-} from "lucide-react";
+import { SIX_MONTH_JOURNEY, MonthPhaseType } from "../data/programmeData";
+import { Check, Clock, ShieldCheck } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const MONTH_ICON = {
-  1: Settings,
-  2: ClipboardCheck,
-  3: Banknote,
-  4: Wrench,
-  5: Briefcase,
-  6: GraduationCap,
-} as const;
+/* One colour per phase, so the six months read as three chapters at a glance. */
+const PHASE: Record<MonthPhaseType, { dot: string; pill: string; label: string }> = {
+  learning: { dot: "#3B31DE", pill: "bg-[#3B31DE]/10 text-[#3B31DE]", label: "Learn" },
+  evaluation: { dot: "#7C3AED", pill: "bg-[#7C3AED]/10 text-[#7C3AED]", label: "Learn + evaluation" },
+  paid: { dot: "#E0A800", pill: "bg-[#FFD84D]/40 text-[#6B5200]", label: "Paid work" },
+  graduation: { dot: "#0B0B14", pill: "bg-[#0B0B14]/10 text-[#0B0B14]", label: "Finish" },
+};
 
-const YELLOW = "#FFD84D";
-// Training, Eval gate, Paid (3 warm golds), Cert/PPO
-const MONTH_COLORS = ["#3B31DE", "#7C3AED", "#FFD84D", "#FFC21A", "#FFB000", "#B9B4FF"];
-const DARK_TEXT_ON = [false, false, true, true, true, true];
+/* Stipend tickets pinned to the timeline (from the programme's pay terms). */
+type PayTicket = { amount: string; sub: string; bg: string; tilt: number };
+const PAY_BY_MONTH: Record<number, PayTicket> = {
+  1: { amount: "Free", sub: "Months 1–2 · training & evaluation", bg: "#CFF3DF", tilt: 3 },
+  3: { amount: "$300/mo", sub: "Months 3–6 stipend", bg: "#FFF3B0", tilt: -3 },
+  6: { amount: "$1,200/mo", sub: "PPO · top performers", bg: "#E6E0FF", tilt: 2.5 },
+};
+const GATE_TICKET: PayTicket = { amount: "$600", sub: "one-time · Month 2 evaluation", bg: "#FFDCC8", tilt: -2.5 };
 
-// What each month pays (monthly view) for the earnings strip
-const EARN = [
-  { v: 0, t: "Unpaid" },
-  { v: 0, t: "Unpaid" },
-  { v: 900, t: "$600 + $300" },
-  { v: 300, t: "$300/mo" },
-  { v: 300, t: "$300/mo" },
-  { v: 1200, t: "PPO $1,200/mo" },
-];
+// Torn bottom edge: a zig-zag clip path
+const TORN = `polygon(0 0, 100% 0, 100% 88%, ${Array.from({ length: 21 }, (_, i) => `${100 - i * 5}% ${i % 2 ? 100 : 88}%`).join(", ")})`;
 
-// A symmetric 6-spoke wooden helm: all six handles map 1-to-1 to Months 1-6 (60° spacing).
-// Handles sit counter-clockwise from the pointer so the wheel turns clockwise (left -> right across the top).
-const WHEEL_STEP = 60;
-const HANDLES = Array.from({ length: 6 }).map((_, i) => ({ i, a: (-i * WHEEL_STEP * Math.PI) / 180 }));
-const pol = (r: number, a: number) => ({ x: 300 + r * Math.cos(a), y: 300 + r * Math.sin(a) });
+const Ticket: React.FC<{ t: PayTicket }> = ({ t }) => (
+  <div data-sm-ticket className="relative w-[168px] shrink-0" style={{ transform: `rotate(${t.tilt}deg)` }}>
+    {/* tape */}
+    <span aria-hidden="true" className="absolute -top-2 left-1/2 z-10 h-4 w-12 -translate-x-1/2 rotate-[-4deg] bg-white/70 shadow-sm" />
+    <div
+      className="relative px-4 pb-6 pt-4 shadow-[0_10px_18px_-10px_rgba(11,11,20,0.45)]"
+      style={{ background: t.bg, clipPath: TORN }}
+    >
+      {/* folded corner */}
+      <span
+        aria-hidden="true"
+        className="absolute right-0 top-0 h-6 w-6"
+        style={{ background: "linear-gradient(225deg, #F4F3EE 50%, rgba(11,11,20,0.18) 50%)" }}
+      />
+      <div className="font-display text-2xl font-extrabold leading-none tracking-tight">{t.amount}</div>
+      <div className="mt-1.5 text-[11px] font-medium leading-snug text-[#0B0B14]/65">{t.sub}</div>
+    </div>
+  </div>
+);
 
-export const SixMonthJourney: React.FC = () => {
+/* externalShip: the page-wide voyage ship sails down this rail, so the rail's own fill is hidden */
+export const SixMonthJourney: React.FC<{ externalShip?: boolean }> = ({ externalShip = false }) => {
   const rootRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const burstRef = useRef<HTMLDivElement>(null);
-  const rotRef = useRef({ a: 0 });
-  const prevIdx = useRef(0);
-
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [touched, setTouched] = useState(false);
-  const activeMonth: JourneyMonth = SIX_MONTH_JOURNEY[activeIndex];
-  const ActiveIcon = MONTH_ICON[activeMonth.month as keyof typeof MONTH_ICON] || Award;
-  const activeHex = MONTH_COLORS[activeIndex];
-  const darkTxt = DARK_TEXT_ON[activeIndex];
-
-  const applyRot = useCallback(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const a = rotRef.current.a;
-    const wheel = root.querySelector<SVGGElement>("[data-wheel]");
-    if (wheel) gsap.set(wheel, { rotation: a, svgOrigin: "300 300" });
-    root.querySelectorAll<SVGTextElement>("[data-lbl]").forEach((el) => {
-      const i = Number(el.dataset.lbl);
-      const p = pol(262, (-i * WHEEL_STEP * Math.PI) / 180);
-      gsap.set(el, { rotation: -a, svgOrigin: `${p.x} ${p.y}` });
-      const k = Math.max(0, 1 - Math.abs(a - i * WHEEL_STEP) / WHEEL_STEP);
-      el.style.opacity = String(0.45 + 0.55 * k);
-      el.style.fill = k > 0.6 ? YELLOW : "#B9B4FF";
-    });
-    root.querySelectorAll<SVGGElement>("[data-handle]").forEach((el) => {
-      const i = Number(el.dataset.handle);
-      const k = Math.max(0, 1 - Math.abs(a - i * WHEEL_STEP) / WHEEL_STEP);
-      const knob = el.querySelector<SVGElement>("[data-knob]");
-      if (knob) {
-        knob.style.stroke = k > 0.7 ? "#FFD84D" : "rgba(46,23,10,0.75)";
-        knob.style.strokeWidth = k > 0.7 ? "2.4" : "1.1";
-      }
-    });
-  }, []);
-
-  // Continuous helm position (0..5). Everything that turns the wheel goes through here.
-  const posRef = useRef({ p: 0 });
-  const syncPos = useCallback(() => {
-    const p = posRef.current.p;
-    rotRef.current.a = p * WHEEL_STEP;
-    applyRot();
-    const idx = Math.max(0, Math.min(5, Math.round(p)));
-    setActiveIndex((c) => (c === idx ? c : idx));
-    const bar = rootRef.current?.querySelector<HTMLElement>("[data-sm-bar]");
-    if (bar) bar.style.transform = `scaleX(${p / 5})`;
-  }, [applyRot]);
-
-  const driveTo = useCallback(
-    (p: number, dur = 0.6, ease = "power3.out") => {
-      const t = Math.max(0, Math.min(5, p));
-      gsap.to(posRef.current, { p: t, duration: dur, ease, overwrite: true, onUpdate: syncPos });
-    },
-    [syncPos]
-  );
-
-  const goTo = useCallback(
-    (i: number) => {
-      setTouched(true);
-      driveTo(Math.round(i), 0.75, "back.out(1.2)");
-    },
-    [driveTo]
-  );
-
-  // Coin burst (when Month 3 "Paid Starts" lands)
-  const burst = useCallback(() => {
-    const host = burstRef.current;
-    if (!host) return;
-    for (let i = 0; i < 18; i++) {
-      const c = document.createElement("span");
-      c.className = "absolute left-1/2 top-1/2 block rounded-full border border-[#B8860B]";
-      const s = 10 + Math.random() * 8;
-      c.style.cssText += `width:${s}px;height:${s}px;background:radial-gradient(circle at 30% 30%,#FFF1A8,#FFD84D 60%,#C99A06);box-shadow:0 0 10px rgba(255,216,77,.8)`;
-      host.appendChild(c);
-      const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
-      const dist = 90 + Math.random() * 150;
-      gsap.fromTo(
-        c,
-        { x: 0, y: 0, scale: 0.4, opacity: 1 },
-        {
-          x: Math.cos(ang) * dist,
-          y: Math.sin(ang) * dist + 120,
-          rotation: Math.random() * 540,
-          scale: 1,
-          opacity: 0,
-          duration: 1.3 + Math.random() * 0.5,
-          ease: "power2.out",
-          onComplete: () => c.remove(),
-        }
-      );
-    }
-  }, []);
-
-  // Panel content swap animation + non-pinned wheel tween + coin burst
-  useEffect(() => {
-    const panel = panelRef.current;
-    if (panel) {
-      gsap.fromTo(
-        panel.querySelectorAll("[data-pi]"),
-        { y: 22, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.55, stagger: 0.06, ease: "power3.out", overwrite: true }
-      );
-      gsap.fromTo(
-        panel.querySelector("[data-bignum]"),
-        { x: 70, opacity: 0 },
-        { x: 0, opacity: 1, duration: 0.7, ease: "expo.out", overwrite: true }
-      );
-    }
-    if (activeIndex === 2 && prevIdx.current !== 2 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) burst();
-    prevIdx.current = activeIndex;
-  }, [activeIndex, burst]);
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    applyRot();
     const mm = gsap.matchMedia();
 
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const ctx = gsap.context(() => {
-        // Heading highlight sweep
-        gsap.fromTo(
-          "[data-yl]",
-          { backgroundSize: "0% 100%" },
-          { backgroundSize: "100% 100%", duration: 1.1, ease: "power3.inOut", delay: 0.5, scrollTrigger: { trigger: "[data-yl]", start: "top 88%", once: true } }
-        );
+      gsap.from("[data-sm-head] > *", {
+        y: 22,
+        opacity: 0,
+        duration: 0.7,
+        ease: "power3.out",
+        stagger: 0.1,
+        clearProps: "transform,opacity",
+        scrollTrigger: { trigger: "[data-sm-head]", start: "top 82%", toggleActions: "play none none none" },
+      });
 
-        gsap.to("[data-hint-l]", { x: -4, duration: 0.7, repeat: -1, yoyo: true, ease: "sine.inOut" });
-        gsap.to("[data-hint-r]", { x: 4, duration: 0.7, repeat: -1, yoyo: true, ease: "sine.inOut" });
+      // The rail fills as you read down the six months
+      gsap.fromTo(
+        "[data-sm-fill]",
+        { scaleY: 0 },
+        {
+          scaleY: 1,
+          ease: "none",
+          scrollTrigger: { trigger: "[data-sm-list]", start: "top 60%", end: "bottom 60%", scrub: true },
+        }
+      );
 
-      }, root);
-      return () => ctx.revert();
+      // Each month fades in and its dot fills when it reaches the reading line
+      gsap.utils.toArray<HTMLElement>("[data-sm-row]").forEach((row, i) => {
+        // Cards slide in from alternating sides: left, right, left…
+        gsap.from(row.querySelector("[data-sm-card]"), {
+          x: i % 2 ? 70 : -70,
+          opacity: 0,
+          duration: 0.7,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: { trigger: row, start: "top 82%", toggleActions: "play none none none" },
+        });
+        const ticket = row.querySelector("[data-sm-ticket]");
+        if (ticket) {
+          gsap.from(ticket, {
+            y: -40,
+            opacity: 0,
+            duration: 0.6,
+            delay: 0.35,
+            ease: "back.out(1.8)",
+            scrollTrigger: { trigger: row, start: "top 82%", toggleActions: "play none none none" },
+          });
+        }
+        const dot = row.querySelector<HTMLElement>("[data-sm-dot]");
+        if (dot) {
+          gsap.fromTo(
+            dot,
+            { backgroundColor: "#F4F3EE", scale: 1 },
+            {
+              backgroundColor: dot.dataset.color,
+              scale: 1.15,
+              duration: 0.3,
+              ease: "power2.out",
+              scrollTrigger: { trigger: row, start: "top 60%", toggleActions: "play none none reverse" },
+            }
+          );
+        }
+      });
+
+      gsap.from("[data-sm-gate]", {
+        x: 70,
+        opacity: 0,
+        duration: 0.6,
+        ease: "back.out(1.6)",
+        clearProps: "transform,opacity",
+        scrollTrigger: { trigger: "[data-sm-gate]", start: "top 82%", toggleActions: "play none none none" },
+      });
     });
 
     return () => mm.revert();
-  }, [applyRot]);
-
-  // The helm turns itself, left -> right (clockwise), until someone takes the wheel
-  const hoverRef = useRef(false);
-  useEffect(() => {
-    if (touched || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const iv = setInterval(() => {
-      if (hoverRef.current) return;
-      const cur = Math.round(posRef.current.p);
-      if (cur >= 5) driveTo(0, 1.4, "power2.inOut");
-      else driveTo(cur + 1, 1, "power2.inOut");
-    }, 4200);
-    return () => clearInterval(iv);
-  }, [touched, driveTo]);
-
-  // Turn the helm with horizontal scroll (trackpad / shift+wheel), drag / swipe, or arrow keys.
-  // Plain vertical scrolling is left alone, so the page always scrolls normally.
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const area = stage.querySelector<HTMLElement>("[data-wheel-area]");
-    let target: number | null = null;
-    let snapTimer: ReturnType<typeof setTimeout> | undefined;
-    const touch = () => setTouched(true);
-    const enter = () => (hoverRef.current = true);
-    const leave = () => (hoverRef.current = false);
-    stage.addEventListener("pointerenter", enter);
-    stage.addEventListener("pointerleave", leave);
-
-    const onWheel = (e: WheelEvent) => {
-      const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
-      if (!horizontal || e.ctrlKey) return;
-      e.preventDefault();
-      touch();
-      const d = Math.abs(e.deltaX) > 0 ? e.deltaX : e.deltaY;
-      target = Math.max(0, Math.min(5, (target ?? posRef.current.p) + d / 210));
-      driveTo(target, 0.3, "power2.out");
-      clearTimeout(snapTimer);
-      snapTimer = setTimeout(() => {
-        const r = Math.round(target ?? posRef.current.p);
-        target = null;
-        driveTo(r, 0.55, "back.out(1.4)");
-      }, 130);
-    };
-    stage.addEventListener("wheel", onWheel, { passive: false });
-
-    // pointer drag on the wheel
-    let dragging = false;
-    let startX = 0;
-    let startP = 0;
-    const down = (e: PointerEvent) => {
-      dragging = true;
-      startX = e.clientX;
-      startP = posRef.current.p;
-      gsap.killTweensOf(posRef.current);
-      area?.setPointerCapture(e.pointerId);
-      area?.classList.add("cursor-grabbing");
-      touch();
-    };
-    const move = (e: PointerEvent) => {
-      if (!dragging) return;
-      posRef.current.p = Math.max(-0.25, Math.min(5.25, startP + (e.clientX - startX) / 150));
-      syncPos();
-    };
-    const up = () => {
-      if (!dragging) return;
-      dragging = false;
-      area?.classList.remove("cursor-grabbing");
-      driveTo(Math.round(posRef.current.p), 0.6, "back.out(1.5)");
-    };
-    area?.addEventListener("pointerdown", down);
-    area?.addEventListener("pointermove", move);
-    area?.addEventListener("pointerup", up);
-    area?.addEventListener("pointercancel", up);
-
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") {
-        e.preventDefault();
-        touch();
-        driveTo(Math.round(posRef.current.p) + 1, 0.75, "back.out(1.2)");
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        touch();
-        driveTo(Math.round(posRef.current.p) - 1, 0.75, "back.out(1.2)");
-      }
-    };
-    stage.addEventListener("keydown", key);
-
-    return () => {
-      clearTimeout(snapTimer);
-      stage.removeEventListener("pointerenter", enter);
-      stage.removeEventListener("pointerleave", leave);
-      stage.removeEventListener("wheel", onWheel);
-      stage.removeEventListener("keydown", key);
-      area?.removeEventListener("pointerdown", down);
-      area?.removeEventListener("pointermove", move);
-      area?.removeEventListener("pointerup", up);
-      area?.removeEventListener("pointercancel", up);
-    };
-  }, [driveTo, syncPos]);
+  }, []);
 
   return (
     <section
       id="six-month-journey"
       ref={rootRef}
-      className="relative bg-[#F4F3EE] text-[#0B0B14] py-12 md:py-16 overflow-hidden blueprint-grid-y"
+      aria-labelledby="sm-title"
+      className="relative overflow-x-clip bg-[#F4F3EE] py-20 text-[#0B0B14] md:py-28"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 -left-32 h-[420px] w-[420px] rounded-full bg-[#FFD84D]/40 blur-[110px]"
-      />
-
-      <div className="relative mx-auto max-w-[1440px] px-5 md:px-10">
-        {/* Eyebrow */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 blueprint-dashed-b">
-          <div className="flex items-center gap-3">
-            <span className="font-mono-tech text-xs font-semibold text-[#3B31DE] tracking-widest uppercase">(03)</span>
-            <span data-rule className="h-px w-8 bg-[#3B31DE]" />
-            <span className="font-mono-tech text-xs uppercase tracking-widest text-[#0B0B14]/65">Six-Month Transformation</span>
-          </div>
-
-        </div>
-
+      <div className="mx-auto max-w-[1200px] px-5 md:px-10">
         {/* Header */}
-        <div className="mt-7 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-4">
-            <h2
-              data-gsap-words
-              className="font-display font-extrabold text-3xl sm:text-4xl xl:text-[46px] leading-[1.08] tracking-tight text-[#0B0B14]"
-            >
-              Six months from{" "}
-              <span className="inline-block rounded-xl bg-[#3B31DE] px-2.5 py-0.5 text-white">beginner</span> to{" "}
-              <span
-                data-yl
-                className="inline-block rounded-xl px-2.5 py-0.5 text-[#0B0B14]"
-                style={{ backgroundImage: `linear-gradient(${YELLOW}, ${YELLOW})`, backgroundRepeat: "no-repeat", backgroundSize: "100% 100%" }}
-              >
-                paid shipping talent.
-              </span>
-            </h2>
-            <p data-scrub-words className="text-sm sm:text-base text-[#0B0B14] max-w-xl leading-relaxed">
-              Everyone starts equal in Month 1. Prove your skills in Months 1–2—top performers unlock paid fleet work from Month 3, while all learners can continue to completion.
-            </p>
+        <div data-sm-head>
+          <div className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#3B31DE]">
+            (02) · Your 6 months
           </div>
+          <h2
+            id="sm-title"
+            className="mt-4 font-display text-[34px] font-extrabold leading-[1.06] tracking-tight sm:text-5xl"
+          >
+            Six months from beginner to <span className="text-[#3B31DE]">paid shipping talent.</span>
+          </h2>
+          <p className="mt-5 max-w-[640px] text-base leading-relaxed text-[#0B0B14]/65 sm:text-lg">
+            Everyone starts equal in Month 1. Prove your skills in Months 1–2—top performers unlock paid fleet work
+            from Month 3, while all learners can continue to completion.
+          </p>
 
+          {/* The whole flow in one line */}
+          <ol className="mt-8 flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <li className="rounded-full bg-[#3B31DE]/10 px-3.5 py-1.5 text-[#3B31DE]">Months 1–2 · Learn</li>
+            <li aria-hidden="true" className="text-[#0B0B14]/30">→</li>
+            <li className="rounded-full bg-[#7C3AED]/10 px-3.5 py-1.5 text-[#7C3AED]">End of Month 2 · Selection</li>
+            <li aria-hidden="true" className="text-[#0B0B14]/30">→</li>
+            <li className="rounded-full bg-[#FFD84D]/40 px-3.5 py-1.5 text-[#6B5200]">Months 3–6 · Paid work</li>
+            <li aria-hidden="true" className="text-[#0B0B14]/30">→</li>
+            <li className="rounded-full bg-[#0B0B14]/10 px-3.5 py-1.5">Month 6 · Certificate</li>
+          </ol>
         </div>
 
+        {/* Month-by-month timeline */}
+        <ol data-sm-list className="relative mt-14">
+          <span
+            aria-hidden="true"
+            className="absolute bottom-6 left-[19px] top-6 w-[2px] rounded-full bg-[#0B0B14]/10 lg:left-1/2 lg:-ml-px"
+          />
+          <span
+            data-sm-fill
+            aria-hidden="true"
+            style={externalShip ? { visibility: "hidden" } : undefined}
+            className="absolute bottom-6 left-[19px] top-6 w-[2px] origin-top rounded-full bg-gradient-to-b from-[#3B31DE] via-[#7C3AED] to-[#E0A800] lg:left-1/2 lg:-ml-px"
+          />
 
-        {/* Helm stage */}
-        <div data-stage ref={stageRef} tabIndex={0} aria-label="Six-month helm. Use left and right arrow keys, drag, or scroll sideways to change month." className="sm-stage relative mt-8 outline-none">
-          <div className="relative overflow-hidden rounded-[30px] bg-[#0B0B14] text-white border border-[#2A2A40] shadow-2xl p-4 sm:p-6 lg:p-7 flex flex-col lg:h-[590px]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_70%_at_20%_40%,rgba(255,216,77,0.14),transparent_70%),radial-gradient(60%_80%_at_90%_0%,rgba(59,49,222,0.4),transparent_70%)]"
-            />
-            <div ref={burstRef} aria-hidden="true" className="pointer-events-none absolute left-[22%] top-[42%] h-0 w-0 z-30" />
-
-            {/* Top bar: progress */}
-            <div className="relative flex flex-wrap items-center gap-2 mb-3">
-              <div className="relative ml-auto h-px w-28 sm:w-40 bg-white/10 overflow-hidden">
-                <div data-sm-bar className="absolute inset-0 origin-left bg-[#FFD84D]" style={{ transform: "scaleX(0)" }} />
-              </div>
-              <span className="font-mono-tech text-[11px] text-white/60">
-                <span className="text-white font-bold">0{activeMonth.month}</span> / 06
-              </span>
-            </div>
-
-            <div className="relative flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center min-h-0">
-              {/* Helm wheel */}
-              <div className="lg:col-span-5 relative flex justify-center">
-                <div data-wheel-area className="relative w-full max-w-[490px] cursor-grab select-none" style={{ touchAction: "pan-y" }}>
-                  <div aria-hidden="true" className="pointer-events-none absolute inset-[12%] rounded-full bg-[#FFD84D]/10 blur-3xl" />
-                  <svg viewBox="12 14 636 572" className="relative w-full h-auto overflow-visible drop-shadow-[0_18px_26px_rgba(0,0,0,0.55)]" aria-label="Ship's helm month selector">
-                    <defs>
-                      {/* Rich Mahogany / Teak Wood Gradients matching authentic ship helm craftsmanship */}
-                      <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#DC8E54" />
-                        <stop offset="32%" stopColor="#B6622D" />
-                        <stop offset="68%" stopColor="#7C3916" />
-                        <stop offset="100%" stopColor="#3E1908" />
-                      </linearGradient>
-                      <linearGradient id="woodLight" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#EEAE78" />
-                        <stop offset="28%" stopColor="#BC6832" />
-                        <stop offset="68%" stopColor="#7D3B17" />
-                        <stop offset="100%" stopColor="#381607" />
-                      </linearGradient>
-                      <linearGradient id="handleTurn" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#F2B986" />
-                        <stop offset="22%" stopColor="#C8723B" />
-                        <stop offset="58%" stopColor="#89411C" />
-                        <stop offset="86%" stopColor="#4F210C" />
-                        <stop offset="100%" stopColor="#2A0F05" />
-                      </linearGradient>
-                      <linearGradient id="carvedPlaque" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#4A2B1D" />
-                        <stop offset="50%" stopColor="#23120B" />
-                        <stop offset="100%" stopColor="#3B2114" />
-                      </linearGradient>
-                      <radialGradient id="woodHub" cx="38%" cy="32%" r="78%">
-                        <stop offset="0%" stopColor="#D4844C" />
-                        <stop offset="52%" stopColor="#86411D" />
-                        <stop offset="85%" stopColor="#4D210C" />
-                        <stop offset="100%" stopColor="#2B1005" />
-                      </radialGradient>
-                      <radialGradient id="ironRivet" cx="34%" cy="30%" r="72%">
-                        <stop offset="0%" stopColor="#8D8B98" />
-                        <stop offset="55%" stopColor="#2B2933" />
-                        <stop offset="100%" stopColor="#0D0C12" />
-                      </radialGradient>
-                      <radialGradient id="brassStud" cx="35%" cy="30%" r="75%">
-                        <stop offset="0%" stopColor="#FFF1A8" />
-                        <stop offset="60%" stopColor="#D99B26" />
-                        <stop offset="100%" stopColor="#785008" />
-                      </radialGradient>
-                    </defs>
-
-                    {/* Fixed pointer cleanly outside active M0x label */}
-                    <polygon points="598,300 628,285 628,315" fill="#FFD84D" />
-
-                    <g data-wheel>
-                      {/* Scaled 6-handle mahogany wooden helm so spoke tips stay cleanly inside M01-M06 orbit */}
-                      <g transform="translate(300 300) scale(0.74) translate(-300 -300)">
-                        {/* shadow disc visible through the open wheel */}
-                        <circle cx="300" cy="300" r="176" fill="rgba(8,6,12,0.48)" />
-
-                        {/* Outer & Inner Mahogany Stepped Rim (Felloe) */}
-                        <circle cx="300" cy="300" r="196" fill="none" stroke="url(#wood)" strokeWidth="25" />
-                        <circle cx="300" cy="300" r="208.5" fill="none" stroke="#F0B57E" strokeOpacity="0.45" strokeWidth="1.6" />
-                        <circle cx="300" cy="300" r="184" fill="none" stroke="#240D04" strokeOpacity="0.9" strokeWidth="2.4" />
-                        <circle cx="300" cy="300" r="171" fill="none" stroke="url(#woodLight)" strokeWidth="14" />
-                        <circle cx="300" cy="300" r="163.5" fill="none" stroke="#240D04" strokeOpacity="0.85" strokeWidth="1.8" />
-                        {/* Concentric Mahogany Wood Grain Streaks on Rim */}
-                        {[188, 193, 199, 203, 170, 174].map((r, gi) => (
-                          <circle
-                            key={r}
-                            cx="300"
-                            cy="300"
-                            r={r}
-                            fill="none"
-                            stroke={gi % 2 ? "#3E1706" : "#E8A26A"}
-                            strokeOpacity={gi % 2 ? 0.35 : 0.22}
-                            strokeWidth="0.9"
-                            strokeDasharray={gi % 2 ? "44 12 16 20" : "28 18 10 14"}
-                          />
-                        ))}
-
-                        {/* Six Carved Filigree Escutcheon Plaques cleanly midway between the 6 spokes */}
-                        {Array.from({ length: 6 }).map((_, k) => {
-                          const mid = -(k * WHEEL_STEP + WHEEL_STEP / 2);
-                          return (
-                            <g key={`dec${k}`} transform={`rotate(${mid} 300 300)`}>
-                              <rect
-                                x="488"
-                                y="280"
-                                width="17"
-                                height="40"
-                                rx="8"
-                                fill="url(#carvedPlaque)"
-                                stroke="#9B633B"
-                                strokeOpacity="0.85"
-                                strokeWidth="1.2"
-                              />
-                              <path
-                                d="M496.5 285 V315 M492 290 C499 293, 494 297, 501 300 C494 303, 499 307, 492 310"
-                                stroke="#C98A58"
-                                strokeOpacity="0.72"
-                                strokeWidth="1.1"
-                                fill="none"
-                              />
-                            </g>
-                          );
-                        })}
-
-                        {/* Six Symmetric Lathe-Turned Mahogany Spokes & Vasiform Handles (60° spacing) */}
-                        {HANDLES.map(({ i }) => (
-                          <g
-                            key={i}
-                            data-handle={i}
-                            transform={`rotate(${-i * WHEEL_STEP} 300 300)`}
-                            style={{ cursor: "pointer" }}
-                            onClick={() => goTo(i)}
-                          >
-                            {/* Inner spoke rod + warm wood grain highlights */}
-                            <rect x="358" y="294.5" width="116" height="11" fill="url(#handleTurn)" />
-                            <line x1="364" y1="297.5" x2="468" y2="297.5" stroke="#53220B" strokeOpacity="0.4" strokeWidth="0.8" />
-                            {/* Turned wooden baluster swell along inner spoke (matches reference helm silhouette) */}
-                            <path
-                              d="M366 293 C376 293, 380 288, 392 287.5 C406 287, 424 290.5, 442 292.5 C452 293.5, 458 290, 464 290 L464 310 C458 310, 452 306.5, 442 307.5 C424 309.5, 406 313, 392 312.5 C380 312, 376 307, 366 307 Z"
-                              fill="url(#handleTurn)"
-                              stroke="#2A1005"
-                              strokeOpacity="0.7"
-                              strokeWidth="0.9"
-                            />
-                            {/* Specular sheen along upper cylinder */}
-                            <path
-                              d="M374 293.5 C392 289.5, 418 291.5, 448 294"
-                              fill="none"
-                              stroke="#F7C799"
-                              strokeOpacity="0.45"
-                              strokeWidth="1.4"
-                              strokeLinecap="round"
-                            />
-                            {/* Turned ring groove at hub side & rim side */}
-                            <rect x="364" y="290" width="7" height="20" rx="2" fill="url(#wood)" stroke="#240D04" strokeWidth="0.9" />
-                            <rect x="458" y="287" width="16" height="26" rx="2.5" fill="url(#woodLight)" stroke="#240D04" strokeWidth="1" />
-
-                            {/* Stepped bevel rim collar + 3 Forged Iron Rivets */}
-                            <rect
-                              x="474"
-                              y="285"
-                              width="38"
-                              height="30"
-                              rx="3"
-                              fill="url(#woodLight)"
-                              stroke="#240D04"
-                              strokeOpacity="0.85"
-                              strokeWidth="1.2"
-                            />
-                            <circle cx="485" cy="291" r="3.1" fill="url(#ironRivet)" stroke="#110E14" strokeWidth="0.6" />
-                            <circle cx="497" cy="300" r="3.3" fill="url(#ironRivet)" stroke="#110E14" strokeWidth="0.6" />
-                            <circle cx="485" cy="309" r="3.1" fill="url(#ironRivet)" stroke="#110E14" strokeWidth="0.6" />
-                            <circle cx="504" cy="291" r="2.3" fill="url(#ironRivet)" />
-                            <circle cx="504" cy="309" r="2.3" fill="url(#ironRivet)" />
-
-                            {/* Outer Lathe-Turned Mahogany Handle: collar + slender waist + rounded palm grip */}
-                            <rect x="512" y="290" width="9" height="20" rx="2" fill="url(#wood)" stroke="#240D04" strokeWidth="1" />
-                            <path
-                              data-knob
-                              d="M521 294.5 L533 295.5 C540 296, 544 289.5, 556 288 C571 286, 591 290, 592 300 C591 310, 571 314, 556 312 C544 310.5, 540 304, 533 304.5 L521 305.5 Z"
-                              fill="url(#handleTurn)"
-                              stroke="#2A1005"
-                              strokeOpacity="0.78"
-                              strokeWidth="1.1"
-                              style={{ transition: "stroke .25s, stroke-width .25s" }}
-                            />
-                            {/* Glossy mahogany highlight + subtle longitudinal grain on palm grip */}
-                            <path
-                              d="M546 293.5 C558 290.5, 575 291, 585 295"
-                              fill="none"
-                              stroke="#FCE0BD"
-                              strokeOpacity="0.58"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                            />
-                            <path
-                              d="M548 302 C560 303.5, 574 303, 584 301"
-                              fill="none"
-                              stroke="#401706"
-                              strokeOpacity="0.35"
-                              strokeWidth="0.9"
-                            />
-                            <path d="M533 295 V305 M542 293.5 V306.5" stroke="#240D04" strokeOpacity="0.5" strokeWidth="1" />
-                          </g>
-                        ))}
-
-                        {/* Carved Mahogany Hub with Ornate Baroque Relief Ring */}
-                        <circle cx="300" cy="300" r="68" fill="url(#woodHub)" stroke="#240D04" strokeWidth="2.2" />
-                        <circle cx="300" cy="300" r="60" fill="none" stroke="#EAA66F" strokeOpacity="0.42" strokeWidth="1.4" />
-                        <circle cx="300" cy="300" r="53" fill="#3B1A0B" stroke="#240D04" strokeWidth="1.8" />
-                        {/* Carved Acanthus / Baroque Scroll Medallions around Hub */}
-                        {Array.from({ length: 12 }).map((_, k) => (
-                          <g key={k} transform={`rotate(${k * 30} 300 300)`}>
-                            <ellipse
-                              cx="300"
-                              cy="264"
-                              rx="7.5"
-                              ry="14"
-                              fill="none"
-                              stroke="#C47C49"
-                              strokeOpacity="0.72"
-                              strokeWidth="1.4"
-                            />
-                            <path
-                              d="M296 266 C298 259, 302 259, 304 266"
-                              fill="none"
-                              stroke="#ECC090"
-                              strokeOpacity="0.45"
-                              strokeWidth="0.9"
-                            />
-                          </g>
-                        ))}
-                        <circle cx="300" cy="300" r="35" fill="none" stroke="#C98952" strokeOpacity="0.6" strokeWidth="1.2" strokeDasharray="3 3" />
-                        <circle cx="300" cy="300" r="24" fill="url(#woodHub)" stroke="#240D04" strokeWidth="1.4" />
-                        <circle cx="300" cy="300" r="19" fill="url(#brassStud)" stroke="#4D2904" strokeWidth="1.1" />
-                        <circle cx="300" cy="300" r="13.5" fill="#0B0B14" stroke="#5A3A00" strokeWidth="1" />
-                        <image href="/entntlogo.svg" x="291.5" y="291.5" width="17" height="17" style={{ filter: "brightness(0) invert(1)", opacity: 0.92 }} />
-                      </g>
-
-                      {/* 6 Month Labels orbit cleanly outside the 6 handles and stay upright */}
-                      {HANDLES.map(({ i, a }) => {
-                        const p = pol(262, a);
-                        return (
-                          <text
-                            key={i}
-                            data-lbl={i}
-                            x={p.x}
-                            y={p.y}
-                            textAnchor="middle"
-                            dominantBaseline="middle"
-                            fontSize={21}
-                            fontWeight="800"
-                            fontFamily="JetBrains Mono, monospace"
-                            fill="#B9B4FF"
-                            style={{ cursor: "pointer" }}
-                            onClick={() => goTo(i)}
-                          >
-                            {`M0${i + 1}`}
-                          </text>
-                        );
-                      })}
-                    </g>
-                  </svg>
-                  <div
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute -bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#FFD84D]/40 bg-[#0B0B14]/85 px-3.5 py-1.5 font-mono-tech text-[10.5px] text-[#FFD84D] backdrop-blur transition-opacity duration-500 ${touched ? "opacity-0" : "opacity-100"}`}
-                  >
-                    <ChevronLeft data-hint-l className="h-3.5 w-3.5" /> drag the helm → · swipe · scroll sideways <ChevronRight data-hint-r className="h-3.5 w-3.5" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Month panel */}
-              <div ref={panelRef} className="lg:col-span-7 relative min-w-0">
-                <span
-                  data-bignum
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-1 -top-6 font-display font-extrabold text-[120px] sm:text-[150px] leading-none text-transparent select-none"
-                  style={{ WebkitTextStroke: `1.5px ${activeHex}55` }}
-                >
-                  0{activeMonth.month}
-                </span>
-
-                <div data-pi className="relative flex flex-wrap items-center gap-2">
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-mono-tech text-[11px] font-bold"
-                    style={{ backgroundColor: activeHex, color: darkTxt ? "#0B0B14" : "#FFFFFF" }}
-                  >
-                    <ActiveIcon className="h-3.5 w-3.5" />
-                    MONTH 0{activeMonth.month} · {activeMonth.phaseLabel}
-                  </span>
-                  {activeMonth.milestoneBadge && (
-                    <span className="inline-flex items-center rounded-full border border-[#FFD84D]/50 bg-[#FFD84D]/15 px-2.5 py-0.5 font-mono-tech text-[11px] font-semibold text-[#FFD84D]">
-                      {activeMonth.milestoneBadge}
-                    </span>
-                  )}
-                </div>
-
-                <h3 data-pi className="relative mt-3 font-display font-extrabold text-2xl sm:text-[32px] leading-tight text-white">
-                  {activeMonth.title}
-                </h3>
-                <p data-pi className="relative mt-2 text-[13px] sm:text-sm text-[#B9B4FF]/85 leading-relaxed max-w-2xl">
-                  {activeMonth.summary}
-                </p>
-
-                <div className="relative mt-3">
-                  <div data-pi className="font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#FFD84D] mb-2">
-                    Key Focus in {activeMonth.code}
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {activeMonth.highlights.map((item) => (
-                      <div key={item} data-pi className="rounded-lg bg-white/[0.05] border border-white/10 px-2.5 py-1.5 flex items-start gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5" style={{ color: activeHex }} />
-                        <span className="text-[11.5px] text-white/90 leading-snug">{item}</span>
+          {SIX_MONTH_JOURNEY.map((m, idx) => {
+            const ph = PHASE[m.phaseType];
+            const onLeft = idx % 2 === 0;
+            return (
+              <React.Fragment key={m.code}>
+                {/* Selection gate sits between Month 2 and Month 3 */}
+                {m.month === 3 && (
+                  <li data-sm-gate className="relative z-10 mb-10 pl-14 lg:mx-auto lg:max-w-[680px] lg:pl-0">
+                    <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-[#7C3AED]/50 bg-[#EFEAF8] p-4 sm:flex-row sm:items-center sm:p-5">
+                      <div className="flex flex-1 items-start gap-3">
+                        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#7C3AED]" aria-hidden="true" />
+                        <p className="text-sm leading-relaxed">
+                          <strong>Merit selection:</strong> Paid slots at Month 2 depend on actual performance (not
+                          guaranteed to all). Anyone not selected can keep learning free and qualify later.
+                        </p>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
+                      <Ticket t={GATE_TICKET} />
+                    </div>
+                  </li>
+                )}
 
-            {/* Merit note + nav */}
-            <div className="relative mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-              <div className="lg:col-span-12 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div className="flex items-start gap-2 text-[11.5px] text-[#8A8AA0] max-w-xl">
-                  <ShieldAlert className="h-4 w-4 text-[#FFD84D] shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-white">Merit selection:</strong> Paid slots at Month 2 depend on actual performance (not guaranteed to all). Anyone not selected can keep learning free and qualify later.
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => goTo(activeIndex - 1)}
-                    disabled={activeIndex === 0}
-                    aria-label="Previous month"
-                    className="flex items-center gap-1 rounded-full border border-white/15 px-3.5 py-1.5 text-xs font-mono-tech disabled:opacity-35 hover:bg-white/10"
+                <li
+                  data-sm-row
+                  className={`relative mb-10 grid grid-cols-[40px_1fr] gap-4 lg:grid-cols-[1fr_34px_1fr] lg:gap-0 ${
+                    idx > 0 && m.month !== 3 ? "lg:-mt-40" : ""
+                  }`}
+                >
+                  {/* Centre column: dot on the rail + month number (desktop) */}
+                  <div className="relative flex flex-col items-center pt-3 lg:col-start-2 lg:row-start-1">
+                    <span
+                      data-sm-dot
+                      data-color={ph.dot}
+                      className="relative z-10 h-4 w-4 rounded-full border-[3px] bg-[#F4F3EE]"
+                      style={{ borderColor: ph.dot }}
+                    />
+                    <div className="relative z-10 mt-2 hidden bg-[#F4F3EE] py-1 text-center lg:block">
+                      <div className="font-mono-tech text-[7.5px] uppercase text-[#0B0B14]/45">Mon</div>
+                      <div className="font-display text-lg font-extrabold leading-none">{String(m.month).padStart(2, "0")}</div>
+                    </div>
+                  </div>
+
+                  {/* Card */}
+                  <article
+                    data-sm-card
+                    className={`relative rounded-[22px] border border-[#0B0B14]/10 bg-white p-5 sm:p-7 lg:row-start-1 ${
+                      onLeft ? "lg:col-start-1" : "lg:col-start-3"
+                    }`}
                   >
-                    <ChevronLeft className="h-3.5 w-3.5" /> Prev
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => goTo(activeIndex + 1)}
-                    disabled={activeIndex === 5}
-                    aria-label="Next month"
-                    className="flex items-center gap-1 rounded-full bg-[#FFD84D] text-[#0B0B14] px-3.5 py-1.5 text-xs font-mono-tech font-bold disabled:opacity-35 hover:bg-[#FFE58A]"
-                  >
-                    Next <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0B0B14]/55 lg:hidden">
+                        Month {String(m.month).padStart(2, "0")}
+                      </span>
+                      <span className={`rounded-full px-2.5 py-1 font-mono-tech text-[10px] font-semibold uppercase tracking-[0.12em] ${ph.pill}`}>
+                        {ph.label}
+                      </span>
+                      {m.milestoneBadge && (
+                        <span className="rounded-full bg-[#0B0B14] px-2.5 py-1 font-mono-tech text-[10px] font-semibold uppercase tracking-[0.12em] text-[#FFD84D]">
+                          {m.milestoneBadge}
+                        </span>
+                      )}
+                    </div>
+                    {PAY_BY_MONTH[m.month] && (
+                      <div className={`absolute -top-7 z-10 hidden sm:block ${onLeft ? "-right-4 lg:-left-8 lg:right-auto" : "-right-4 lg:-right-8"}`}>
+                        <Ticket t={PAY_BY_MONTH[m.month]} />
+                      </div>
+                    )}
+                    </div>
+                    {PAY_BY_MONTH[m.month] && (
+                      <div className="mt-4 sm:hidden">
+                        <Ticket t={PAY_BY_MONTH[m.month]} />
+                      </div>
+                    )}
+                    <h3 className="mt-3 font-display text-2xl font-bold leading-tight">{m.title}</h3>
+                    <p className="mt-2 text-[15px] leading-relaxed text-[#0B0B14]/65">{m.summary}</p>
+
+                    <ul className="mt-5 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                      {m.highlights.map((h) => (
+                        <li key={h} className="flex items-start gap-2 text-sm leading-snug">
+                          <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: ph.dot }} aria-hidden="true" />
+                          <span>{h}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {m.scheduleNote && (
+                      <p className="mt-5 flex items-start gap-2 border-t border-[#0B0B14]/10 pt-4 text-xs leading-relaxed text-[#0B0B14]/55">
+                        <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        {m.scheduleNote}
+                      </p>
+                    )}
+                  </article>
+                </li>
+              </React.Fragment>
+            );
+          })}
+        </ol>
       </div>
     </section>
   );

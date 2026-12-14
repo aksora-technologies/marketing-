@@ -4,20 +4,23 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Navbar } from "./components/Navbar";
 import { HeroSection } from "./components/HeroSection";
-import { OceanWaveBanner } from "./components/OceanWaveBanner";
 import { VesselCloudSection } from "./components/VesselCloudSection";
 import { WhyShippingSection } from "./components/WhyShippingSection";
-import { MeetEntntSection } from "./components/MeetEntntSection";
 import { SixMonthJourney } from "./components/SixMonthJourney";
 import { RealWorkShowcase } from "./components/RealWorkShowcase";
 import { PlatformShowcase } from "./components/PlatformShowcase";
 import { CurriculumExplorer } from "./components/CurriculumExplorer";
-import { StipendSection } from "./components/StipendSection";
 import { EligibilityCertificateSection } from "./components/EligibilityCertificateSection";
 import { FaqSection } from "./components/FaqSection";
 import { FinalCtaFooter } from "./components/FinalCtaFooter";
 import { ApplyInfoModal } from "./components/ApplyInfoModal";
-import { VideoReelModal } from "./components/VideoReelModal";
+import { VoyageLayer } from "./components/voyage/VoyageLayer";
+import { VoyageProgress } from "./components/voyage/VoyageProgress";
+import { WaveEdge } from "./components/voyage/WaveEdge";
+
+/* The page-wide voyage (ship + route + ports, top voyage bar, wave edges between sections).
+   Set to false to switch all of it off and get the previous layout back. */
+const VOYAGE = true;
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -61,7 +64,6 @@ function splitIntoMaskedWords(el: HTMLElement): HTMLElement[] {
 
 export function App() {
   const [applyModalOpen, setApplyModalOpen] = useState(false);
-  const [videoModalOpen, setVideoModalOpen] = useState(false);
 
   useEffect(() => {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -252,15 +254,22 @@ export function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#0B0B14] text-[#0B0B14]">
+    <div className="relative min-h-screen bg-[#0B0B14] text-[#0B0B14]">
       <Navbar onOpenApplyModal={() => setApplyModalOpen(true)} />
 
-      {/* Top GSAP Scrubbed Scroll Progress Line */}
-      <div
-        id="scroll-progress"
-        aria-hidden="true"
-        className="fixed top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-[#3B31DE] via-[#B9B4FF] to-[#3B31DE] z-[60] origin-left scale-x-0 pointer-events-none"
-      />
+      {VOYAGE ? (
+        <>
+          <VoyageProgress />
+          <VoyageLayer />
+        </>
+      ) : (
+        /* Top GSAP Scrubbed Scroll Progress Line */
+        <div
+          id="scroll-progress"
+          aria-hidden="true"
+          className="fixed top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-[#3B31DE] via-[#B9B4FF] to-[#3B31DE] z-[60] origin-left scale-x-0 pointer-events-none"
+        />
+      )}
 
       <main>
         {/* 1. Hero Experience (#0B0B14) */}
@@ -268,48 +277,39 @@ export function App() {
           onOpenApplyModal={() => setApplyModalOpen(true)}
         />
 
-        {/* 1B. Live Animated Ocean Wave + Buoyant Container Ship */}
-        <OceanWaveBanner />
 
-        {/* 2. Breakpoint Club 3D Fleet Cloud (#0B0B14 -> #15152A) */}
+        {/* 2. Proof strip: the fleets behind the course */}
         <VesselCloudSection />
+        {VOYAGE && <WaveEdge from="#0B0B14" to="#F4F3EE" />}
 
-        {/* 3. Why Shipping? (#F4F3EE Paper) */}
+        {/* 3. Why ship management? */}
         <WhyShippingSection />
 
-        {/* 4. Meet ENTNT + Live Video Reel Showcase (#0B0B14 Dark Bento) */}
-        <MeetEntntSection onOpenVideoModal={() => setVideoModalOpen(true)} />
-
-        {/* 5. The Six-Month Journey (#F4F3EE Paper) */}
-        <SixMonthJourney />
-
-        {/* 6. Real-World Work — Fox Studio Lot Odometer + Wipe (#0B0B14) */}
+        {/* 4. Your 6 months: month-by-month journey, then the real-work desks (Months 3–6) */}
+        <SixMonthJourney externalShip={VOYAGE} />
         <RealWorkShowcase />
 
-        {/* 7. How Learning Works — HD Browser Player + AI Tutor (#F4F3EE) */}
-        <PlatformShowcase />
+        {/* 5. How you'll learn */}
+        {VOYAGE && <WaveEdge from="#F4F3EE" to="#ECEBF8" flip />}
+        <PlatformShowcase tint={VOYAGE ? "#ECEBF8" : undefined} />
+        {VOYAGE && <WaveEdge from="#ECEBF8" to="#FFFFFF" />}
 
-        {/* 8. Curriculum Index & MacBook Pro 291-Topic Inspector (White) */}
-        <CurriculumExplorer />
+        {/* 6. What you'll learn */}
+        <CurriculumExplorer externalShip={VOYAGE} />
 
-        {/* 9. Stipend & Pro-Rata Calculator (#0B0B14) */}
-        <StipendSection />
-
-        {/* 10. Certificate & Eligibility (#F4F3EE) */}
+        {/* 9. Who can join + PPO + pay */}
         <EligibilityCertificateSection />
 
-        {/* 11. FAQs (#FFFFFF) */}
+        {/* 10. FAQs */}
         <FaqSection />
+        {VOYAGE && <WaveEdge from="#FFFFFF" to="#0B0B14" flip />}
       </main>
 
-      {/* 12. Final CTA & Footer (#0B0B14) */}
-      <FinalCtaFooter onOpenApplyModal={() => setApplyModalOpen(true)} />
+      {/* 11. Apply: final CTA & footer */}
+      <FinalCtaFooter onOpenApplyModal={() => setApplyModalOpen(true)} voyageDocks={VOYAGE} />
 
       {/* Configurable Application / Portal Readiness Modal */}
       <ApplyInfoModal open={applyModalOpen} onClose={() => setApplyModalOpen(false)} />
-
-      {/* Dribbble / Fox-Style Cinema Film Reel Modal */}
-      <VideoReelModal open={videoModalOpen} onClose={() => setVideoModalOpen(false)} />
     </div>
   );
 }
