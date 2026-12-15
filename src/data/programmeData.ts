@@ -508,10 +508,6 @@ export const FAQ_ITEMS: FaqItem[] = [
     a: "The programme is open to all interested third-year students in Naval Architecture and Ocean Engineering (ideal cohort size: 10–15 trainees).",
   },
   {
-    q: "Do I need prior shipping knowledge?",
-    a: "No prior shipping knowledge or advance preparation is required. You start with 'Shipping in One Hour' and build up step by step (the same starting point ENTNT uses to train its own engineers).",
-  },
-  {
     q: "Is there an entrance test or interview?",
     a: "No. There are no interviews and no shortlisting to join. Everyone starts on the same footing and is evaluated on actual work during the first two months, which we find fairer and more reliable than a single interview.",
   },

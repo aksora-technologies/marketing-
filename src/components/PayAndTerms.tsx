@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Calculator, Clock, Info, LogOut, ShieldCheck, Sun } from "lucide-react";
+import { Calculator, Clock, Info, LogOut, Sun } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -48,7 +48,6 @@ export const PayAndTerms: React.FC<{ part: "calculator" | "terms" }> = ({ part }
     { Icon: Sun, node: <><strong>Full-time:</strong> 8 hrs/day, Mon–Fri, overlapping 10:30 AM – 7:30 PM IST.</> },
     { Icon: Clock, node: <><strong>Months 1–2:</strong> Flexible coursework schedule with one fixed daily IST overlap slot.</> },
     { Icon: LogOut, node: <><strong>Exit anytime:</strong> Leave whenever you want with zero penalty.</> },
-    { Icon: ShieldCheck, node: <><strong>Escrow option:</strong> Stipends can be secured with the department/escrow upfront.</> },
   ];
 
   if (part === "calculator") {
