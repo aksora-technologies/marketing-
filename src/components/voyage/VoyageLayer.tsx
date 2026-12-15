@@ -38,11 +38,35 @@ const WAVE_STEP_PX = 18;
 
 const LANE_OFFSETS_WIDE = [-11, -5.5, 0, 5.5, 11];
 const LANE_OFFSETS_COMPACT = [-6.2, -3.1, 0, 3.1, 6.2];
-const LANE_AMP_WIDE = [2.2, 2.7, 3.2, 2.7, 2.2];
-const LANE_AMP_COMPACT = [1.4, 1.75, 2.1, 1.75, 1.4];
-const LANE_FREQ = [0.044, 0.050, 0.055, 0.050, 0.044];
-const LANE_SPEED = [2.15, 2.5, 2.85, 2.4, 2.0];
-const LANE_PHASE = [0.0, 1.15, 2.3, 3.45, 4.6];
+// Each lane: its own wavelength (150–215 px), cycle (≈5.4–9 s) and phase, so no two lines
+// ever move in lock-step. A faint second harmonic keeps the crests from looking like a pure sine.
+const LANE_AMP_WIDE = [1.9, 2.7, 3.3, 2.5, 1.7];
+const LANE_AMP_COMPACT = [1.2, 1.7, 2.1, 1.6, 1.1];
+const LANE_FREQ = [0.031, 0.038, 0.034, 0.041, 0.029];
+const LANE_SPEED = [0.78, 1.02, 0.9, 1.16, 0.7];
+const LANE_PHASE = [0.0, 2.1, 4.3, 1.2, 3.4];
+const HARM = 0.22; // share of the second harmonic
+
+// Motion tuning
+const FOLLOW_RATE = 6.5; // 1/s: how fast the ship catches up with scroll (critically damped)
+const TURN_RATE = 8; // 1/s: how fast the heading follows the route tangent
+const FADE_RATE = 9; // 1/s: content-aware fade
+const BEHIND_CONTENT_OPACITY = 0.3;
+const MEANDER_MAX = 26; // px: half-width of the S-bends in the margins
+const MEANDER_WAVELENGTH = 560; // px of vertical travel per half-bend (approx.)
+
+const laneWave = (lane: number, s: number, t: number) => {
+  const f = LANE_FREQ[lane];
+  const w = LANE_SPEED[lane];
+  const ph = LANE_PHASE[lane];
+  return (1 - HARM) * Math.sin(f * s - w * t + ph) + HARM * Math.sin(2.3 * f * s - 1.45 * w * t + ph * 1.7);
+};
+const laneSlope = (lane: number, s: number, t: number) => {
+  const f = LANE_FREQ[lane];
+  const w = LANE_SPEED[lane];
+  const ph = LANE_PHASE[lane];
+  return (1 - HARM) * f * Math.cos(f * s - w * t + ph) + HARM * 2.3 * f * Math.cos(2.3 * f * s - 1.45 * w * t + ph * 1.7);
+};
 const LANE_OPACITY = [0.30, 0.52, 0.90, 0.52, 0.30];
 const LANE_WIDTH = [1.0, 1.25, 1.8, 1.25, 1.0];
 
@@ -105,7 +129,6 @@ export const VoyageLayer: React.FC = () => {
     let shipScale = 1;
     let lastSea = -1;
     let lastScrollY = -1;
-    let lastOpaque = true;
     let lastWaveOpaque: boolean | null = null;
     let lastDark: boolean | null = null;
     let lastClipH = -1;
@@ -119,6 +142,15 @@ export const VoyageLayer: React.FC = () => {
     let curNx = -1;
     let curNy = 0;
     let curOnSea = false;
+    // Smoothed motion state
+    let targetL = 0;
+    let smoothL = 0;
+    let smoothAng = 90;
+    let lastTime = -1;
+    let shipOpacity = 1;
+    let lastWrittenOpacity = -1;
+    // Content rectangles (document coords) the ship should fade behind: [l, t, r, b] * n
+    let contentRects: Float32Array = new Float32Array(0);
 
     const contentLeft = (sec: HTMLElement) => {
       const c = sec.querySelector<HTMLElement>(".mx-auto") ?? sec;
@@ -311,9 +343,31 @@ export const VoyageLayer: React.FC = () => {
         }
       };
 
+      let meanderSign = 1;
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1];
         const c = pts[i];
+        const runY = c.y - a.y;
+        const room = Math.min(a.x, W - a.x) - 18;
+        if (!c.line && !compactMode && Math.abs(c.x - a.x) < 2 && runY > 260 && room > 8) {
+          // Long margin run: a gentle S-shaped meander instead of a ruler-straight line.
+          // Whole number of half-bends + eased ends keeps the tangent vertical at both joins.
+          const A = Math.min(MEANDER_MAX, room);
+          const n = Math.max(1, Math.round(runY / MEANDER_WAVELENGTH));
+          const steps = Math.max(16, Math.ceil(runY / 8));
+          const edge = 0.14;
+          for (let k = 1; k <= steps; k++) {
+            const t = k / steps;
+            const e = Math.min(1, Math.min(t, 1 - t) / edge);
+            const env = e * e * (3 - 2 * e);
+            const x = a.x + meanderSign * A * Math.sin(Math.PI * n * t) * env;
+            const y = a.y + runY * t;
+            dDraw += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
+            pushSample(x, y);
+          }
+          meanderSign = -meanderSign;
+          continue;
+        }
         if (c.line) {
           dDraw += ` L${c.x.toFixed(1)} ${c.y.toFixed(1)}`;
           const dist = Math.hypot(c.x - a.x, c.y - a.y);
@@ -424,6 +478,21 @@ export const VoyageLayer: React.FC = () => {
       bg.setAttribute("d", dDraw);
       prog.setAttribute("d", dDraw);
 
+      // Content the ship should slip "behind": text, cards, buttons, images
+      const rectList: number[] = [];
+      document
+        .querySelectorAll<HTMLElement>(
+          "main h1, main h2, main h3, main h4, main p, main li, main article, main button, main a, main img, main [data-sm-gate] > div, footer h2, footer p, footer a"
+        )
+        .forEach((el) => {
+          if (wrap.contains(el)) return;
+          const r = el.getBoundingClientRect();
+          // Skip full-width layout wrappers (timeline rows, list shells): only real content blocks count
+          if (r.width < 4 || r.height < 4 || r.width > Math.min(720, W * 0.6)) return;
+          rectList.push(r.left, r.top + window.scrollY, r.right, r.bottom + window.scrollY);
+        });
+      contentRects = Float32Array.from(rectList);
+
       // Update wave lane stroke attributes cleanly for current viewport mode
       const widths = LANE_WIDTH;
       for (let lane = 0; lane < WAVE_LANES; lane++) {
@@ -513,12 +582,8 @@ export const VoyageLayer: React.FC = () => {
 
         const baseOff = offsets[lane];
         const amp = amps[lane];
-        const freq = LANE_FREQ[lane];
-        const speed = LANE_SPEED[lane];
-        const phase = LANE_PHASE[lane];
-
         for (let m = 0; m < M; m++) {
-          const osc = reduce ? 0 : amp * Math.sin(freq * sArr[m] - speed * timeSec + phase);
+          const osc = reduce ? 0 : amp * laneWave(lane, sArr[m], timeSec);
           const disp = (baseOff + osc) * envArr[m];
           scratchX[m] = sxArr[m] + nxArr[m] * disp;
           scratchY[m] = syArr[m] + nyArr[m] * disp;
@@ -556,30 +621,54 @@ export const VoyageLayer: React.FC = () => {
       const boatEnv = u * u * (3 - 2 * u);
 
       const amps = compactMode ? LANE_AMP_COMPACT : LANE_AMP_WIDE;
-      const arg = LANE_FREQ[2] * curL - LANE_SPEED[2] * timeSec + LANE_PHASE[2];
-      const waveDisp = reduce ? 0 : amps[2] * Math.sin(arg) * boatEnv;
-      const waveSlopeDeg = reduce
-        ? 0
-        : Math.atan(amps[2] * LANE_FREQ[2] * Math.cos(arg) * boatEnv) * (180 / Math.PI) * 1.35;
+      // Ride the centre lane: same function that draws it, so the hull sits on the crest
+      const waveDisp = reduce ? 0 : amps[2] * laneWave(2, curL, timeSec) * boatEnv;
+      // Tilt follows the local wave slope, plus a slow independent roll; clamped to ±3°
+      const slopeDeg = Math.atan(amps[2] * laneSlope(2, curL, timeSec) * boatEnv) * (180 / Math.PI) * 0.4;
+      const roll = 0.9 * Math.sin(timeSec * 1.25 + 0.4);
+      const tilt = reduce ? 0 : Math.max(-3, Math.min(3, slopeDeg + roll));
+      const heave = reduce ? 0 : 0.7 * Math.sin(timeSec * 1.7 + 1.1);
 
-      const bx = curX + curNx * waveDisp;
-      const by = curY + curNy * waveDisp;
+      const bx = curX + curNx * (waveDisp + heave);
+      const by = curY + curNy * (waveDisp + heave);
       ship.style.transform = `translate3d(${bx.toFixed(2)}px, ${by.toFixed(2)}px, 0) scale(${shipScale}) rotate(${curAng.toFixed(2)}deg)`;
-      hull.setAttribute("transform", reduce ? "" : `rotate(${waveSlopeDeg.toFixed(2)} 19 8)`);
+      hull.setAttribute("transform", reduce ? "" : `rotate(${tilt.toFixed(2)} 19 8)`);
     };
 
-    const placeShip = (L: number, timeSec: number) => {
+    const overContent = (x: number, y: number, pad: number) => {
+      const r = contentRects;
+      for (let k = 0; k < r.length; k += 4) {
+        if (y >= r[k + 1] - pad && y <= r[k + 3] + pad && x >= r[k] - pad && x <= r[k + 2] + pad) return true;
+      }
+      return false;
+    };
+
+    const placeShip = (L: number, timeSec: number, dt: number) => {
       curL = L;
       const p = sampleAt(L);
-      const pBack = sampleAt(L - 18);
-      const pAhead = sampleAt(L + 18);
+      const pBack = sampleAt(L - 26);
+      const pAhead = sampleAt(L + 26);
       curX = p.x;
       curY = p.y;
-      const rad = Math.atan2(pAhead.y - pBack.y, pAhead.x - pBack.x);
-      curAng = (rad * 180) / Math.PI;
+      // Heading follows the route tangent, eased so bends turn smoothly instead of snapping
+      const targetAng = (Math.atan2(pAhead.y - pBack.y, pAhead.x - pBack.x) * 180) / Math.PI;
+      let dAng = targetAng - smoothAng;
+      dAng = ((dAng + 540) % 360) - 180;
+      smoothAng += dt > 0 ? dAng * (1 - Math.exp(-dt * TURN_RATE)) : dAng;
+      curAng = smoothAng;
+      const rad = (smoothAng * Math.PI) / 180;
       curNx = -Math.sin(rad);
       curNy = Math.cos(rad);
       curOnSea = L >= sl[iV];
+
+      // Content-aware depth: fade softly while passing over text and cards
+      const fadeTarget = curOnSea ? 0 : overContent(p.x, p.y, 6 * shipScale) ? BEHIND_CONTENT_OPACITY : 1;
+      if (curOnSea || dt <= 0) shipOpacity = fadeTarget;
+      else shipOpacity += (fadeTarget - shipOpacity) * (1 - Math.exp(-dt * FADE_RATE));
+      if (Math.abs(shipOpacity - lastWrittenOpacity) > 0.004) {
+        lastWrittenOpacity = shipOpacity;
+        ship.style.opacity = shipOpacity.toFixed(3);
+      }
 
       // Determine active [Port k -> Port k+1] corridor containing the boat
       let nextSeg = waveSegs.length - 1;
@@ -593,10 +682,6 @@ export const VoyageLayer: React.FC = () => {
       const segChanged = nextSeg !== curSegIdx;
       curSegIdx = nextSeg;
 
-      if (curOnSea === lastOpaque) {
-        lastOpaque = !curOnSea;
-        ship.style.opacity = curOnSea ? "0" : "1";
-      }
       if (curOnSea !== lastWaveOpaque) {
         lastWaveOpaque = curOnSea;
         waveGroup.style.opacity = curOnSea ? "0" : "1";
@@ -647,17 +732,30 @@ export const VoyageLayer: React.FC = () => {
 
     const update = (timeSec: number, force = false) => {
       if (!enabled || sl.length === 0 || document.hidden) return;
+      const dt = lastTime < 0 || force ? 0 : Math.min(0.05, Math.max(0, timeSec - lastTime));
+      lastTime = timeSec;
+
       const scrollY = window.scrollY;
-      const scrollChanged = force || scrollY !== lastScrollY;
-      if (!scrollChanged) {
-        if (!reduce && !curOnSea) {
-          applyWaveAndBoat(timeSec, false);
-        }
+      if (force || scrollY !== lastScrollY) {
+        lastScrollY = scrollY;
+        targetL = targetLength(scrollY);
+      }
+
+      // First placement, reduced motion, or a resize: jump straight to the target
+      if (force || reduce) {
+        smoothL = targetL;
+        placeShip(smoothL, timeSec, 0);
         return;
       }
-      lastScrollY = scrollY;
-      const tL = targetLength(scrollY);
-      placeShip(tL, timeSec);
+
+      const gap = targetL - smoothL;
+      if (Math.abs(gap) > 0.05) {
+        smoothL += gap * (1 - Math.exp(-dt * FOLLOW_RATE));
+        placeShip(smoothL, timeSec, dt);
+      } else if (!curOnSea) {
+        // Ship at rest: keep it riding the waves and finishing any turn / fade
+        placeShip(smoothL, timeSec, dt);
+      }
     };
 
     const tick = (time: number) => update(time, false);
@@ -763,7 +861,7 @@ export const VoyageLayer: React.FC = () => {
       {/* Sailing container ship riding the center ocean wave along the corridor */}
       <div
         ref={shipRef}
-        className="pointer-events-none absolute left-0 top-0 will-change-transform transition-opacity duration-200"
+        className="pointer-events-none absolute left-0 top-0 will-change-transform"
         style={{ width: 0, height: 0 }}
       >
         <svg viewBox="0 0 38 16" width="38" height="16" className="-ml-[19px] -mt-[8px] overflow-visible">

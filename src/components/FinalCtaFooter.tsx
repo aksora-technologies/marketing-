@@ -68,16 +68,26 @@ export const FinalCtaFooter: React.FC<FinalCtaFooterProps> = ({ onOpenApplyModal
           <div className="md:col-span-5">
             <img src="/entntlogo.svg" alt="ENTNT" className="h-7 w-auto brightness-0 invert" />
             <p className="mt-4 max-w-[340px] text-sm leading-relaxed text-[#8A8AA0]">
-              ENTNT builds the software that ship managers run on. ~70 people across Greece &amp; Germany.
+              ENTNT builds the software that ship managers run on.
             </p>
-            <a
-              href="https://careers.entnt.in"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#B9B4FF] underline-offset-4 hover:underline"
-            >
-              Visit ENTNT Careers <ArrowUpRight className="h-4 w-4" />
-            </a>
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+              <a
+                href="https://www.entnt.in/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B9B4FF] underline-offset-4 hover:underline"
+              >
+                entnt.in <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <a
+                href="https://careers.entnt.in"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B9B4FF] underline-offset-4 hover:underline"
+              >
+                ENTNT Careers <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </div>
           </div>
 
           <nav aria-label="Footer" className="md:col-span-5 md:col-start-8">
@@ -97,7 +107,7 @@ export const FinalCtaFooter: React.FC<FinalCtaFooterProps> = ({ onOpenApplyModal
 
         <div className="border-t border-[#2A2A40]">
           <div className="mx-auto max-w-[1200px] px-5 py-5 font-mono-tech text-[11px] text-[#8A8AA0] md:px-10">
-            © {new Date().getFullYear()} ENTNT · Remote Teams Made Easy · Member of MARTECMA
+            © {new Date().getFullYear()} ENTNT · Remote Teams Made Easy
           </div>
         </div>
       </div>

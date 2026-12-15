@@ -328,3 +328,27 @@ a, button, [role="button"] { touch-action: manipulation; }
 .stipend-range::-webkit-slider-thumb { -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: #3B31DE; border: 2px solid #FFFFFF; cursor: grab; }
 .stipend-range::-moz-range-thumb { height: 18px; width: 18px; border-radius: 50%; background: #3B31DE; border: 2px solid #FFFFFF; cursor: grab; }
 .stipend-range:focus-visible::-webkit-slider-thumb { outline: 2px solid #B9B4FF; outline-offset: 2px; }
+
+/* Lesson demo: the "video resumes" countdown bar */
+@keyframes lw-resume {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Lesson demo episode scene */
+@keyframes es-slide { from { transform: translateX(0); } to { transform: translateX(-1000px); } }
+@keyframes es-roll {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(2.5px) rotate(0.6deg); }
+}
+@keyframes es-fade { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.85; } }
+@keyframes es-blink { 0%, 60%, 100% { opacity: 1; } 70%, 90% { opacity: 0.15; } }
+.es-wave-slow { animation: es-slide 26s linear infinite; }
+.es-wave-mid { animation: es-slide 16s linear infinite; }
+.es-wave-fast { animation: es-slide 10s linear infinite; }
+.es-ship { animation: es-roll 5.5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 80%; }
+.es-wake, .es-glint { animation: es-fade 3.2s ease-in-out infinite; }
+.es-beacon { animation: es-blink 2.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .es-wave-slow, .es-wave-mid, .es-wave-fast, .es-ship, .es-wake, .es-glint, .es-beacon { animation: none; }
+}

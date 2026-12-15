@@ -48,6 +48,74 @@ const Ticket: React.FC<{ t: PayTicket; cornerBg?: string }> = ({ t, cornerBg = "
 /* externalShip: the page-wide voyage ship sails down this rail, so the rail's own fill is hidden */
 export const SixMonthJourney: React.FC<{ externalShip?: boolean }> = ({ externalShip = false }) => {
   const rootRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+
+  /* Desktop: pack the zig-zag like a two-column masonry. Each month starts a
+     short step below the previous one, but never before its own column is free,
+     so neither side is left with a tall empty gap. */
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const GAP = 28;
+    const STEP = 40;
+    const mq = window.matchMedia("(min-width: 1024px)");
+    let raf = 0;
+
+    const layout = () => {
+      const items = Array.from(list.children).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement && (el.hasAttribute("data-sm-row") || el.hasAttribute("data-sm-gate"))
+      );
+      if (!mq.matches) {
+        items.forEach((el) => { el.style.marginTop = ""; el.style.marginBottom = ""; });
+        list.style.paddingBottom = "";
+        return;
+      }
+      const col = [-GAP, -GAP];
+      const colGate = [true, true];
+      let prevTop = -Infinity;
+      let flowBottom = 0;
+      let side = 0;
+      items.forEach((el, k) => {
+        el.style.marginBottom = "0px";
+        const h = el.offsetHeight;
+        let top: number;
+        if (el.hasAttribute("data-sm-gate")) {
+          top = Math.max(col[0], col[1]) + GAP;
+          col[0] = col[1] = top + h;
+          colGate[0] = colGate[1] = true;
+          prevTop = -Infinity;
+        } else {
+          // A pay ticket sticks ~80px above its card: keep it clear of the card above it
+          const lift = el.querySelector("[data-sm-card] [data-sm-ticket]") && !colGate[side] ? 56 : 0;
+          top = k === 0 ? 0 : Math.max(col[side] + GAP + lift, prevTop + STEP);
+          colGate[side] = false;
+          col[side] = top + h;
+          prevTop = top;
+          side = 1 - side;
+        }
+        el.style.marginTop = `${top - flowBottom}px`;
+        flowBottom = top + h;
+      });
+      list.style.paddingBottom = `${Math.max(0, Math.max(col[0], col[1]) - flowBottom)}px`;
+    };
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        layout();
+        ScrollTrigger.refresh();
+      });
+    };
+
+    layout();
+    const ro = new ResizeObserver(schedule);
+    Array.from(list.children).forEach((el) => ro.observe(el));
+    mq.addEventListener("change", schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      mq.removeEventListener("change", schedule);
+    };
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -154,7 +222,7 @@ export const SixMonthJourney: React.FC<{ externalShip?: boolean }> = ({ external
         </div>
 
         {/* Month-by-month timeline */}
-        <ol data-sm-list className="relative mt-14">
+        <ol ref={listRef} data-sm-list className="relative mt-14 lg:mt-24">
           <span
             aria-hidden="true"
             className="absolute bottom-6 left-[19px] top-6 w-[2px] rounded-full bg-[#0B0B14]/15 lg:left-1/2 lg:-ml-px"
@@ -189,9 +257,7 @@ export const SixMonthJourney: React.FC<{ externalShip?: boolean }> = ({ external
 
                 <li
                   data-sm-row
-                  className={`relative mb-10 grid grid-cols-[40px_1fr] gap-4 lg:grid-cols-[1fr_34px_1fr] lg:gap-0 ${
-                    idx > 0 && m.month !== 3 ? "lg:-mt-40" : ""
-                  }`}
+                  className="relative mb-10 grid grid-cols-[40px_1fr] gap-4 lg:grid-cols-[1fr_34px_1fr] lg:gap-0"
                 >
                   {/* Centre column: dot on the rail */}
                   <div className="relative flex flex-col items-center pt-3 lg:col-start-2 lg:row-start-1">
@@ -225,7 +291,7 @@ export const SixMonthJourney: React.FC<{ externalShip?: boolean }> = ({ external
                         )}
                       </div>
                       {PAY_BY_MONTH[m.month] && (
-                        <div className={`absolute -top-7 z-10 hidden sm:block ${onLeft ? "-right-4 lg:-left-8 lg:right-auto" : "-right-4 lg:-right-8"}`}>
+                        <div className={`absolute -top-7 z-10 hidden sm:block lg:-top-20 ${onLeft ? "-right-4 lg:-left-8 lg:right-auto" : "-right-4 lg:-right-8"}`}>
                           <Ticket t={PAY_BY_MONTH[m.month]} />
                         </div>
                       )}
